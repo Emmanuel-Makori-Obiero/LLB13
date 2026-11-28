@@ -52,13 +52,13 @@ export default function ClubPosterCarousel() {
       .catch(() => setPosters([]));
   }, []);
   useEffect(() => {
-    if (posters.length < 2) return;
+    if (posters.length < 2 || open) return;
     const timer = window.setInterval(
       () => setActive((current) => (current + 1) % posters.length),
       10000,
     );
     return () => window.clearInterval(timer);
-  }, [posters.length]);
+  }, [open, posters.length]);
   if (!posters.length)
     return (
       <section
