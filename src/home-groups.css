@@ -62,9 +62,11 @@
   display: grid; grid-template-columns: minmax(180px, .38fr) minmax(0, .62fr); min-height: 210px;
   overflow: hidden; border: 1px solid var(--line); background: #163a34; color: #fff;
 }
-.home-poster-image-wrap { position: relative; min-height: 210px; background: #243632; }
-.home-poster-image { width: 100%; height: 100%; min-height: 210px; object-fit: cover; display: block; opacity: .9; }
+.home-poster-image-wrap { position: relative; min-height: 210px; padding: 0; border: 0; background: #243632; color: inherit; cursor: zoom-in; overflow: hidden; }
+.home-poster-image { width: 100%; height: 100%; min-height: 210px; object-fit: contain; display: block; opacity: .95; }
 .home-poster-badge { position: absolute; top: 13px; left: 13px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; background: var(--clay); color: #fff; font-size: 9px; letter-spacing: .1em; font-weight: 700; }
+.home-poster-expand-hint { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; background: rgba(11, 23, 18, .82); color: #fff; font-size: 10px; font-weight: 700; opacity: 0; transition: opacity .2s ease; }
+.home-poster-image-wrap:hover .home-poster-expand-hint, .home-poster-image-wrap:focus-visible .home-poster-expand-hint { opacity: 1; }
 .home-poster-content { position: relative; display: flex; flex-direction: column; justify-content: center; padding: 24px 28px; }
 .home-poster-empty { min-height: 130px; display: flex; align-items: center; padding: 22px 28px; background: #163a34; }
 .home-poster-empty h2 { margin: 7px 0 5px; color: #fff; font: 500 23px/1.15 Fraunces, Georgia, serif; }
@@ -78,6 +80,16 @@
 .home-poster-link { margin-top: 12px; color: #b8c9bd; font-weight: 600; }
 .home-poster-controls { display: flex; gap: 6px; margin-top: 18px; }
 .home-poster-controls button { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #60736a; background: transparent; color: #fff; cursor: pointer; }
+.home-poster-viewer { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 22px; background: rgba(5, 14, 10, .9); }
+.home-poster-viewer-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(1100px, 100%); height: min(92vh, 900px); border: 1px solid #60736a; background: #10241d; box-shadow: 0 20px 70px rgba(0, 0, 0, .35); }
+.home-poster-viewer-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #40574a; color: #fff; }
+.home-poster-viewer-toolbar strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.home-poster-viewer-toolbar > div { display: flex; gap: 5px; flex: 0 0 auto; }
+.home-poster-viewer-toolbar button { display: grid; place-items: center; min-width: 32px; height: 30px; padding: 0 7px; border: 1px solid #60736a; background: transparent; color: #fff; cursor: pointer; }
+.home-poster-viewer-toolbar button:hover:not(:disabled), .home-poster-viewer-toolbar button:focus-visible { background: #31584b; }
+.home-poster-viewer-toolbar button:disabled { cursor: not-allowed; opacity: .4; }
+.home-poster-viewer-canvas { display: grid; place-items: center; min-height: 0; overflow: auto; padding: 24px; background: #07110d; }
+.home-poster-viewer-canvas img { max-width: 100%; max-height: 100%; object-fit: contain; transform-origin: center; transition: transform .18s ease; }
 .home-welcome { padding: 21px 24px; }
 .home-welcome-copy h1 { margin-top: 7px; margin-bottom: 5px; font-size: clamp(25px, 3vw, 38px); }
 .home-welcome-copy p { max-width: 620px; margin: 0; font-size: 12px; line-height: 1.5; }
@@ -91,7 +103,7 @@
 .admin-poster-thumb { width: 52px; height: 52px; object-fit: cover; }
 .spin { animation: poster-spin 1s linear infinite; vertical-align: -2px; }
 @keyframes poster-spin { to { transform: rotate(360deg); } }
-@media (max-width: 700px) { .home-poster-carousel { grid-template-columns: 1fr; } .home-poster-image-wrap, .home-poster-image { min-height: 180px; height: 180px; } .home-poster-content { padding: 19px; } }
+@media (max-width: 700px) { .home-poster-carousel { grid-template-columns: 1fr; } .home-poster-image-wrap, .home-poster-image { min-height: 180px; height: 180px; } .home-poster-content { padding: 19px; } .home-poster-expand-hint { opacity: 1; } .home-poster-viewer { padding: 10px; } .home-poster-viewer-panel { height: min(94vh, 900px); } .home-poster-viewer-canvas { padding: 12px; } }
 :root[data-theme="dark"] .home-poster-carousel { background: #0b1712; border-color: #40574a; color: #f5fbf6; }
 :root[data-theme="dark"] .home-poster-empty { background: #0b1712; }
 :root[data-theme="dark"] .home-poster-content h2 { color: #f5fbf6; }

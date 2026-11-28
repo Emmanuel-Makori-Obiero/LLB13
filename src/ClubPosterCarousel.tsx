@@ -8,7 +8,11 @@ import {
   Clock3,
   Link2,
   MapPin,
+  Maximize2,
   Sparkles,
+  X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { repository } from "./data/repository";
 import type { ClubPoster } from "./data/types";
@@ -45,6 +49,8 @@ export default function ClubPosterCarousel() {
   const [posters, setPosters] = useState<ClubPoster[]>([]);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
+  const [imageOpen, setImageOpen] = useState(false);
+  const [imageZoom, setImageZoom] = useState(1);
   useEffect(() => {
     void repository
       .getActiveClubPosters()
@@ -52,13 +58,13 @@ export default function ClubPosterCarousel() {
       .catch(() => setPosters([]));
   }, []);
   useEffect(() => {
-    if (posters.length < 2 || open) return;
+    if (posters.length < 2 || open || imageOpen) return;
     const timer = window.setInterval(
       () => setActive((current) => (current + 1) % posters.length),
       10000,
     );
     return () => window.clearInterval(timer);
-  }, [open, posters.length]);
+  }, [imageOpen, open, posters.length]);
   if (!posters.length)
     return (
       <section
@@ -84,10 +90,20 @@ export default function ClubPosterCarousel() {
       (current) => (current + direction + posters.length) % posters.length,
     );
     setOpen(false);
+    setImageOpen(false);
+    setImageZoom(1);
   };
   return (
     <section className="home-poster-carousel" aria-label="Club notices">
-      <div className="home-poster-image-wrap">
+      <button
+        type="button"
+        className="home-poster-image-wrap"
+        aria-label={`View full image for ${poster.title}`}
+        onClick={() => {
+          setImageZoom(1);
+          setImageOpen(true);
+        }}
+      >
         <img
           src={poster.image_url}
           alt={poster.title}
@@ -96,7 +112,10 @@ export default function ClubPosterCarousel() {
         <div className="home-poster-badge">
           <Sparkles size={13} /> CLUB NOTICE
         </div>
-      </div>
+        <span className="home-poster-expand-hint">
+          <Maximize2 size={13} /> View full image
+        </span>
+      </button>
       <div className="home-poster-content">
         <div className="home-poster-kicker">
           {active + 1} / {posters.length}
@@ -166,6 +185,63 @@ export default function ClubPosterCarousel() {
           </button>
         </div>
       </div>
+      {imageOpen && (
+        <div
+          className="home-poster-viewer"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Full image: ${poster.title}`}
+          onClick={() => setImageOpen(false)}
+        >
+          <div
+            className="home-poster-viewer-panel"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="home-poster-viewer-toolbar">
+              <strong>{poster.title}</strong>
+              <div>
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => setImageZoom((current) => Math.max(1, current - 0.25))}
+                  disabled={imageZoom <= 1}
+                >
+                  <ZoomOut size={17} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Reset zoom"
+                  onClick={() => setImageZoom(1)}
+                >
+                  {Math.round(imageZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => setImageZoom((current) => Math.min(3, current + 0.25))}
+                  disabled={imageZoom >= 3}
+                >
+                  <ZoomIn size={17} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Close full image"
+                  onClick={() => setImageOpen(false)}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="home-poster-viewer-canvas">
+              <img
+                src={poster.image_url}
+                alt={poster.title}
+                style={{ transform: `scale(${imageZoom})` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
