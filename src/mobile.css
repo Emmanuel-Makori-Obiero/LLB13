@@ -142,3 +142,68 @@
   .content table { max-width:100%; }
   .content [style*="grid-template-columns"] { grid-template-columns:minmax(0,1fr)!important; }
 }
+
+/* Auth pages must remain inside the visual viewport on narrow Android screens. */
+@media (max-width: 760px) {
+  .auth-page,
+  .auth-shell,
+  .auth-panel,
+  .auth-form,
+  .auth-field,
+  .auth-input-wrap,
+  .auth-consent {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .auth-page {
+    width: 100%;
+    overflow-x: hidden;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .auth-shell {
+    width: 100%;
+  }
+
+  .auth-panel {
+    width: 100%;
+    padding: 28px 0 calc(28px + env(safe-area-inset-bottom));
+  }
+
+  .auth-mobile-logo,
+  .auth-home-link,
+  .auth-tabs,
+  .auth-panel > h1,
+  .auth-panel > .auth-lead,
+  .auth-form,
+  .auth-pending,
+  .auth-notice {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .auth-field input,
+  .auth-field select,
+  .auth-submit {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .auth-consent {
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .auth-consent span,
+  .auth-lead,
+  .auth-notice,
+  .auth-hint {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
