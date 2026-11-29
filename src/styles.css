@@ -231,7 +231,8 @@ button {
   place-items: center;
   width: 31px;
   height: 31px;
-  background: var(--oxblood);
+  object-fit: contain;
+  background: transparent;
   font-family: Fraunces, serif;
 }
 .brand-name {

@@ -12,7 +12,7 @@
 }
 .g13-site-header { position: absolute; z-index: 30; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 25px; padding: 23px clamp(20px, 5.4vw, 82px); border-bottom: 1px solid transparent; background: linear-gradient(180deg, transparent, transparent); }
 .landing-brand { display: inline-flex; align-items: center; gap: 11px; color: var(--g13-ink); text-decoration: none; flex: none; }
-.landing-brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid transparent; color: #ffffff; font: 600 22px/1 Source Serif 4, Georgia, serif; }
+.landing-brand-mark { display: block; width: 38px; height: 38px; object-fit: contain; border: 1px solid transparent; }
 .landing-brand-copy { display: grid; gap: 2px; }
 .landing-brand-copy strong { font-size: 10px; letter-spacing: .24em; }
 .landing-brand-copy small { color: transparent; font-size: 8px; letter-spacing: .19em; }

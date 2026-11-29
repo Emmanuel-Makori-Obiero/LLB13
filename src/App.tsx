@@ -1967,7 +1967,7 @@ const pageLabel = (view: string) =>
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="brand">
-      <div className="brand-mark">13</div>
+      <img className="brand-mark" src="/brand/llb13-law-hub-logo.png" alt="" />
       {!compact && (
         <div>
           <div className="brand-name">LAW HUB</div>

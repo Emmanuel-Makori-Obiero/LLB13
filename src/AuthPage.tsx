@@ -44,7 +44,7 @@ function friendlyError(message: string): string {
 function Logo() {
   return (
     <div className="auth-logo">
-      <div className="brand-mark">13</div>
+      <img className="brand-mark" src="/brand/llb13-law-hub-logo.png" alt="" />
       <div className="auth-logo-text">
         <span>LAW HUB</span>
         <small>Law school hub</small>

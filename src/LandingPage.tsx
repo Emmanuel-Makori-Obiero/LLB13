@@ -62,7 +62,7 @@ const chapters = [
 function Brand() {
   return (
     <a className="landing-brand" href="/" aria-label="Law Student Community Hub home">
-      <span className="landing-brand-mark">LS</span>
+      <img className="landing-brand-mark" src="/brand/llb13-law-hub-logo.png" alt="" />
       <span className="landing-brand-copy">
         <strong>LAW STUDENT</strong>
         <small>COMMUNITY HUB</small>
