@@ -4791,6 +4791,7 @@ function MaterialForm({
   const imagePickerRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [extracting, setExtracting] = useState(false);
+  const [detailMode, setDetailMode] = useState<"manual" | "ai" | null>(initial ? "manual" : null);
   const [savingMaterial, setSavingMaterial] = useState(false);
   const [extractNote, setExtractNote] = useState("");
   const [form, setForm] = useState<Omit<Material, "id">>(() =>
@@ -4814,7 +4815,7 @@ function MaterialForm({
           title: "",
           author: "",
           type: "Lecture notes",
-          unit: units[0]?.name ?? "",
+          unit: "All units",
           topic: "",
           date: new Date().toLocaleDateString("en-GB", {
             day: "2-digit",
@@ -4830,9 +4831,8 @@ function MaterialForm({
   );
   const change = (key: keyof typeof form, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
-  const inspectBook = async (selectedFile: File | undefined) => {
-    setFile(selectedFile);
-    if (!selectedFile || initial) return;
+  const extractBookDetails = async (selectedFile: File | undefined) => {
+    if (!selectedFile || initial || extracting) return;
       onProgress?.("reading");
       setExtracting(true);
       setExtractNote(selectedFile.name.toLowerCase().endsWith(".pdf")
@@ -4851,7 +4851,7 @@ function MaterialForm({
       if (text.length < 60) {
         setExtractNote("OCR found only a small amount of text. AI will still try to identify the details; review them carefully.");
       }
-      const availableUnits = units.map((unit) => unit.name).join("; ");
+      const availableUnits = ["All units", ...units.map((unit) => unit.name)].join("; ");
       const result = await askAI({
         feature: "book_metadata",
         mode: "general",
@@ -4872,9 +4872,9 @@ function MaterialForm({
         source?: string;
         date?: string;
       } | null;
-      const matchingUnit = units.find(
-        (unit) => unit.name === metadata?.unit,
-      )?.name;
+      const matchingUnit = metadata?.unit === "All units"
+        ? "All units"
+        : units.find((unit) => unit.name === metadata?.unit)?.name;
       setForm((current) => ({
         ...current,
         title:
@@ -4902,13 +4902,20 @@ function MaterialForm({
     }
   };
   const chooseFile = (selectedFile: File | undefined) => {
-    if (selectedFile) void inspectBook(selectedFile);
+    setFile(selectedFile);
+    extractedTextRef.current = null;
+    if (selectedFile && detailMode === "ai") void extractBookDetails(selectedFile);
+  };
+  const chooseDetailMode = (mode: "manual" | "ai") => {
+    setDetailMode(mode);
+    if (mode === "ai" && file) void extractBookDetails(file);
   };
   return (
-    <FormShell
-      title={initial ? "Edit book details" : "Add library material"}
-      onClose={onClose}
-    >
+    <>
+      <FormShell
+        title={initial ? "Edit book details" : "Add library material"}
+        onClose={onClose}
+      >
       <form
         className="data-form"
         onDragOver={(event) => {
@@ -4939,6 +4946,23 @@ function MaterialForm({
           }
         }}
       >
+        {!initial && (
+          <fieldset className="library-detail-mode">
+            <legend>How should we add the details?</legend>
+            <p className="field-hint">Choose how you want to describe this material before saving it.</p>
+            <div className="library-detail-mode-options">
+              <button type="button" className={detailMode === "manual" ? "selected" : ""} onClick={() => chooseDetailMode("manual")}>
+                <strong>Add details manually</strong>
+                <span>You enter the title, unit, topics, and source yourself.</span>
+              </button>
+              <button type="button" className={detailMode === "ai" ? "selected" : ""} onClick={() => chooseDetailMode("ai")}>
+                <strong>AI extract details automatically</strong>
+                <span>Law Hub reads the file and fills in the details for you to review.</span>
+              </button>
+            </div>
+            {detailMode === "ai" && !file && <span className="field-hint">Choose a file below to start AI extraction.</span>}
+          </fieldset>
+        )}
         <label>
           Title
           <input
@@ -4976,6 +5000,7 @@ function MaterialForm({
             value={form.unit}
             onChange={(event) => change("unit", event.target.value)}
           >
+            <option value="All units">All units</option>
             {units.map((unit) => (
               <option key={unit.id}>{unit.name}</option>
             ))}
@@ -5033,7 +5058,7 @@ function MaterialForm({
           <span className="field-hint">Scanned or photographed PDFs are supported. Law Hub will read them page by page with OCR; keep this window open until the page count finishes.</span>
           <span className={`material-dropzone ${dragActive ? "active" : ""} ${file ? "has-file" : ""}`}>
             <strong>{file ? file.name : "Drag and drop a book here"}</strong>
-            <small>{file ? "AI details are ready to review below." : "or choose a PDF, Word DOCX, PPTX, or text file"}</small>
+            <small>{file ? detailMode === "ai" ? "AI details are being prepared for review." : "Add the details manually below." : "or choose a PDF, Word DOCX, PPTX, or text file"}</small>
             <input
               id="library-material-document-upload"
               type="file"
@@ -5067,7 +5092,19 @@ function MaterialForm({
           {savingMaterial ? "Saving and indexing…" : initial ? "Save book details" : file ? "Upload material" : "Save material link"}
         </button>
       </form>
-    </FormShell>
+      </FormShell>
+      {extracting && (
+        <div className="library-ai-extract-overlay" role="dialog" aria-modal="true" aria-live="polite">
+          <div className="library-ai-extract-card">
+            <span className="library-ai-extract-spinner" aria-hidden="true" />
+            <p className="library-ai-extract-eyebrow">AI DETAIL EXTRACTION</p>
+            <h2>Reading your material…</h2>
+            <p>{extractNote || "Law Hub is reading the file and identifying its title, author, unit, and topics."}</p>
+            <small>Please keep this window open. You can review every extracted detail before saving.</small>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 function AssignmentForm({
