@@ -6,6 +6,7 @@ import { legacyKenyaLawUrl } from "../src/lib/kenyaLawUrl.ts";
 
 const worker = readFileSync(new URL("../supabase/functions/kenya-law-search/index.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/KenyaLawCasesPage.tsx", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../src/kenya-law.css", import.meta.url), "utf8");
 
 test("case search accepts any official Kenya Law judgment link, including relative links", () => {
   const html = `
@@ -58,4 +59,20 @@ test("no-result and unreadable-source paths never substitute a hardcoded case or
   assert.match(worker, /results:\s*discovered\.results/);
   assert.match(worker, /bestText\.length < 100[\s\S]*?422/);
   assert.match(worker, /nature=Judgment/);
+});
+
+test("mobile search reveals results and a visible case brief with a prominent official-source action", () => {
+  const briefPosition = page.indexOf("{selectedCase && (");
+  const resultsPosition = page.indexOf('{results.length > 0 && <section ref={resultsRef} className="kl-results"');
+  assert.ok(briefPosition >= 0 && briefPosition < resultsPosition, "selected brief must render before the results list");
+  const briefMarkup = page.slice(briefPosition, resultsPosition);
+  assert.match(briefMarkup, /className="kl-official-source"[\s\S]*?Open official judgment/);
+  assert.match(page, /briefRef\.current\?\.scrollIntoView\(\{ behavior, block: "start" \}\)/);
+  assert.match(page, /resultsRef\.current\?\.scrollIntoView\(\{ behavior, block: "start" \}\)/);
+  assert.match(page, /className="kl-search-progress" role="status" aria-live="polite"/);
+  assert.match(page, /Searching official case indexes/);
+  assert.match(page, /aria-expanded=\{mobileNavOpen\}/);
+  assert.match(styles, /@media \(max-width: 700px\)[\s\S]*?\.kl-nav\.is-open \{ display: flex; \}/);
+  assert.match(styles, /\.kl-official-source \{[^}]*min-height: 42px/);
+  assert.match(styles, /\.kl-progress-track span \{[^}]*animation: kl-progress/);
 });

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowLeft, ArrowUpRight, BookOpen, Loader2, Moon, Search, Sun } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowUpRight, BookOpen, Loader2, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { askAI } from "./lib/ai";
 import { fetchKenyaLawCase, MAX_CASE_QUERY_LENGTH, normalizeCaseQuery, searchKenyaLaw, suggestCaseQueries, type CaseSearchScope, type KenyaLawCaseResult } from "./lib/kenyaLaw";
 import { legacyKenyaLawUrl } from "./lib/kenyaLawUrl";
@@ -72,6 +72,21 @@ export default function KenyaLawCasesPage() {
   const [summaryBusy, setSummaryBusy] = useState(false);
   const [summaryError, setSummaryError] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const briefRef = useRef<HTMLElement | null>(null);
+  const resultsRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!selectedCase || !window.matchMedia("(max-width: 700px)").matches) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    briefRef.current?.scrollIntoView({ behavior, block: "start" });
+  }, [selectedCase]);
+
+  useEffect(() => {
+    if (!results.length || selectedCase || !window.matchMedia("(max-width: 700px)").matches) return;
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    resultsRef.current?.scrollIntoView({ behavior, block: "start" });
+  }, [results, selectedCase]);
 
   const searchOfficialCases = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -153,12 +168,23 @@ export default function KenyaLawCasesPage() {
           <img className="kl-brand-mark" src="/brand/llb13-law-hub-logo.png" alt="" />
           <span><strong>LAW HUB</strong><small>LAW SCHOOL HUB</small></span>
         </a>
-        <nav className="kl-nav" aria-label="Public navigation">
-          <button type="button" className="kl-back" onClick={() => window.history.length > 1 ? window.history.back() : window.location.assign("/")}><ArrowLeft size={14} /> Back</button>
-          <a href="/">Home</a>
-          <a href="/features">All features</a>
-          <button type="button" className="kl-theme-toggle" onClick={toggleTheme}>{theme === "dark" ? <Sun size={14} /> : <Moon size={14} />} {theme === "dark" ? "Light mode" : "Dark mode"}</button>
-          <a href="/login">Sign in</a>
+        <button
+          type="button"
+          className="kl-nav-toggle"
+          aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={mobileNavOpen}
+          aria-controls="kl-public-navigation"
+          onClick={() => setMobileNavOpen((open) => !open)}
+        >
+          {mobileNavOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+          <span>{mobileNavOpen ? "Close" : "Menu"}</span>
+        </button>
+        <nav id="kl-public-navigation" className={`kl-nav${mobileNavOpen ? " is-open" : ""}`} aria-label="Public navigation">
+          <button type="button" className="kl-back" onClick={() => { setMobileNavOpen(false); if (window.history.length > 1) window.history.back(); else window.location.assign("/"); }}><ArrowLeft size={14} /> Back</button>
+          <a href="/" onClick={() => setMobileNavOpen(false)}>Home</a>
+          <a href="/features" onClick={() => setMobileNavOpen(false)}>All features</a>
+          <button type="button" className="kl-theme-toggle" onClick={() => { toggleTheme(); setMobileNavOpen(false); }}>{theme === "dark" ? <Sun size={14} /> : <Moon size={14} />} {theme === "dark" ? "Light mode" : "Dark mode"}</button>
+          <a href="/login" onClick={() => setMobileNavOpen(false)}>Sign in</a>
         </nav>
       </header>
 
@@ -174,12 +200,28 @@ export default function KenyaLawCasesPage() {
             <label className="kl-scope">Search in<select value={scope} onChange={(event) => setScope(event.target.value as CaseSearchScope)}><option value="all">All sources</option><option value="kenya">Kenya</option><option value="uk">UK</option></select></label>
             <button type="submit" disabled={busy}>{busy ? <><Loader2 className="kl-spin" size={16} /> Searching</> : <>Find cases <Search size={16} /></>}</button>
           </form>
+          {busy && <div className="kl-search-progress" role="status" aria-live="polite"><Loader2 className="kl-spin" size={26} aria-hidden="true" /><div className="kl-search-progress-copy"><strong>Searching official case indexes</strong><span>Finding judgments related to “{query}”…</span><div className="kl-progress-track" aria-hidden="true"><span /></div></div></div>}
           <p className="kl-search-count" aria-live="polite">{query.length}/{MAX_CASE_QUERY_LENGTH} characters</p>
           <p className="kl-search-note">Topic searches use public judgment indexes to find related cases. Select a result to read that judgment and generate its facts and AI brief in this page. If the official source asks for browser verification, Law Hub stops rather than summarize the challenge page; use another result or add an accessible judgment PDF or text to your Library.</p>
           {error && <p className="kl-error" role="alert">{error}</p>}
-          {results.length > 0 && <section className="kl-results" aria-live="polite" aria-labelledby="kl-results-title"><div className="kl-results-head"><div><p className="kl-eyebrow">RESEARCH OUTPUT</p><h2 id="kl-results-title">Relevant judgments.</h2></div><span>{results.length} result{results.length === 1 ? "" : "s"}</span></div><div className="kl-result-list">{results.map((result) => <button type="button" className={`kl-result-button${selectedCase?.url === result.url ? " active" : ""}`} key={result.url} onClick={() => void summarizeCase(result)} disabled={summaryBusy}><span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}</div><em>{selectedCase?.url === result.url && summaryBusy ? "Reading judgment and preparing AI brief…" : selectedCase?.url === result.url && summaryError ? "Source unreadable — choose another case" : selectedCase?.url === result.url && summary ? "AI case brief shown below" : "Extract case facts + generate AI brief"}</em></span><BookOpen size={17} aria-hidden="true" /></button>)}</div></section>}
+          {selectedCase && (
+            <section ref={briefRef} className="kl-brief" aria-live="polite" aria-labelledby="kl-brief-title">
+              <div className="kl-results-head kl-brief-head">
+                <div>
+                  <p className="kl-eyebrow">STRUCTURED CASE BRIEF</p>
+                  <h2 id="kl-brief-title">{selectedCase.title}</h2>
+                </div>
+                <a className="kl-official-source" href={legacyKenyaLawUrl(selectedCase.url)} target="_blank" rel="noopener noreferrer">
+                  Open official judgment <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+              </div>
+              {summaryBusy && <div className="kl-brief-loading"><Loader2 className="kl-spin" size={18} /> Reading the official judgment and preparing the brief…</div>}
+              {summaryError && <p className="kl-error" role="alert">{summaryError}</p>}
+              {summary && <div className="kl-brief-body"><Markdown text={summary} /></div>}
+            </section>
+          )}
+          {results.length > 0 && <section ref={resultsRef} className="kl-results" aria-live="polite" aria-labelledby="kl-results-title"><div className="kl-results-head"><div><p className="kl-eyebrow">RESEARCH OUTPUT</p><h2 id="kl-results-title">Relevant judgments.</h2></div><span>{results.length} result{results.length === 1 ? "" : "s"}</span></div><div className="kl-result-list">{results.map((result) => <button type="button" className={`kl-result-button${selectedCase?.url === result.url ? " active" : ""}`} key={result.url} onClick={() => void summarizeCase(result)} disabled={summaryBusy}><span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}</div><em>{selectedCase?.url === result.url && summaryBusy ? "Reading judgment and preparing AI brief…" : selectedCase?.url === result.url && summaryError ? "Source unreadable — choose another case" : selectedCase?.url === result.url && summary ? "AI case brief shown above" : "Extract case facts + generate AI brief"}</em></span><BookOpen size={17} aria-hidden="true" /></button>)}</div></section>}
           {results.length === 0 && !busy && !error && query.trim().length >= 3 && <div className="kl-no-results"><p>No verified official judgment link was found for that query. Try a case name, citation, or legal issue, or search Kenya Law directly.</p><p><a className="kl-advanced" href={`https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(normalizeCaseQuery(query))}`} target="_blank" rel="noopener noreferrer">Open Kenya Law advanced search for this query <ArrowUpRight size={14} /></a></p>{suggestions.length > 0 && <div className="kl-suggestions"><strong>Similar searches — check the spelling:</strong>{suggestions.map((suggestion) => <button type="button" key={suggestion} onClick={() => void searchSuggestedCase(suggestion)}>{suggestion}</button>)}</div>}</div>}
-          {selectedCase && <section className="kl-brief" aria-live="polite" aria-labelledby="kl-brief-title"><div className="kl-results-head"><div><p className="kl-eyebrow">STRUCTURED CASE BRIEF</p><h2 id="kl-brief-title">{selectedCase.title}</h2></div></div>{summaryBusy && <div className="kl-brief-loading"><Loader2 className="kl-spin" size={18} /> Reading the official judgment and preparing the brief…</div>}{summaryError && <p className="kl-error" role="alert">{summaryError}</p>}{summary && <div className="kl-brief-body"><Markdown text={summary} /></div>}<a className="kl-official-source" href={legacyKenyaLawUrl(selectedCase.url)} target="_blank" rel="noopener noreferrer">Open official Kenya Law judgment <ArrowUpRight size={14} /></a></section>}
         </section>
 
         <section className="kl-courts" aria-labelledby="kl-courts-title">
