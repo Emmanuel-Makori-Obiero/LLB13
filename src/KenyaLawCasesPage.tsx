@@ -17,6 +17,48 @@ const courts = [
   { name: "Small Claims Court", code: "SCC", note: "Small civil claims" },
 ];
 
+const MOCK_KENYA_LAW = import.meta.env.DEV && import.meta.env.VITE_MOCK_KENYA_LAW === "true";
+
+function mockCaseBrief(document: { title: string; url: string }) {
+  return `## What happened?
+
+This is simulated feedback for **${document.title}**. The mock judgment concerns a constitutional petition challenging an administrative decision.
+
+## Why was the case brought?
+
+The petitioner challenged the decision on the basis that the process was not procedurally fair and sought an appropriate constitutional remedy.
+
+## What issues did the judge decide?
+
+- Whether the affected person received a meaningful opportunity to be heard.
+- Whether the decision-maker was required to give reasons.
+- What remedy and costs order were appropriate.
+
+## What did the judge say, and why?
+
+The simulated court held that fair administrative action requires a meaningful opportunity to be heard. Where the law requires reasons, the decision-maker should provide them so the affected person can understand and challenge the decision.
+
+## What was the outcome?
+
+The simulated petition was partly allowed. Each party bore its own costs.
+
+## Key legal principles
+
+- Procedural fairness is part of fair administrative action.
+- A hearing must be meaningful, not merely formal.
+- Reasons help an affected person understand and review an administrative decision.
+
+## Tort-law connection
+
+No direct tort-law connection is stated in this simulated judgment.
+
+## Citation and source
+
+${document.title} — [Open the simulated Kenya Law source](${document.url})
+
+*Development mock only: this feedback is simulated and must not be relied on as a real judgment or legal advice.*`;
+}
+
 export default function KenyaLawCasesPage() {
   const { theme, toggleTheme } = useTheme();
   const [query, setQuery] = useState("");
@@ -64,14 +106,16 @@ export default function KenyaLawCasesPage() {
     setSummaryBusy(true);
     try {
       const document = await fetchKenyaLawCase(selected.url);
-      const result = await askAI({
+      const result = MOCK_KENYA_LAW
+        ? { answer: mockCaseBrief(document) }
+        : await askAI({
         feature: "case_brief",
         mode: "general",
         messages: [{
           role: "user",
           content: `Prepare a careful Kenyan case-law study brief using ONLY the official judgment text below. Do not invent facts, arguments, authorities, quotations, or holdings. If the judgment does not state something clearly, write "Not clearly stated in the judgment." Use exactly these headings and answer each in plain language:\n\n## What happened?\nSummarise the material facts and procedural history.\n\n## Why was the case brought?\nExplain why the claimant/appellant/petitioner sued or appealed and what relief was sought.\n\n## What issues did the judge decide?\nList the legal questions.\n\n## What did the judge say, and why?\nExplain the holding and the court's reasoning, separating the parties' arguments from the court's own findings.\n\n## What was the outcome?\nState the orders, remedy, costs, and whether the case was allowed, dismissed, or partly allowed.\n\n## Key legal principles\nList the principles a Kenyan law student should remember, with statutory or constitutional provisions only when stated in the judgment.\n\n## Tort-law connection\nExplain how the decision relates to torts, or say that no direct tort-law connection is stated.\n\n## Citation and source\nGive the case citation from the judgment and link to the official source: ${document.url}\n\nOfficial judgment title: ${document.title}\n\nOfficial judgment text:\n${document.text.slice(0, 48000)}`,
         }],
-      });
+        });
       setSummary(result.answer);
     } catch (cause) {
       setSummaryError(cause instanceof Error ? cause.message : "The case could not be summarized right now.");

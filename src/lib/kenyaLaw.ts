@@ -21,6 +21,23 @@ export type KenyaCauseListResult = {
 };
 
 export const MAX_CASE_QUERY_LENGTH = 179;
+const MOCK_KENYA_LAW = import.meta.env.DEV && import.meta.env.VITE_MOCK_KENYA_LAW === "true";
+const MOCK_CASE_RESULTS: KenyaLawCaseResult[] = [
+  {
+    title: "MOCK — Constitutional Petition on Fair Administrative Action",
+    url: "https://new.kenyalaw.org/akn/ke/judgment/mock/2025/1/eng@2025-01-15",
+    citation: "[2025] Mock KELC 1",
+  },
+];
+const MOCK_CASE_DOCUMENTS: Record<string, KenyaLawCaseDocument> = {
+  [MOCK_CASE_RESULTS[0].url]: {
+    title: MOCK_CASE_RESULTS[0].title,
+    url: MOCK_CASE_RESULTS[0].url,
+    text: "This simulated Kenya Law judgment concerns a constitutional petition challenging an administrative decision. The court considered fair administrative action, procedural fairness, and the appropriate remedy. The simulated holding is that a decision-maker must give an affected person a meaningful opportunity to be heard and must provide reasons where the law requires them. The petition was partly allowed and each party bore its own costs. This document is a development-only test fixture, not a real judgment.",
+  },
+};
+const mockDelay = () => new Promise((resolve) => setTimeout(resolve, 180));
+
 export function normalizeCaseQuery(query: string) {
   const compact = query.trim().replace(/\s+/g, " ");
   if (compact.length <= MAX_CASE_QUERY_LENGTH) return compact;
@@ -84,6 +101,11 @@ export function suggestCaseQueries(query: string): string[] {
 }
 
 export async function searchKenyaLaw(query: string): Promise<KenyaLawCaseResult[]> {
+  if (MOCK_KENYA_LAW) {
+    await mockDelay();
+    const term = normalizeCaseQuery(query).toLowerCase();
+    return MOCK_CASE_RESULTS.filter((item) => `${item.title} ${item.citation ?? ""}`.toLowerCase().includes(term));
+  }
   if (!supabase) throw new Error("Supabase is not configured.");
   const safeQuery = normalizeCaseQuery(query);
   try {
@@ -153,6 +175,12 @@ export async function searchKenyaCauseLists(query: string, dates?: { fromDate?: 
 }
 
 export async function fetchKenyaLawCase(url: string): Promise<KenyaLawCaseDocument> {
+  if (MOCK_KENYA_LAW) {
+    await mockDelay();
+    const document = MOCK_CASE_DOCUMENTS[url];
+    if (!document) throw new Error("The simulated judgment was not found.");
+    return document;
+  }
   if (!supabase) throw new Error("Supabase is not configured.");
   const { data, error } = await supabase.functions.invoke("kenya-law-search", {
     body: { url },
