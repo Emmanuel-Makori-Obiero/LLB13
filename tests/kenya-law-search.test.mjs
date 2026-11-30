@@ -150,6 +150,14 @@ test("successful live UK results are not labelled curated-only", () => {
   assert.match(client, /ukResultsAreCuratedOnly: ukLiveUnavailable && liveUk\.length === 0 && mergedUk\.length > 0/);
 });
 
+test("All scope surfaces matched UK authorities before the Kenya-first result list", () => {
+  assert.match(page, /const ukMatches = results\.filter\(isUkCase\)/);
+  assert.match(page, /UK matches found/);
+  assert.match(page, /All sources keeps Kenya results first/);
+  assert.match(page, /ukMatches\.slice\(0, 4\)\.map/);
+  assert.match(styles, /\.kl-uk-match-strip/);
+});
+
 test("AI judgment-text retrieval fails closed for non-Kenyan sources and redirects", () => {
   assert.equal(isKenyaJudgmentSource("https://new.kenyalaw.org/akn/ke/judgment/kehc/2024/1/eng"), true);
   assert.equal(isKenyaJudgmentSource("https://supremecourt.judiciary.go.ke/judgments/"), true);

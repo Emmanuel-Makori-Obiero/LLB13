@@ -58,6 +58,13 @@
 .kl-search-note { color: #555d58; }
 .kl-error { color: #9a1d1d; }
 .kl-search-warning { color: #7a4d10; border-left: 3px solid #c8922e; padding-left: 10px; }
+.kl-uk-match-strip { display: grid; gap: 12px; width: min(740px, 100%); margin-top: 22px; padding: 15px 17px; border: 1px solid #b9cfc2; background: #eaf1ec; color: #163a34; }
+.kl-uk-match-strip > div:first-child { display: grid; gap: 4px; }
+.kl-uk-match-strip strong { font-size: 13px; }
+.kl-uk-match-strip span { color: #4e5b53; font-size: 11px; line-height: 1.5; }
+.kl-uk-match-links { display: grid; gap: 7px; }
+.kl-uk-match-links a { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; color: #163a34; font-size: 12px; font-weight: 700; line-height: 1.4; text-decoration: none; }
+.kl-uk-match-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .kl-no-results { color: #555d58; }
 .kl-no-results p { margin: 0 0 12px; }
 .kl-suggestions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #343936; }
@@ -140,6 +147,7 @@
   .kl-official-source { width: 100%; }
   .kl-intro h1 { font-size: clamp(39px, 10vw, 56px); }
   .kl-lede { font-size: 15px; }
+  .kl-uk-match-strip { padding: 14px; }
   .kl-search { gap: 9px; flex-wrap: wrap; align-items: center; }
   .kl-search input { flex: 1 1 calc(100% - 34px); min-height: 40px; }
   .kl-scope { width: 100%; justify-content: space-between; padding-left: 29px; }
@@ -166,6 +174,9 @@
 :root[data-theme="dark"] .kl-main { color: #edf4ef; }
 :root[data-theme="dark"] .kl-lede, :root[data-theme="dark"] .kl-search-note, :root[data-theme="dark"] .kl-no-results, :root[data-theme="dark"] .kl-brief-loading { color: #a8b9ad; }
 :root[data-theme="dark"] .kl-search-warning { color: #e7c27b; }
+:root[data-theme="dark"] .kl-uk-match-strip { border-color: #496052; background: #192a21; color: #dbe7de; }
+:root[data-theme="dark"] .kl-uk-match-strip span { color: #a8b9ad; }
+:root[data-theme="dark"] .kl-uk-match-links a { color: #bfe3cd; }
 :root[data-theme="dark"] .kl-search-progress { border-color: #496052; background: #192a21; }
 :root[data-theme="dark"] .kl-search-progress-copy > span { color: #a8b9ad; }
 :root[data-theme="dark"] .kl-progress-track { background: rgba(169,208,188,.22); }

@@ -78,6 +78,7 @@ export default function KenyaLawCasesPage() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const briefRef = useRef<HTMLElement | null>(null);
   const resultsRef = useRef<HTMLElement | null>(null);
+  const ukMatches = results.filter(isUkCase);
 
   useEffect(() => {
     if (!selectedCase || !window.matchMedia("(max-width: 700px)").matches) return;
@@ -217,6 +218,17 @@ export default function KenyaLawCasesPage() {
           <p className="kl-search-note">“All sources” searches Kenya Law and the official UK Find Case Law service. UK coverage is not exhaustive and does not include Scotland or Northern Ireland. UK results open at their source; Law Hub does not fetch UK judgment text for AI summaries while the required National Archives licence is unconfirmed.</p>
           {error && <p className="kl-error" role="alert">{error}</p>}
           {ukSearchNotice && <p className="kl-search-warning" role="status">{ukSearchNotice}</p>}
+          {ukMatches.length > 0 && scope === "all" && (
+            <aside className="kl-uk-match-strip" aria-label="UK matches found">
+              <div>
+                <strong>UK matches found</strong>
+                <span>All sources keeps Kenya results first, but these UK authorities matched your search.</span>
+              </div>
+              <div className="kl-uk-match-links">
+                {ukMatches.slice(0, 4).map((result) => <a key={result.url} href={result.url} target="_blank" rel="noopener noreferrer">{result.title}<ArrowUpRight size={13} aria-hidden="true" /></a>)}
+              </div>
+            </aside>
+          )}
           {selectedCase && (
             <section ref={briefRef} className="kl-brief" aria-live="polite" aria-labelledby="kl-brief-title">
               <div className="kl-results-head kl-brief-head">
