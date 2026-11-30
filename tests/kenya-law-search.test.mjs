@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { officialLawUrl, parseResults } from "../supabase/functions/kenya-law-search/sources.ts";
+import { isVerificationChallenge, officialLawUrl, parseResults } from "../supabase/functions/kenya-law-search/sources.ts";
 
 const worker = readFileSync(new URL("../supabase/functions/kenya-law-search/index.ts", import.meta.url), "utf8");
+const page = readFileSync(new URL("../src/KenyaLawCasesPage.tsx", import.meta.url), "utf8");
 
 test("case search accepts any official Kenya Law judgment link, including relative links", () => {
   const html = `
@@ -16,6 +17,32 @@ test("case search accepts any official Kenya Law judgment link, including relati
   assert.match(results[0].url, /^https:\/\/new\.kenyalaw\.org\/akn\/ke\/judgment\//);
   assert.match(results[1].url, /^https:\/\/kenyalaw\.org\/akn\/ke\/judgment\//);
   assert.equal(officialLawUrl("https://new.kenyalaw.org/akn/ke/act/2010/constitution"), null);
+});
+
+test("case results exclude official download and pagination links", () => {
+  const html = `
+    <a href="/akn/ke/judgment/kehc/2024/13655/eng@2024-10-25">Example Constitutional Petition E001 of 2024 [2024] KEHC 13655 (KLR)</a>
+    <a href="/akn/ke/judgment/kehc/2024/13655/eng@2024-10-25/source">Download</a>
+    <a href="/akn/ke/judgment/kehc/2024/13655/eng@2024-10-25#page-2">Page 2</a>`;
+  const results = parseResults(html);
+  assert.equal(results.length, 1);
+  assert.match(results[0].url, /13655\/eng@2024-10-25$/);
+  assert.equal(officialLawUrl("https://new.kenyalaw.org/akn/ke/judgment/kehc/2024/13655/eng@2024-10-25/source"), null);
+  assert.equal(officialLawUrl("https://new.kenyalaw.org/akn/ke/judgment/kehc/2024/13655/eng@2024-10-25#page-2"), null);
+});
+
+test("verification challenges are detected without matching ordinary judgment language", () => {
+  assert.equal(isVerificationChallenge("Max challenge attempts exceeded. Please refresh the page to try again!"), true);
+  assert.equal(isVerificationChallenge("<script>window.gokuProps = {}; window.awsWafCookieDomainList = [];</script>"), true);
+  assert.equal(isVerificationChallenge("The court considered a challenge to the negligence finding."), false);
+  const challengeGuard = worker.indexOf("isVerificationChallenge(html)");
+  const extraction = worker.indexOf("text = extractJudgmentText(html)");
+  assert.ok(challengeGuard >= 0 && challengeGuard < extraction, "challenge check must happen before judgment text is extracted");
+});
+
+test("searching lists cases without requesting a brief until a result is selected", () => {
+  assert.doesNotMatch(page, /summarizeCase\(found\[0\]\)/);
+  assert.match(page, /onClick=\{\(\) => void summarizeCase\(result\)\}/);
 });
 
 test("no-result and unreadable-source paths never substitute a hardcoded case or summary", () => {

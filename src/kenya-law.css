@@ -72,7 +72,8 @@
 .kl-brief { margin-top: 46px; padding: 28px 30px 32px; border: 1px solid #101311; background: #fbfcfa; }
 .kl-brief .kl-results-head { align-items: start; padding-bottom: 20px; border-bottom: 1px solid #dfe3e0; }
 .kl-brief .kl-results-head h2 { max-width: 720px; font-size: clamp(25px, 3.5vw, 40px); }
-.kl-brief .kl-results-head > a { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; color: var(--kl-forest); font-size: 11px; font-weight: 700; text-decoration: none; }
+.kl-official-source { display: inline-flex; align-items: center; gap: 7px; margin-top: 22px; padding-top: 14px; border-top: 1px solid #dfe3e0; color: #66716a; font-size: 10px; font-weight: 500; line-height: 1.5; text-decoration: none; }
+.kl-official-source:hover { color: var(--kl-forest); text-decoration: underline; text-underline-offset: 3px; }
 .kl-brief-loading { display: flex; align-items: center; gap: 10px; padding: 24px 0 5px; color: #555d58; font-size: 12px; }
 .kl-brief-body { padding-top: 20px; color: #202622; font-size: 14px; line-height: 1.75; }
 .kl-brief-body h2 { margin: 25px 0 7px; color: var(--kl-forest); font: 600 22px/1.2 "Source Serif 4", Georgia, serif; }

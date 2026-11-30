@@ -19,6 +19,10 @@ export function decodeHtml(value: string): string {
     .trim();
 }
 
+export function isVerificationChallenge(value: string): boolean {
+  return /max challenge attempts exceeded|awswafcookiedomainlist|(?:window\.)?gokuprops|challenge-platform|verify you are human|please refresh.{0,60}try again/i.test(value);
+}
+
 export function officialLawUrl(value: string): string | null {
   try {
     const url = new URL(value.replace(/&amp;/gi, "&"), "https://new.kenyalaw.org");
@@ -35,9 +39,11 @@ export function officialLawUrl(value: string): string | null {
       || host === "africanlii.org" || host === "www.africanlii.org"
       || host === "worldlii.org" || host === "www.worldlii.org";
     if (!supported) return null;
-    if (host.includes("kenyalaw.org") && !/\/akn\/ke\/judgment\//.test(clean.pathname)) return null;
+    if (host.includes("kenyalaw.org") && (!/\/akn\/ke\/judgment\//.test(clean.pathname) || /\/source\/?$/i.test(clean.pathname))) return null;
     if (host.includes("bailii.org") && !/\/(uk|ie|ewca|ewhc|sc|ukhl|uksc)\//i.test(clean.pathname)) return null;
+    if (/^#(?:page-\d+|p=\d+)/i.test(clean.hash)) return null;
     clean.protocol = "https:";
+    clean.hash = "";
     return clean.toString();
   } catch {
     return null;
@@ -62,7 +68,7 @@ export function parseResults(html: string, limit = 50): CaseResult[] {
     const url = officialLawUrl(match[1]);
     if (!url || seen.has(url)) continue;
     const title = decodeHtml(match[2]);
-    if (title.length < 8 || /cached|similar|translate/i.test(title)) continue;
+    if (title.length < 8 || /cached|similar|translate/i.test(title) || /^(?:download(?:\s+pdf)?|pdf|html|page\s+\d+|next(?:\s+page)?|previous(?:\s+page)?)$/i.test(title)) continue;
     seen.add(url);
     const citationMatch = title.match(/(\[\d{4}\]\s+[A-Z]+\s+\d+\s+\(KLR\)|\b[A-Z]{2,8}\s+\d+\/\d{4}\b)/i);
     results.push({ title: title.slice(0, 240), url, citation: citationMatch?.[1] ?? null, ...sourceForUrl(url) });

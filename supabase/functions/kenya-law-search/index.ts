@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { decodeHtml, officialLawUrl, parseResults, type CaseResult } from "./sources.ts";
+import { decodeHtml, isVerificationChallenge, officialLawUrl, parseResults, type CaseResult } from "./sources.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -200,16 +200,23 @@ Deno.serve(async (request) => {
           },
           signal: AbortSignal.timeout(12000),
         });
-        if (!judgment.ok) continue;
         const contentType = judgment.headers.get("content-type")?.toLowerCase() ?? "";
         let html = "";
         let text = "";
+        if (isKenya && judgment.status === 202) {
+          return json({ error: "Kenya Law is requesting browser verification, so Law Hub cannot extract this judgment right now. No AI brief was generated. Choose another result, or add an accessible judgment PDF or text to your Library.", code: "source_verification_required" }, 422);
+        }
         if (contentType.includes("application/pdf") || /\.pdf(?:$|[?#])/i.test(candidate)) {
+          if (!judgment.ok) continue;
           const pdf = await import("npm:pdf-parse@1.1.1");
           const parsed = await pdf.default(new Uint8Array(await judgment.arrayBuffer()));
           text = String(parsed.text ?? "").replace(/\s+/g, " ").trim().slice(0, 60000);
         } else {
           html = await judgment.text();
+          if (isVerificationChallenge(html)) {
+            return json({ error: "The official source is requesting browser verification, so Law Hub cannot extract this judgment right now. No AI brief was generated. Choose another result, or add an accessible judgment PDF or text to your Library.", code: "source_verification_required" }, 422);
+          }
+          if (!judgment.ok) continue;
           text = extractJudgmentText(html);
         }
         if (text.length > bestText.length) { bestText = text; bestHtml = html; }
@@ -219,7 +226,7 @@ Deno.serve(async (request) => {
       }
     }
     if (bestText.length < 100) {
-      return json({ error: "The official judgment could not be read by the preview. Open the official link directly or choose another result; no substitute case summary was used." }, 422);
+      return json({ error: "The official judgment did not provide readable text. Choose another result, or add an accessible judgment PDF or text to your Library; no substitute case summary was generated." }, 422);
     }
     const titleMatch = bestHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     return json({ document: { title: titleMatch ? decodeHtml(titleMatch[1]) : "Kenya Law judgment", url: requestedUrl, text: bestText } });
