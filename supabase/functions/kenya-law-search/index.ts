@@ -103,7 +103,7 @@ function extractJudgmentText(html: string) {
 
 type CaseSearchScope = "all" | "kenya" | "uk";
 
-async function discoverResults(query: string, scope: CaseSearchScope): Promise<{ results: CaseResult[]; providers: string[] }> {
+async function discoverResults(query: string, scope: CaseSearchScope): Promise<{ results: CaseResult[]; providers: string[]; failedProviders: string[] }> {
   const sources = [
     ...(scope !== "uk" ? [
       { name: "Kenya Law", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:new.kenyalaw.org/akn/ke/judgment ${query}`)}` },
@@ -127,10 +127,15 @@ async function discoverResults(query: string, scope: CaseSearchScope): Promise<{
     return { name: source.name, results: parseResults(await response.text(), 50) };
   }));
   const providers: string[] = [];
+  const failedProviders: string[] = [];
   const allResults: CaseResult[] = [];
   const seen = new Set<string>();
   for (const item of responses) {
-    if (item.status === "rejected") continue;
+    if (item.status === "rejected") {
+      const failedIndex = responses.indexOf(item);
+      if (failedIndex >= 0) failedProviders.push(sources[failedIndex].name);
+      continue;
+    }
     providers.push(item.value.name);
     for (const result of item.value.results) {
       const isKenya = result.jurisdiction === "Kenya";
@@ -141,7 +146,7 @@ async function discoverResults(query: string, scope: CaseSearchScope): Promise<{
     }
     if (allResults.length >= 50) break;
   }
-  return { results: allResults.slice(0, 50), providers: [...new Set(providers)] };
+  return { results: allResults.slice(0, 50), providers: [...new Set(providers)], failedProviders: [...new Set(failedProviders)] };
 }
 
 Deno.serve(async (request) => {
@@ -234,13 +239,14 @@ Deno.serve(async (request) => {
     query,
     results: discovered.results,
     source: discovered.results.length
-      ? `Live case links discovered across ${scope === "all" ? "Kenyan and UK" : scope === "kenya" ? "Kenyan" : "UK"} sources using ${discovered.providers.join(" / ")}`
+      ? `Live case links discovered across ${scope === "all" ? "Kenyan and UK" : scope === "kenya" ? "Kenyan" : "UK"} sources using ${discovered.providers.join(" / ")}${discovered.failedProviders.length ? `; unavailable providers: ${discovered.failedProviders.join(" / ")}` : ""}`
       : discovered.providers.length
         ? "Search providers responded, but no verified official judgment link was found."
         : "No public search provider responded; try the official Kenya Law advanced search.",
-    degraded: discovered.providers.length === 0,
+    degraded: discovered.providers.length === 0 || discovered.failedProviders.length > 0,
     scope,
     providers: discovered.providers,
+    failedProviders: discovered.failedProviders,
     officialSearchUrl: `https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(query)}`,
   });
 });
