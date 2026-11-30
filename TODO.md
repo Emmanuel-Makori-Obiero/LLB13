@@ -61,3 +61,10 @@
 - [ ] The administrator can upload many videos with title, caption, topic/category, optional cover image, ordering, and visibility controls, and can update or delete existing videos.
 - [ ] Database RLS ensures students can read only visible published feed items and only authorized administrators can manage feed rows and files.
 - [ ] The public Features directory explains the feature and the route manifest includes `/reels`.
+
+## UK and Kenyan case-law search
+- [ ] Students can search All, Kenya, or UK from the Case Laws feature; an All search combines existing Kenya Law results with a live, single-query search of The National Archives Find Case Law API, and a UK-only search uses that official UK source.
+- [ ] Search results clearly identify jurisdiction and source, include case title and available citation/date/court metadata, and link to the original judgment; results are not represented as exhaustive, and UK coverage limits are explained.
+- [ ] A curated starter list includes verified foundational UK case metadata (including Donoghue v Stevenson) so older authorities can be found when the live API does not return them; the curated list contains metadata and outbound source links only, not copied judgment text or copied search results.
+- [ ] Automated discovery does not scrape or store BAILII search results or judgment pages, bulk-download UK judgments, or build a UK judgment index. The Find Case Law search runs only in response to a user query, and the page displays the Open Justice Licence v2.0 attribution.
+- [ ] Kenyan case briefs continue to work. UK judgment text is not fetched or sent to AI until the applicable National Archives computational-analysis licence is granted; the student-requested UK AI summary remains incomplete until that permission is confirmed.

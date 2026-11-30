@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { isVerificationChallenge, officialLawUrl, parseResults } from "../supabase/functions/kenya-law-search/sources.ts";
+import { isFindCaseLawJudgmentUrl, isKenyaJudgmentSource, isVerificationChallenge, officialLawUrl, parseFindCaseLawFeed, parseResults } from "../supabase/functions/kenya-law-search/sources.ts";
 import { legacyKenyaLawUrl } from "../src/lib/kenyaLawUrl.ts";
+import { CURATED_UK_CASES, searchCuratedUkCases } from "../src/lib/ukCases.ts";
 
 const worker = readFileSync(new URL("../supabase/functions/kenya-law-search/index.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/KenyaLawCasesPage.tsx", import.meta.url), "utf8");
@@ -63,7 +64,7 @@ test("no-result and unreadable-source paths never substitute a hardcoded case or
 
 test("mobile search reveals results and a visible case brief with a prominent official-source action", () => {
   const briefPosition = page.indexOf("{selectedCase && (");
-  const resultsPosition = page.indexOf('{results.length > 0 && <section ref={resultsRef} className="kl-results"');
+  const resultsPosition = page.indexOf("{results.length > 0 && (");
   assert.ok(briefPosition >= 0 && briefPosition < resultsPosition, "selected brief must render before the results list");
   const briefMarkup = page.slice(briefPosition, resultsPosition);
   assert.match(briefMarkup, /className="kl-official-source"[\s\S]*?Open official judgment/);
@@ -75,4 +76,77 @@ test("mobile search reveals results and a visible case brief with a prominent of
   assert.match(styles, /@media \(max-width: 700px\)[\s\S]*?\.kl-nav\.is-open \{ display: flex; \}/);
   assert.match(styles, /\.kl-official-source \{[^}]*min-height: 42px/);
   assert.match(styles, /\.kl-progress-track span \{[^}]*animation: kl-progress/);
+});
+
+test("Find Case Law Atom parsing returns only official judgment metadata and links", () => {
+  const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><entry>
+    <title>Example negligence appeal [2026] UKSC 7</title>
+    <link rel="alternate" href="https://caselaw.nationalarchives.gov.uk/uksc/2026/7" />
+    <author><name>Supreme Court</name></author>
+    <published>2026-04-11T09:00:00Z</published>
+    <tna:identifier type="ukncn">[2026] UKSC 7</tna:identifier>
+  </entry><entry><title>Untrusted result</title><link rel="alternate" href="https://example.org/case/1" /></entry></feed>`;
+  const results = parseFindCaseLawFeed(atom);
+  assert.equal(results.length, 1);
+  assert.equal(results[0].title, "Example negligence appeal [2026] UKSC 7");
+  assert.equal(results[0].url, "https://caselaw.nationalarchives.gov.uk/uksc/2026/7");
+  assert.equal(results[0].citation, "[2026] UKSC 7");
+  assert.equal(results[0].year, "2026");
+  assert.equal(results[0].court, "Supreme Court");
+  assert.equal(results[0].source, "The National Archives Find Case Law");
+  assert.equal(results[0].jurisdiction, "UK");
+});
+
+test("UK source URL validation rejects search endpoints and non-UK hosts", () => {
+  assert.equal(isFindCaseLawJudgmentUrl("https://caselaw.nationalarchives.gov.uk/uksc/2026/7"), true);
+  assert.equal(isFindCaseLawJudgmentUrl("https://caselaw.nationalarchives.gov.uk/atom.xml?query=negligence"), false);
+  assert.equal(officialLawUrl("https://caselaw.nationalarchives.gov.uk/atom.xml?query=negligence"), null);
+  assert.equal(officialLawUrl("https://www.bailii.org/uk/cases/UKHL/1932/100.html"), null);
+  assert.equal(officialLawUrl("https://example.org/uksc/2026/7"), null);
+});
+
+test("UK search uses the official Atom API and does not fetch UK judgment text for AI", () => {
+  assert.match(worker, /caselaw\.nationalarchives\.gov\.uk\/atom\.xml/);
+  assert.match(worker, /searchParams\.set\("query", query\)/);
+  assert.doesNotMatch(worker, /site:bailii\.org/);
+  assert.match(worker, /uk_ai_summary_not_licensed/);
+  assert.match(page, /if \(!isKenyaCase\(selected\)\) return/);
+  assert.match(page, /Open original judgment · UK AI summaries await licence confirmation/);
+  assert.match(page, /not affiliated with or endorsed by The National Archives/);
+  assert.match(page, /Contains information licensed under the Open Justice - Licence v2\.0\./);
+});
+
+test("AI judgment-text retrieval fails closed for non-Kenyan sources and redirects", () => {
+  assert.equal(isKenyaJudgmentSource("https://new.kenyalaw.org/akn/ke/judgment/kehc/2024/1/eng"), true);
+  assert.equal(isKenyaJudgmentSource("https://supremecourt.judiciary.go.ke/judgments/"), true);
+  assert.equal(isKenyaJudgmentSource("https://caselaw.nationalarchives.gov.uk/uksc/2017/5"), false);
+  assert.equal(isKenyaJudgmentSource("https://www.worldlii.org/uk/cases/UKHL/1932/100.html"), false);
+  assert.equal(isKenyaJudgmentSource("https://africanlii.org/judgments/uk/1932/100"), false);
+  assert.match(worker, /redirect: "manual"/);
+  assert.match(worker, /non_kenyan_redirect_blocked/);
+  assert.match(worker, /isKenyaJudgmentSource\(judgment\.url \|\| currentUrl\)/);
+  assert.match(page, /if \(!isKenyaCase\(selected\)\) return/);
+  assert.match(page, /results\.map\(\(result\) => !isKenyaCase\(result\) \?/);
+});
+
+test("the curated UK starter list finds Donoghue and Caparo for negligence without judgment text", () => {
+  const results = searchCuratedUkCases("negligence");
+  assert.ok(results.some((result) => result.title.includes("Donoghue v Stevenson")));
+  assert.ok(results.some((result) => result.title.includes("Caparo Industries plc v Dickman")));
+  assert.ok(results.every((result) => result.jurisdiction === "UK" && result.url.startsWith("https://www.bailii.org/")));
+  const catalogue = readFileSync(new URL("../src/lib/ukCases.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(catalogue, /official judgment text|<html|<body/i);
+});
+
+test("the curated UK catalogue covers foundational subjects and links only to judgment sources", () => {
+  assert.equal(CURATED_UK_CASES.length, 15);
+  assert.ok(searchCuratedUkCases("corporate personality").some((result) => result.title.includes("Salomon")));
+  assert.ok(searchCuratedUkCases("burden of proof").some((result) => result.title.includes("Woolmington")));
+  assert.ok(searchCuratedUkCases("joint enterprise").some((result) => result.title === "R v Jogee"));
+  assert.ok(searchCuratedUkCases("article 50").some((result) => result.title.includes("Miller")));
+  assert.ok(CURATED_UK_CASES.every((result) => result.jurisdiction === "UK" && /^https:\/\//.test(result.url)));
+  assert.equal(
+    searchCuratedUkCases("joint enterprise")[0].url,
+    "https://supremecourt.uk/uploads/uksc_2015_0015_judgment_e9dab4a097.pdf",
+  );
 });

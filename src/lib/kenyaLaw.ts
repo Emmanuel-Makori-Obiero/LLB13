@@ -1,4 +1,5 @@
 import { supabase } from "../data/repository";
+import { searchCuratedUkCases } from "./ukCases";
 
 export type KenyaLawCaseResult = {
   title: string;
@@ -6,6 +7,9 @@ export type KenyaLawCaseResult = {
   citation: string | null;
   source: string;
   jurisdiction: string;
+  court?: string | null;
+  year?: string | null;
+  subjectTags?: string[];
 };
 
 export type CaseSearchScope = "all" | "kenya" | "uk";
@@ -106,27 +110,63 @@ export function suggestCaseQueries(query: string): string[] {
   return [...new Set(suggestions)].slice(0, 5);
 }
 
+function resultKey(value: string): string {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function mergeCaseResults(...groups: KenyaLawCaseResult[][]): KenyaLawCaseResult[] {
+  const output: KenyaLawCaseResult[] = [];
+  const urls = new Set<string>();
+  const names = new Set<string>();
+  const citations = new Set<string>();
+  for (const result of groups.flat()) {
+    const url = result.url.toLowerCase();
+    const name = resultKey(result.title);
+    const citation = resultKey(result.citation ?? "");
+    if (urls.has(url) || names.has(name) || (citation && citations.has(citation))) continue;
+    urls.add(url);
+    names.add(name);
+    if (citation) citations.add(citation);
+    output.push(result);
+  }
+  return output;
+}
+
+function isUkResult(result: KenyaLawCaseResult): boolean {
+  return /^(?:uk|united kingdom)$/i.test(result.jurisdiction.trim());
+}
+
 export async function searchKenyaLaw(query: string, scope: CaseSearchScope = "all"): Promise<KenyaLawCaseResult[]> {
+  const safeQuery = normalizeCaseQuery(query);
+  const curatedUk = scope === "kenya" ? [] : searchCuratedUkCases(safeQuery);
   if (MOCK_KENYA_LAW) {
     await mockDelay();
-    const term = normalizeCaseQuery(query).toLowerCase();
-    return MOCK_CASE_RESULTS.filter((item) => `${item.title} ${item.citation ?? ""}`.toLowerCase().includes(term));
+    const term = safeQuery.toLowerCase();
+    const mockedKenya = scope === "uk" ? [] : MOCK_CASE_RESULTS.filter((item) => `${item.title} ${item.citation ?? ""}`.toLowerCase().includes(term));
+    return [...mockedKenya, ...curatedUk];
   }
-  if (!supabase) throw new Error("Supabase is not configured.");
-  const safeQuery = normalizeCaseQuery(query);
-  try {
-    const localResponse = await fetch("/kenya-law-index.json", { cache: "no-store" });
-    if (localResponse.ok) {
-      const localData = await localResponse.json() as { results?: unknown };
-      const term = safeQuery.toLowerCase();
-      const localResults = Array.isArray(localData.results)
-        ? (localData.results as KenyaLawCaseResult[]).filter((item) => `${item.title} ${item.citation ?? ""}`.toLowerCase().includes(term))
-        : [];
-      if (localResults.length) return localResults.slice(0, 30);
+  if (!supabase) {
+    if (curatedUk.length) return curatedUk;
+    throw new Error("Supabase is not configured.");
+  }
+
+  const localResults: KenyaLawCaseResult[] = [];
+  if (scope !== "uk") {
+    try {
+      const localResponse = await fetch("/kenya-law-index.json", { cache: "no-store" });
+      if (localResponse.ok) {
+        const localData = await localResponse.json() as { results?: unknown };
+        const term = safeQuery.toLowerCase();
+        if (Array.isArray(localData.results)) {
+          localResults.push(...(localData.results as KenyaLawCaseResult[]).filter((item) => `${item.title} ${item.citation ?? ""}`.toLowerCase().includes(term)));
+        }
+      }
+    } catch {
+      /* The optional local cache is absent; use the authenticated worker below. */
     }
-  } catch {
-    /* The optional local cache is absent; use the authenticated worker below. */
+    if (scope === "kenya" && localResults.length) return mergeCaseResults(localResults).slice(0, 30);
   }
+
   let data: { results?: unknown } | null = null;
   let error: unknown = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -142,6 +182,12 @@ export async function searchKenyaLaw(query: string, scope: CaseSearchScope = "al
     break;
   }
   if (error) {
+    if (scope === "kenya" && localResults.length) return mergeCaseResults(localResults).slice(0, 30);
+    if (scope !== "kenya" && (localResults.length || curatedUk.length)) {
+      const fallbackKenya = mergeCaseResults(localResults);
+      const fallbackUk = mergeCaseResults(curatedUk);
+      return scope === "uk" ? fallbackUk : [...fallbackKenya, ...fallbackUk];
+    }
     let message = "The case search is unavailable right now.";
     try {
       const body = await (error as { context?: Response }).context?.json();
@@ -151,7 +197,14 @@ export async function searchKenyaLaw(query: string, scope: CaseSearchScope = "al
     }
     throw new Error(message);
   }
-  return Array.isArray(data?.results) ? (data.results as KenyaLawCaseResult[]) : [];
+  const liveResults = Array.isArray(data?.results) ? data.results as KenyaLawCaseResult[] : [];
+  const liveKenya = liveResults.filter((item) => item.jurisdiction === "Kenya");
+  const liveUk = liveResults.filter(isUkResult);
+  const mergedKenya = mergeCaseResults(liveKenya, localResults);
+  const mergedUk = mergeCaseResults(liveUk, curatedUk);
+  if (scope === "kenya") return mergedKenya.slice(0, 30);
+  if (scope === "uk") return mergedUk.slice(0, 30);
+  return [...mergedKenya.slice(0, 30), ...mergedUk.slice(0, 30)];
 }
 
 export async function searchKenyaCauseLists(query: string, dates?: { fromDate?: string; toDate?: string }): Promise<{

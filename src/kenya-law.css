@@ -69,6 +69,7 @@
 .kl-results-head > span { color: #555d58; font-size: 12px; }
 .kl-result-list { display: grid; border-top: 1px solid #dfe3e0; }
 .kl-result-button { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; padding: 17px 0; border: 0; border-bottom: 1px solid #dfe3e0; background: transparent; color: #101311; text-align: left; cursor: pointer; }
+.kl-result-link { text-decoration: none; }
 .kl-result-button:hover, .kl-result-button.active { color: var(--kl-forest); }
 .kl-result-button:disabled { cursor: wait; opacity: .72; }
 .kl-result-button span { display: grid; gap: 7px; }

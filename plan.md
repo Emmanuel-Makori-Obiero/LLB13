@@ -17,3 +17,20 @@ The administrator gets a management panel inside Admin with upload fields for vi
 
 ### Project structure
 `src/LawReelsPage.tsx` owns the student feed; `src/AdminLawReels.tsx` owns admin upload and management; `src/data/types.ts` and `src/data/repository.ts` own the data contract; `supabase/migrations/` owns database and RLS; `src/law-reels.css` owns responsive feed styling.
+
+## Case-law search across Kenya and the UK
+
+### Product and source constraints
+Keep the existing phone-first case-law page and its All / Kenya / UK scope control. One interactive UK query uses The National Archives Find Case Law Atom API, identifies UK results and their source, and links to the original case. Search should be on demand only; do not bulk-download or index judgments. Remove BAILII and generic web-search scraping from automated UK discovery. A curated starter collection supplies only verified case title, citation, date, subject labels, and an outbound source link for older foundational cases that the live archive may not return. Show the Open Justice Licence v2.0 attribution and be clear that Find Case Law coverage is incomplete.
+
+UK judgment text must not be fetched or sent to AI by this feature until the applicable National Archives computational-analysis licence has been granted. Keep the existing Kenya Law judgment brief unchanged. The UK summary request remains an open requirement; do not claim that it is delivered before permission is confirmed.
+
+### Implementation
+- Keep the existing Kenya search and cause-list behavior. For case-law scope `all`, combine Kenyan results with one official Find Case Law Atom query; `uk` uses that UK query alone.
+- Parse only official Find Case Law Atom metadata and validate canonical judgment links. Return a source and jurisdiction badge for each result.
+- Add a bounded curated UK landmark metadata set and match it against the user’s query; store no judgment text or copied search results.
+- Keep UK result actions link-only and reject UK judgment-text retrieval in the Edge Function until a licence is confirmed.
+- Update the existing case-law page copy, no-results and attribution text, and regression tests. Keep the present visual design and responsive styles.
+
+### Project structure
+`src/KenyaLawCasesPage.tsx` owns case search and source-link presentation; `src/lib/kenyaLaw.ts` merges cached/curated metadata with live Edge Function results; `src/lib/ukCases.ts` contains curated metadata only; `supabase/functions/kenya-law-search/index.ts` orchestrates source-specific searches and blocks UK judgment-text extraction; `supabase/functions/kenya-law-search/sources.ts` parses and validates official UK Atom entries alongside Kenya links; `tests/kenya-law-search.test.mjs` covers the combined search and source boundaries.

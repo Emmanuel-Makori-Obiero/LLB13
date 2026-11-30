@@ -61,9 +61,11 @@ ${document.title} — [Open the simulated Kenya Law source](${document.url})
 }
 
 export default function KenyaLawCasesPage() {
+  const isKenyaCase = (result: KenyaLawCaseResult) => /^kenya$/i.test(result.jurisdiction.trim());
+  const isUkCase = (result: KenyaLawCaseResult) => /^(?:uk|united kingdom)$/i.test(result.jurisdiction.trim());
   const { theme, toggleTheme } = useTheme();
   const [query, setQuery] = useState("");
-  const [scope, setScope] = useState<CaseSearchScope>("kenya");
+  const [scope, setScope] = useState<CaseSearchScope>("all");
   const [results, setResults] = useState<KenyaLawCaseResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -114,6 +116,7 @@ export default function KenyaLawCasesPage() {
   };
 
   const summarizeCase = async (selected: KenyaLawCaseResult) => {
+    if (!isKenyaCase(selected)) return;
     setSelectedCase(selected);
     setSummary("");
     setSummaryError("");
@@ -192,17 +195,17 @@ export default function KenyaLawCasesPage() {
         <section className="kl-intro" aria-labelledby="kl-title">
           <p className="kl-eyebrow">SOURCE-BASED CASE DISCOVERY</p>
           <h1 id="kl-title">Read the cases.<br /><strong>Go to the source.</strong></h1>
-          <p className="kl-lede">Search by case name, citation, or a topic such as negligence. Select a judgment to extract what happened and generate a source-grounded AI brief inside Law Hub.</p>
+          <p className="kl-lede">Search Kenya and UK cases by name, citation, or topic. Choose a Kenyan judgment for an optional source-grounded AI brief, or open a UK judgment at its original source.</p>
           <form className="kl-search" onSubmit={(event) => void searchOfficialCases(event)} role="search">
             <Search size={19} aria-hidden="true" />
-            <label className="kl-sr-only" htmlFor="kl-case-query">Search Kenyan judgments by case name, citation, or topic</label>
+            <label className="kl-sr-only" htmlFor="kl-case-query">Search Kenyan and UK cases by case name, citation, or topic</label>
             <input id="kl-case-query" type="search" value={query} maxLength={MAX_CASE_QUERY_LENGTH} onChange={(event) => setQuery(normalizeCaseQuery(event.target.value))} placeholder="Case name, citation, or topic (e.g. negligence)" required />
             <label className="kl-scope">Search in<select value={scope} onChange={(event) => setScope(event.target.value as CaseSearchScope)}><option value="all">All sources</option><option value="kenya">Kenya</option><option value="uk">UK</option></select></label>
             <button type="submit" disabled={busy}>{busy ? <><Loader2 className="kl-spin" size={16} /> Searching</> : <>Find cases <Search size={16} /></>}</button>
           </form>
           {busy && <div className="kl-search-progress" role="status" aria-live="polite"><Loader2 className="kl-spin" size={26} aria-hidden="true" /><div className="kl-search-progress-copy"><strong>Searching official case indexes</strong><span>Finding judgments related to “{query}”…</span><div className="kl-progress-track" aria-hidden="true"><span /></div></div></div>}
           <p className="kl-search-count" aria-live="polite">{query.length}/{MAX_CASE_QUERY_LENGTH} characters</p>
-          <p className="kl-search-note">Topic searches use public judgment indexes to find related cases. Select a result to read that judgment and generate its facts and AI brief in this page. If the official source asks for browser verification, Law Hub stops rather than summarize the challenge page; use another result or add an accessible judgment PDF or text to your Library.</p>
+          <p className="kl-search-note">“All sources” searches Kenya Law and the official UK Find Case Law service. UK coverage is not exhaustive and does not include Scotland or Northern Ireland. UK results open at their source; Law Hub does not fetch UK judgment text for AI summaries while the required National Archives licence is unconfirmed.</p>
           {error && <p className="kl-error" role="alert">{error}</p>}
           {selectedCase && (
             <section ref={briefRef} className="kl-brief" aria-live="polite" aria-labelledby="kl-brief-title">
@@ -217,11 +220,35 @@ export default function KenyaLawCasesPage() {
               </div>
               {summaryBusy && <div className="kl-brief-loading"><Loader2 className="kl-spin" size={18} /> Reading the official judgment and preparing the brief…</div>}
               {summaryError && <p className="kl-error" role="alert">{summaryError}</p>}
-              {summary && <div className="kl-brief-body"><Markdown text={summary} /></div>}
+                  {summary && <div className="kl-brief-body"><Markdown text={summary} /></div>}
+                </section>
+              )}
+          {results.length > 0 && (
+            <section ref={resultsRef} className="kl-results" aria-live="polite" aria-labelledby="kl-results-title">
+              <div className="kl-results-head"><div><p className="kl-eyebrow">RESEARCH OUTPUT</p><h2 id="kl-results-title">Relevant judgments.</h2></div><span>{results.length} result{results.length === 1 ? "" : "s"}</span></div>
+              <div className="kl-result-list">
+                {results.map((result) => !isKenyaCase(result) ? (
+                  <a className="kl-result-button kl-result-link" key={result.url} href={result.url} target="_blank" rel="noopener noreferrer">
+                    <span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}{result.court && <small>{result.court}</small>}{result.year && <small>{result.year}</small>}</div><em>{isUkCase(result) ? "Open original judgment · UK AI summaries await licence confirmation" : "Open source · AI briefs are currently available for Kenyan judgments only"}</em></span>
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <button type="button" className={`kl-result-button${selectedCase?.url === result.url ? " active" : ""}`} key={result.url} onClick={() => void summarizeCase(result)} disabled={summaryBusy}>
+                    <span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}{result.court && <small>{result.court}</small>}{result.year && <small>{result.year}</small>}</div><em>{selectedCase?.url === result.url && summaryBusy ? "Reading judgment and preparing AI brief…" : selectedCase?.url === result.url && summaryError ? "Source unreadable — choose another case" : selectedCase?.url === result.url && summary ? "AI case brief shown above" : "Extract case facts + generate AI brief"}</em></span>
+                    <BookOpen size={17} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
             </section>
           )}
-          {results.length > 0 && <section ref={resultsRef} className="kl-results" aria-live="polite" aria-labelledby="kl-results-title"><div className="kl-results-head"><div><p className="kl-eyebrow">RESEARCH OUTPUT</p><h2 id="kl-results-title">Relevant judgments.</h2></div><span>{results.length} result{results.length === 1 ? "" : "s"}</span></div><div className="kl-result-list">{results.map((result) => <button type="button" className={`kl-result-button${selectedCase?.url === result.url ? " active" : ""}`} key={result.url} onClick={() => void summarizeCase(result)} disabled={summaryBusy}><span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}</div><em>{selectedCase?.url === result.url && summaryBusy ? "Reading judgment and preparing AI brief…" : selectedCase?.url === result.url && summaryError ? "Source unreadable — choose another case" : selectedCase?.url === result.url && summary ? "AI case brief shown above" : "Extract case facts + generate AI brief"}</em></span><BookOpen size={17} aria-hidden="true" /></button>)}</div></section>}
-          {results.length === 0 && !busy && !error && query.trim().length >= 3 && <div className="kl-no-results"><p>No verified official judgment link was found for that query. Try a case name, citation, or legal issue, or search Kenya Law directly.</p><p><a className="kl-advanced" href={`https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(normalizeCaseQuery(query))}`} target="_blank" rel="noopener noreferrer">Open Kenya Law advanced search for this query <ArrowUpRight size={14} /></a></p>{suggestions.length > 0 && <div className="kl-suggestions"><strong>Similar searches — check the spelling:</strong>{suggestions.map((suggestion) => <button type="button" key={suggestion} onClick={() => void searchSuggestedCase(suggestion)}>{suggestion}</button>)}</div>}</div>}
+          {results.length === 0 && !busy && !error && query.trim().length >= 3 && (
+            <div className="kl-no-results">
+              <p>No matching verified judgment links were found. Try a different case name or topic, or search the official collection directly.</p>
+              {scope !== "uk" && <p><a className="kl-advanced" href={`https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(normalizeCaseQuery(query))}`} target="_blank" rel="noopener noreferrer">Open Kenya Law advanced search <ArrowUpRight size={14} /></a></p>}
+              {scope !== "kenya" && <p><a className="kl-advanced" href={`https://caselaw.nationalarchives.gov.uk/?query=${encodeURIComponent(normalizeCaseQuery(query))}`} target="_blank" rel="noopener noreferrer">Open Find Case Law search <ArrowUpRight size={14} /></a></p>}
+              {suggestions.length > 0 && <div className="kl-suggestions"><strong>Similar searches — check the spelling:</strong>{suggestions.map((suggestion) => <button type="button" key={suggestion} onClick={() => void searchSuggestedCase(suggestion)}>{suggestion}</button>)}</div>}
+            </div>
+          )}
         </section>
 
         <section className="kl-courts" aria-labelledby="kl-courts-title">
@@ -242,11 +269,13 @@ export default function KenyaLawCasesPage() {
         <section className="kl-courts" aria-labelledby="kl-other-sources-title">
           <div className="kl-section-head">
             <div><p className="kl-eyebrow">OTHER RESEARCH SOURCES</p><h2 id="kl-other-sources-title">Compare carefully.</h2></div>
-            <p>These services complement the official Kenyan judgment collection; they do not replace it.</p>
+            <p>The UK archive is official but incomplete; confirm each authority in its original source.</p>
           </div>
           <div className="kl-court-list">
+            <a href="https://caselaw.nationalarchives.gov.uk/" target="_blank" rel="noopener noreferrer"><span><strong>The National Archives · Find Case Law</strong><small>Official judgments for England and Wales, the UK Supreme Court and the Privy Council; historical and court coverage varies.</small></span><ArrowUpRight size={17} aria-hidden="true" /></a>
             <a href="https://africanlii.org/judgments/" target="_blank" rel="noopener noreferrer"><span><strong>AfricanLII · regional and comparative law</strong><small>Search participating African collections. Kenya's national decisions route to Kenya Law.</small></span><ArrowUpRight size={17} aria-hidden="true" /></a>
             <a href="https://www.worldlii.org/" target="_blank" rel="noopener noreferrer"><span><strong>WorldLII · international legal information</strong><small>Cross-jurisdiction discovery; confirm Kenyan authorities on the official source.</small></span><ArrowUpRight size={17} aria-hidden="true" /></a>
+            <a href="https://caselaw.nationalarchives.gov.uk/courts-and-coverage" target="_blank" rel="noopener noreferrer"><span><strong>UK court coverage and limitations</strong><small>Find Case Law does not cover every UK court or historic judgment, and excludes Scotland and Northern Ireland.</small></span><ArrowUpRight size={17} aria-hidden="true" /></a>
             <a href="https://judiciary.ecitizen.go.ke/" target="_blank" rel="noopener noreferrer"><span><strong>Kenya Judiciary eCitizen services</strong><small>Case status, filing and order services—not a substitute for published judgments.</small></span><ArrowUpRight size={17} aria-hidden="true" /></a>
           </div>
         </section>
@@ -262,13 +291,13 @@ export default function KenyaLawCasesPage() {
 
         <section className="kl-study-note" aria-labelledby="kl-study-title">
           <div><p className="kl-eyebrow">FOR YOUR STUDY</p><h2 id="kl-study-title">Bring the authority into your notes.</h2></div>
-          <p>Open the judgment on Kenya Law and keep its case name and citation with your notes. For AI analysis, save the full judgment text or PDF as an AI-readable Library document, then select that document. A reference link alone does not supply the judgment text; the assistant will not guess a case citation.</p>
+          <p>Keep the case name, citation and source link with your notes. Kenyan cases can be opened here for an optional AI brief. UK cases open at the original source; Law Hub will not send their judgment text to AI until the required National Archives licence is confirmed.</p>
         </section>
       </div>
 
       <footer className="kl-footer">
         <a className="kl-brand" href="/" aria-label="home"><img className="kl-brand-mark" src="/brand/llb13-law-hub-logo.png" alt="" /><span><strong>LAW HUB</strong><small>LAW SCHOOL HUB</small></span></a>
-        <span>Original judgments remain on Kenya Law. The app’s proxy only discovers public links and never bypasses a login or access control.</span>
+        <span>Law Hub is independent and is not affiliated with or endorsed by The National Archives. National Archives Find Case Law information is used under the Open Justice Licence v2.0. Original judgments remain with their publishers; Law Hub links to them and does not bypass access controls. Contains information licensed under the Open Justice - Licence v2.0.</span>
         <a href="#top">Back to top ↑</a>
       </footer>
     </main>

@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { decodeHtml, isVerificationChallenge, officialLawUrl, parseResults, type CaseResult } from "./sources.ts";
+import { decodeHtml, isKenyaJudgmentSource, isVerificationChallenge, officialLawUrl, parseFindCaseLawFeed, parseResults, type CaseResult } from "./sources.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -106,40 +106,42 @@ type CaseSearchScope = "all" | "kenya" | "uk";
 async function discoverResults(query: string, scope: CaseSearchScope): Promise<{ results: CaseResult[]; providers: string[]; failedProviders: string[] }> {
   const sources = [
     ...(scope !== "uk" ? [
-      { name: "Kenya Law public search", url: `https://kenyalaw.org/search/api/documents/?search=${encodeURIComponent(query)}&page=1&ordering=-score&mode=text` },
-      { name: "Kenya Law", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:new.kenyalaw.org/akn/ke/judgment ${query}`)}` },
-      { name: "Kenya Law related", url: `https://www.bing.com/search?count=10&q=${encodeURIComponent(`site:kenyalaw.org/akn/ke/judgment ${query}`)}` },
-      { name: "Kenya Judiciary", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:supremecourt.judiciary.go.ke ${query}`)}` },
+      { name: "Kenya Law public search", url: `https://kenyalaw.org/search/api/documents/?search=${encodeURIComponent(query)}&page=1&ordering=-score&mode=text`, format: "html" as const },
+      { name: "Kenya Law", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:new.kenyalaw.org/akn/ke/judgment ${query}`)}`, format: "html" as const },
+      { name: "Kenya Law related", url: `https://www.bing.com/search?count=10&q=${encodeURIComponent(`site:kenyalaw.org/akn/ke/judgment ${query}`)}`, format: "html" as const },
+      { name: "Kenya Judiciary", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:supremecourt.judiciary.go.ke ${query}`)}`, format: "html" as const },
     ] : []),
-    ...(scope !== "kenya" ? [
-      { name: "BAILII", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:bailii.org ${query} judgment`)}` },
-      { name: "UK judiciary / National Archives", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`(site:supremecourt.uk OR site:judiciary.uk OR site:caselaw.nationalarchives.gov.uk) ${query}`)}` },
-    ] : []),
-    { name: "AfricanLII / WorldLII", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`(site:africanlii.org OR site:worldlii.org) ${query} case`)}` },
-    { name: "Public legal search", url: `https://www.bing.com/search?count=10&q=${encodeURIComponent(`${query} judgment law report`)}` },
-    ...(scope !== "uk" ? [{ name: "Kenya Law advanced search", url: `https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(query)}` }] : []),
+    ...(scope !== "kenya" ? (() => {
+      const url = new URL("https://caselaw.nationalarchives.gov.uk/atom.xml");
+      url.searchParams.set("query", query);
+      url.searchParams.set("per_page", "15");
+      url.searchParams.set("page", "1");
+      return [{ name: "The National Archives Find Case Law", url: url.toString(), format: "atom" as const }];
+    })() : []),
   ];
   const responses = await Promise.allSettled(sources.map(async (source) => {
     const response = await fetch(source.url, {
-      headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; Group13CaseFinder/1.0; +https://kenyalaw.org/)" },
+      headers: { Accept: "application/atom+xml,application/xml;q=0.9,text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; LawHubCaseFinder/1.0; +https://kenyalaw.org/)" },
       signal: AbortSignal.timeout(9000),
     });
     if (!response.ok) throw new Error(`${source.name}: ${response.status}`);
-    const html = await response.text();
-    let searchableHtml = html;
+    const body = await response.text();
+    if (source.format === "atom") return { name: source.name, results: parseFindCaseLawFeed(body, 15) };
+    let searchableHtml = body;
     if (source.name === "Kenya Law public search") {
       try {
-        const payload = JSON.parse(html) as { results_html?: string };
+        const payload = JSON.parse(body) as { results_html?: string };
         searchableHtml = payload.results_html ?? "";
       } catch {
         searchableHtml = "";
       }
     }
-    return { name: source.name, results: parseResults(searchableHtml, 50) };
+    return { name: source.name, results: parseResults(searchableHtml, 25) };
   }));
   const providers: string[] = [];
   const failedProviders: string[] = [];
-  const allResults: CaseResult[] = [];
+  const kenyaResults: CaseResult[] = [];
+  const ukResults: CaseResult[] = [];
   const seen = new Set<string>();
   for (const item of responses) {
     if (item.status === "rejected") {
@@ -150,14 +152,20 @@ async function discoverResults(query: string, scope: CaseSearchScope): Promise<{
     providers.push(item.value.name);
     for (const result of item.value.results) {
       const isKenya = result.jurisdiction === "Kenya";
-      const isUk = result.jurisdiction === "United Kingdom" || result.jurisdiction === "UK / Ireland";
+      const isUk = result.jurisdiction === "UK" || result.jurisdiction === "United Kingdom";
       if ((scope === "kenya" && !isKenya) || (scope === "uk" && !isUk)) continue;
-      if (!seen.has(result.url)) { seen.add(result.url); allResults.push(result); }
-      if (allResults.length >= 50) break;
+      if (seen.has(result.url)) continue;
+      seen.add(result.url);
+      if (isKenya) kenyaResults.push(result);
+      if (isUk) ukResults.push(result);
     }
-    if (allResults.length >= 50) break;
   }
-  return { results: allResults.slice(0, 50), providers: [...new Set(providers)], failedProviders: [...new Set(failedProviders)] };
+  const results = scope === "uk"
+    ? ukResults.slice(0, 30)
+    : scope === "kenya"
+      ? kenyaResults.slice(0, 30)
+      : [...kenyaResults.slice(0, 25), ...ukResults.slice(0, 25)];
+  return { results, providers: [...new Set(providers)], failedProviders: [...new Set(failedProviders)] };
 }
 
 Deno.serve(async (request) => {
@@ -182,7 +190,14 @@ Deno.serve(async (request) => {
   const requestedUrl = body.url ? officialLawUrl(String(body.url)) : null;
   if (body.url && !requestedUrl) return json({ error: "Only supported legal judgment repository links can be opened." }, 400);
   if (requestedUrl) {
-    const isKenya = /kenyalaw\.org/i.test(new URL(requestedUrl).hostname);
+    const requestedHost = new URL(requestedUrl).hostname.toLowerCase();
+    if (requestedHost === "caselaw.nationalarchives.gov.uk" || requestedHost === "judiciary.uk" || requestedHost.endsWith(".judiciary.uk") || requestedHost === "supremecourt.uk" || requestedHost.endsWith(".supremecourt.uk")) {
+      return json({ error: "UK judgment text is not processed for AI summaries in Law Hub until The National Archives confirms the required licence. You can open the original judgment directly.", code: "uk_ai_summary_not_licensed" }, 403);
+    }
+    if (!isKenyaJudgmentSource(requestedUrl)) {
+      return json({ error: "AI case briefs currently process Kenyan judgment sources only. Open other judgments at their original source.", code: "non_kenyan_ai_summary_not_supported" }, 403);
+    }
+    const isKenya = true;
     const candidates = isKenya ? [
       requestedUrl,
       `${requestedUrl.replace(/\/$/, "")}/source`,
@@ -193,13 +208,36 @@ Deno.serve(async (request) => {
     let bestHtml = "";
     for (const candidate of candidates) {
       try {
-        const judgment = await fetch(candidate, {
-          headers: {
-            Accept: "text/html,application/xhtml+xml",
-            "User-Agent": "Mozilla/5.0 (compatible; Group13CaseFinder/1.0; +https://kenyalaw.org/)",
-          },
-          signal: AbortSignal.timeout(12000),
-        });
+        let currentUrl = candidate;
+        let judgment: Response | null = null;
+        for (let redirectCount = 0; redirectCount <= 5; redirectCount += 1) {
+          if (!isKenyaJudgmentSource(currentUrl)) {
+            return json({ error: "The judgment source redirected outside Kenya Law/Judiciary, so Law Hub did not retrieve or summarize it.", code: "non_kenyan_redirect_blocked" }, 403);
+          }
+          judgment = await fetch(currentUrl, {
+            headers: {
+              Accept: "text/html,application/xhtml+xml",
+              "User-Agent": "Mozilla/5.0 (compatible; LawHubCaseFinder/1.0; +https://kenyalaw.org/)",
+            },
+            redirect: "manual",
+            signal: AbortSignal.timeout(12000),
+          });
+          if (judgment.status < 300 || judgment.status >= 400) break;
+          const location = judgment.headers.get("location");
+          if (!location) break;
+          const nextUrl = new URL(location, currentUrl).toString();
+          if (!isKenyaJudgmentSource(nextUrl)) {
+            return json({ error: "The judgment source redirected outside Kenya Law/Judiciary, so Law Hub did not retrieve or summarize it.", code: "non_kenyan_redirect_blocked" }, 403);
+          }
+          if (redirectCount === 5) {
+            return json({ error: "The judgment source redirected too many times, so Law Hub did not retrieve or summarize it.", code: "redirect_limit_exceeded" }, 403);
+          }
+          currentUrl = nextUrl;
+        }
+        if (!judgment || (judgment.status >= 300 && judgment.status < 400)) continue;
+        if (!isKenyaJudgmentSource(judgment.url || currentUrl)) {
+          return json({ error: "The judgment response came from an unsupported source, so Law Hub did not retrieve or summarize it.", code: "non_kenyan_redirect_blocked" }, 403);
+        }
         const contentType = judgment.headers.get("content-type")?.toLowerCase() ?? "";
         let html = "";
         let text = "";
@@ -265,6 +303,8 @@ Deno.serve(async (request) => {
     scope,
     providers: discovered.providers,
     failedProviders: discovered.failedProviders,
-    officialSearchUrl: `https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(query)}`,
+    officialSearchUrl: scope === "uk"
+      ? `https://caselaw.nationalarchives.gov.uk/?query=${encodeURIComponent(query)}`
+      : `https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(query)}`,
   });
 });
