@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { decodeHtml, isKenyaJudgmentSource, isVerificationChallenge, officialLawUrl, parseFindCaseLawFeed, parseResults, type CaseResult } from "./sources.ts";
+import { buildCaseSearchSources, type CaseSearchScope } from "./searchSources.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -101,24 +102,8 @@ function extractJudgmentText(html: string) {
   return decodeHtml(main.replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, " ")).slice(0, 60000);
 }
 
-type CaseSearchScope = "all" | "kenya" | "uk";
-
 async function discoverResults(query: string, scope: CaseSearchScope): Promise<{ results: CaseResult[]; providers: string[]; failedProviders: string[] }> {
-  const sources = [
-    ...(scope !== "uk" ? [
-      { name: "Kenya Law public search", url: `https://kenyalaw.org/search/api/documents/?search=${encodeURIComponent(query)}&page=1&ordering=-score&mode=text`, format: "html" as const },
-      { name: "Kenya Law", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:new.kenyalaw.org/akn/ke/judgment ${query}`)}`, format: "html" as const },
-      { name: "Kenya Law related", url: `https://www.bing.com/search?count=10&q=${encodeURIComponent(`site:kenyalaw.org/akn/ke/judgment ${query}`)}`, format: "html" as const },
-      { name: "Kenya Judiciary", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:supremecourt.judiciary.go.ke ${query}`)}`, format: "html" as const },
-    ] : []),
-    ...(scope !== "kenya" ? (() => {
-      const url = new URL("https://caselaw.nationalarchives.gov.uk/atom.xml");
-      url.searchParams.set("query", query);
-      url.searchParams.set("per_page", "15");
-      url.searchParams.set("page", "1");
-      return [{ name: "The National Archives Find Case Law", url: url.toString(), format: "atom" as const }];
-    })() : []),
-  ];
+  const sources = buildCaseSearchSources(query, scope);
   const responses = await Promise.allSettled(sources.map(async (source) => {
     const response = await fetch(source.url, {
       headers: { Accept: "application/atom+xml,application/xml;q=0.9,text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0 (compatible; LawHubCaseFinder/1.0; +https://kenyalaw.org/)" },

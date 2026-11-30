@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, BookOpen, Loader2, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { askAI } from "./lib/ai";
-import { fetchKenyaLawCase, MAX_CASE_QUERY_LENGTH, normalizeCaseQuery, searchKenyaLaw, suggestCaseQueries, type CaseSearchScope, type KenyaLawCaseResult } from "./lib/kenyaLaw";
+import { fetchKenyaLawCase, MAX_CASE_QUERY_LENGTH, normalizeCaseQuery, searchKenyaLawDetailed, suggestCaseQueries, type CaseSearchScope, type KenyaLawCaseResult } from "./lib/kenyaLaw";
 import { legacyKenyaLawUrl } from "./lib/kenyaLawUrl";
 import { Markdown } from "./Markdown";
 import { useTheme } from "./theme";
@@ -69,6 +69,7 @@ export default function KenyaLawCasesPage() {
   const [results, setResults] = useState<KenyaLawCaseResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [ukSearchNotice, setUkSearchNotice] = useState("");
   const [selectedCase, setSelectedCase] = useState<KenyaLawCaseResult | null>(null);
   const [summary, setSummary] = useState("");
   const [summaryBusy, setSummaryBusy] = useState(false);
@@ -97,15 +98,19 @@ export default function KenyaLawCasesPage() {
     setQuery(term);
     setBusy(true);
     setError("");
+    setUkSearchNotice("");
     setResults([]);
     setSelectedCase(null);
     setSummary("");
     setSummaryError("");
     setSuggestions([]);
     try {
-      const found = await searchKenyaLaw(term, scope);
-      setResults(found);
-      if (!found.length) {
+      const outcome = await searchKenyaLawDetailed(term, scope);
+      setResults(outcome.results);
+      setUkSearchNotice(outcome.ukResultsAreCuratedOnly
+        ? "Live UK search was unavailable for this query. The UK matches shown are curated metadata-only results; live UK search did not succeed."
+        : "");
+      if (!outcome.results.length) {
         setSuggestions(suggestCaseQueries(term));
       }
     } catch (cause) {
@@ -146,15 +151,19 @@ export default function KenyaLawCasesPage() {
     setQuery(term);
     setBusy(true);
     setError("");
+    setUkSearchNotice("");
     setResults([]);
     setSelectedCase(null);
     setSummary("");
     setSummaryError("");
     setSuggestions([]);
     try {
-      const found = await searchKenyaLaw(term, scope);
-      setResults(found);
-      if (!found.length) {
+      const outcome = await searchKenyaLawDetailed(term, scope);
+      setResults(outcome.results);
+      setUkSearchNotice(outcome.ukResultsAreCuratedOnly
+        ? "Live UK search was unavailable for this query. The UK matches shown are curated metadata-only results; live UK search did not succeed."
+        : "");
+      if (!outcome.results.length) {
         setSuggestions(suggestCaseQueries(term));
       }
     } catch (cause) {
@@ -207,6 +216,7 @@ export default function KenyaLawCasesPage() {
           <p className="kl-search-count" aria-live="polite">{query.length}/{MAX_CASE_QUERY_LENGTH} characters</p>
           <p className="kl-search-note">“All sources” searches Kenya Law and the official UK Find Case Law service. UK coverage is not exhaustive and does not include Scotland or Northern Ireland. UK results open at their source; Law Hub does not fetch UK judgment text for AI summaries while the required National Archives licence is unconfirmed.</p>
           {error && <p className="kl-error" role="alert">{error}</p>}
+          {ukSearchNotice && <p className="kl-search-warning" role="status">{ukSearchNotice}</p>}
           {selectedCase && (
             <section ref={briefRef} className="kl-brief" aria-live="polite" aria-labelledby="kl-brief-title">
               <div className="kl-results-head kl-brief-head">

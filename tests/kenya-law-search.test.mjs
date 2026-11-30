@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { isFindCaseLawJudgmentUrl, isKenyaJudgmentSource, isVerificationChallenge, officialLawUrl, parseFindCaseLawFeed, parseResults } from "../supabase/functions/kenya-law-search/sources.ts";
 import { legacyKenyaLawUrl } from "../src/lib/kenyaLawUrl.ts";
 import { CURATED_UK_CASES, searchCuratedUkCases } from "../src/lib/ukCases.ts";
+import { buildCaseSearchSources } from "../supabase/functions/kenya-law-search/searchSources.ts";
 
 const worker = readFileSync(new URL("../supabase/functions/kenya-law-search/index.ts", import.meta.url), "utf8");
+const searchSources = readFileSync(new URL("../supabase/functions/kenya-law-search/searchSources.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/KenyaLawCasesPage.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/kenya-law.css", import.meta.url), "utf8");
 
@@ -106,14 +108,46 @@ test("UK source URL validation rejects search endpoints and non-UK hosts", () =>
 });
 
 test("UK search uses the official Atom API and does not fetch UK judgment text for AI", () => {
-  assert.match(worker, /caselaw\.nationalarchives\.gov\.uk\/atom\.xml/);
-  assert.match(worker, /searchParams\.set\("query", query\)/);
+  assert.match(searchSources, /caselaw\.nationalarchives\.gov\.uk\/atom\.xml/);
+  assert.match(searchSources, /searchParams\.set\("query", query\)/);
   assert.doesNotMatch(worker, /site:bailii\.org/);
   assert.match(worker, /uk_ai_summary_not_licensed/);
   assert.match(page, /if \(!isKenyaCase\(selected\)\) return/);
   assert.match(page, /Open original judgment · UK AI summaries await licence confirmation/);
   assert.match(page, /not affiliated with or endorsed by The National Archives/);
   assert.match(page, /Contains information licensed under the Open Justice - Licence v2\.0\./);
+});
+
+test("scope source construction makes upstream call counts explicit", () => {
+  const kenya = buildCaseSearchSources("negligence", "kenya");
+  const uk = buildCaseSearchSources("negligence", "uk");
+  const all = buildCaseSearchSources("negligence", "all");
+  assert.equal(kenya.length, 4, "Kenya scope uses only Kenyan discovery providers");
+  assert.equal(uk.length, 1, "UK scope uses one live Find Case Law query");
+  assert.equal(all.length, 5, "All scope combines the four Kenya calls and one UK call");
+  assert.equal(uk[0].name, "The National Archives Find Case Law");
+  assert.equal(all.filter((source) => source.format === "atom").length, 1);
+  assert.ok(kenya.every((source) => source.format === "html"));
+});
+
+test("scope filtering and merge contract preserve Kenya-first ordering", () => {
+  assert.match(worker, /const results = scope === "uk"\s*\n\s*\? ukResults\.slice\(0, 30\)\s*\n\s*: scope === "kenya"\s*\n\s*\? kenyaResults\.slice\(0, 30\)\s*\n\s*: \[\.\.\.kenyaResults\.slice\(0, 25\), \.\.\.ukResults\.slice\(0, 25\)\]/);
+  assert.match(worker, /const scope = body\.scope === "kenya" \|\| body\.scope === "uk" \? body\.scope : "all"/);
+  assert.match(worker, /failedProviders/);
+});
+
+test("live UK failure is surfaced as curated-only rather than described as live success", () => {
+  assert.match(page, /Live UK search was unavailable for this query/);
+  assert.match(page, /curated metadata-only results; live UK search did not succeed/);
+  assert.match(page, /ukResultsAreCuratedOnly/);
+  assert.match(readFileSync(new URL("../src/lib/kenyaLaw.ts", import.meta.url), "utf8"), /ukLiveUnavailable/);
+  assert.match(readFileSync(new URL("../src/lib/kenyaLaw.ts", import.meta.url), "utf8"), /ukResultsAreCuratedOnly: ukLiveUnavailable && liveUk\.length === 0/);
+});
+
+test("successful live UK results are not labelled curated-only", () => {
+  const client = readFileSync(new URL("../src/lib/kenyaLaw.ts", import.meta.url), "utf8");
+  assert.match(client, /const ukLiveUnavailable = scope !== "kenya" && failedProviders\.includes\("The National Archives Find Case Law"\)/);
+  assert.match(client, /ukResultsAreCuratedOnly: ukLiveUnavailable && liveUk\.length === 0 && mergedUk\.length > 0/);
 });
 
 test("AI judgment-text retrieval fails closed for non-Kenyan sources and redirects", () => {
