@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { isVerificationChallenge, officialLawUrl, parseResults } from "../supabase/functions/kenya-law-search/sources.ts";
+import { legacyKenyaLawUrl } from "../src/lib/kenyaLawUrl.ts";
 
 const worker = readFileSync(new URL("../supabase/functions/kenya-law-search/index.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../src/KenyaLawCasesPage.tsx", import.meta.url), "utf8");
@@ -17,6 +18,13 @@ test("case search accepts any official Kenya Law judgment link, including relati
   assert.match(results[0].url, /^https:\/\/new\.kenyalaw\.org\/akn\/ke\/judgment\//);
   assert.match(results[1].url, /^https:\/\/kenyalaw\.org\/akn\/ke\/judgment\//);
   assert.equal(officialLawUrl("https://new.kenyalaw.org/akn/ke/act/2010/constitution"), null);
+});
+
+test("official judgment link falls back to the legacy Kenya Law hostname only", () => {
+  const judgmentPath = "/akn/ke/judgment/keca/2023/353/eng@2023-03-31";
+  assert.equal(legacyKenyaLawUrl(`https://new.kenyalaw.org${judgmentPath}`), `https://kenyalaw.org${judgmentPath}`);
+  assert.equal(legacyKenyaLawUrl(`https://kenyalaw.org${judgmentPath}`), `https://kenyalaw.org${judgmentPath}`);
+  assert.equal(legacyKenyaLawUrl("https://example.com/case"), "https://example.com/case");
 });
 
 test("case results exclude official download and pagination links", () => {
