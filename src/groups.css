@@ -123,6 +123,13 @@
   .groups-summary-section > .card-header > * { min-width: 0; }
   .groups-date-range { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .groups-summary-section > .card-header > button { width: 100%; justify-content: center; text-align: center; }
+  .groups-material-share-form .groups-session-form-head,
+  .groups-session-form .groups-session-form-head { gap: 7px; }
+  .groups-material-share-form .groups-session-form-head .field-hint,
+  .groups-session-form .groups-session-form-head .field-hint { max-width: 100%; overflow-wrap: anywhere; }
+  .groups-material-list .row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+  .groups-material-list .row > .secondary-button,
+  .groups-material-list .row > .chip { grid-column: 2; justify-self: start; }
 }
 
 /* Session attendance roster */

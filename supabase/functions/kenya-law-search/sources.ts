@@ -2,6 +2,8 @@ export type CaseResult = {
   title: string;
   url: string;
   citation: string | null;
+  source: string;
+  jurisdiction: string;
 };
 
 export function decodeHtml(value: string): string {
@@ -29,7 +31,9 @@ export function officialLawUrl(value: string): string | null {
       || host === "www.supremecourt.uk" || host === "supremecourt.uk"
       || host === "www.judiciary.uk" || host === "judiciary.uk"
       || host === "caselaw.nationalarchives.gov.uk"
-      || host === "supremecourt.judiciary.go.ke";
+      || host === "supremecourt.judiciary.go.ke"
+      || host === "africanlii.org" || host === "www.africanlii.org"
+      || host === "worldlii.org" || host === "www.worldlii.org";
     if (!supported) return null;
     if (host.includes("kenyalaw.org") && !/\/akn\/ke\/judgment\//.test(clean.pathname)) return null;
     if (host.includes("bailii.org") && !/\/(uk|ie|ewca|ewhc|sc|ukhl|uksc)\//i.test(clean.pathname)) return null;
@@ -40,7 +44,17 @@ export function officialLawUrl(value: string): string | null {
   }
 }
 
-export function parseResults(html: string): CaseResult[] {
+function sourceForUrl(value: string): { source: string; jurisdiction: string } {
+  const host = new URL(value).hostname.toLowerCase();
+  if (host.includes("kenyalaw.org")) return { source: "Kenya Law", jurisdiction: "Kenya" };
+  if (host.includes("bailii.org")) return { source: "BAILII", jurisdiction: "UK / Ireland" };
+  if (host.includes("supremecourt.uk") || host.includes("judiciary.uk") || host.includes("nationalarchives.gov.uk")) return { source: "UK judiciary / National Archives", jurisdiction: "United Kingdom" };
+  if (host.includes("supremecourt.judiciary.go.ke")) return { source: "Kenya Judiciary", jurisdiction: "Kenya" };
+  if (host.includes("africanlii.org")) return { source: "AfricanLII", jurisdiction: "Africa / comparative" };
+  return { source: "WorldLII", jurisdiction: "International / comparative" };
+}
+
+export function parseResults(html: string, limit = 50): CaseResult[] {
   const results: CaseResult[] = [];
   const seen = new Set<string>();
   const anchorPattern = /<a\b[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
@@ -51,8 +65,8 @@ export function parseResults(html: string): CaseResult[] {
     if (title.length < 8 || /cached|similar|translate/i.test(title)) continue;
     seen.add(url);
     const citationMatch = title.match(/(\[\d{4}\]\s+[A-Z]+\s+\d+\s+\(KLR\)|\b[A-Z]{2,8}\s+\d+\/\d{4}\b)/i);
-    results.push({ title: title.slice(0, 240), url, citation: citationMatch?.[1] ?? null });
-    if (results.length === 10) break;
+    results.push({ title: title.slice(0, 240), url, citation: citationMatch?.[1] ?? null, ...sourceForUrl(url) });
+    if (results.length === limit) break;
   }
   return results;
 }

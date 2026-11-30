@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowUpRight, BookOpen, Loader2, Moon, Search, Sun } from "lucide-react";
 import { askAI } from "./lib/ai";
-import { fetchKenyaLawCase, MAX_CASE_QUERY_LENGTH, normalizeCaseQuery, searchKenyaLaw, suggestCaseQueries, type KenyaLawCaseResult } from "./lib/kenyaLaw";
+import { fetchKenyaLawCase, MAX_CASE_QUERY_LENGTH, normalizeCaseQuery, searchKenyaLaw, suggestCaseQueries, type CaseSearchScope, type KenyaLawCaseResult } from "./lib/kenyaLaw";
 import { Markdown } from "./Markdown";
 import { useTheme } from "./theme";
 import "./kenya-law.css";
@@ -62,6 +62,7 @@ ${document.title} — [Open the simulated Kenya Law source](${document.url})
 export default function KenyaLawCasesPage() {
   const { theme, toggleTheme } = useTheme();
   const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<CaseSearchScope>("all");
   const [results, setResults] = useState<KenyaLawCaseResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -84,7 +85,7 @@ export default function KenyaLawCasesPage() {
     setSummaryError("");
     setSuggestions([]);
     try {
-      const found = await searchKenyaLaw(term);
+      const found = await searchKenyaLaw(term, scope);
       setResults(found);
       if (found.length) {
         // Search Kenya Law first, then keep the feedback flow inside this page.
@@ -135,7 +136,7 @@ export default function KenyaLawCasesPage() {
     setSummaryError("");
     setSuggestions([]);
     try {
-      const found = await searchKenyaLaw(term);
+      const found = await searchKenyaLaw(term, scope);
       setResults(found);
       if (found.length) {
         void summarizeCase(found[0]);
@@ -167,21 +168,22 @@ export default function KenyaLawCasesPage() {
 
       <div className="kl-main">
         <section className="kl-intro" aria-labelledby="kl-title">
-          <p className="kl-eyebrow">OFFICIAL KENYAN CASE LAW</p>
+          <p className="kl-eyebrow">SOURCE-BASED CASE DISCOVERY</p>
           <h1 id="kl-title">Read the cases.<br /><strong>Go to the source.</strong></h1>
-          <p className="kl-lede">Search published judgments by case name, legal issue, or citation. The site checks Kenya Law, reads the first verified judgment, and gives you structured study feedback here.</p>
+          <p className="kl-lede">Search published Kenyan and UK judgments by case name, legal issue, or citation. Law Hub discovers live links from public legal sources, then gives you structured study feedback for the judgment you choose.</p>
           <form className="kl-search" onSubmit={(event) => void searchOfficialCases(event)} role="search">
             <Search size={19} aria-hidden="true" />
             <label className="kl-sr-only" htmlFor="kl-case-query">Search Kenyan judgments</label>
             <input id="kl-case-query" type="search" value={query} maxLength={MAX_CASE_QUERY_LENGTH} onChange={(event) => setQuery(normalizeCaseQuery(event.target.value))} placeholder="Case name, citation, or legal issue" required />
+            <label className="kl-scope">Search in<select value={scope} onChange={(event) => setScope(event.target.value as CaseSearchScope)}><option value="all">All sources</option><option value="kenya">Kenya</option><option value="uk">UK</option></select></label>
             <button type="submit" disabled={busy}>{busy ? <><Loader2 className="kl-spin" size={16} /> Searching</> : <>Find cases <Search size={16} /></>}</button>
           </form>
           <p className="kl-search-count" aria-live="polite">{query.length}/{MAX_CASE_QUERY_LENGTH} characters</p>
-          <p className="kl-search-note">Search requests go through the app’s authenticated server-side worker and public search indexes. It returns only official Kenya Law judgment links, then summarizes readable official judgment text inside this page. If no verified match is found, it shows no result instead of substituting a hardcoded case.</p>
+          <p className="kl-search-note">Search requests go through the app’s authenticated server-side worker and public search indexes. Results remain linked to their original source, with jurisdiction and provider labels. Law Hub reads only the individual judgment you select for feedback; it does not bulk-copy or seed named cases.</p>
           {error && <p className="kl-error" role="alert">{error}</p>}
-          {results.length > 0 && <section className="kl-results" aria-live="polite" aria-labelledby="kl-results-title"><div className="kl-results-head"><div><p className="kl-eyebrow">RESEARCH OUTPUT</p><h2 id="kl-results-title">Relevant judgments.</h2></div><span>{results.length} result{results.length === 1 ? "" : "s"}</span></div><div className="kl-result-list">{results.map((result) => <button type="button" className={`kl-result-button${selectedCase?.url === result.url ? " active" : ""}`} key={result.url} onClick={() => void summarizeCase(result)} disabled={summaryBusy}><span><strong>{result.title}</strong>{result.citation && <small>{result.citation}</small>}<em>{selectedCase?.url === result.url && summaryBusy ? "Preparing structured feedback…" : selectedCase?.url === result.url ? "Feedback shown below" : "Show feedback in this page"}</em></span><ArrowUpRight size={17} aria-hidden="true" /></button>)}</div></section>}
+          {results.length > 0 && <section className="kl-results" aria-live="polite" aria-labelledby="kl-results-title"><div className="kl-results-head"><div><p className="kl-eyebrow">RESEARCH OUTPUT</p><h2 id="kl-results-title">Relevant judgments.</h2></div><span>{results.length} result{results.length === 1 ? "" : "s"}</span></div><div className="kl-result-list">{results.map((result) => <button type="button" className={`kl-result-button${selectedCase?.url === result.url ? " active" : ""}`} key={result.url} onClick={() => void summarizeCase(result)} disabled={summaryBusy}><span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}</div><em>{selectedCase?.url === result.url && summaryBusy ? "Preparing structured feedback…" : selectedCase?.url === result.url ? "Feedback shown below" : "Open source and show feedback in this page"}</em></span><ArrowUpRight size={17} aria-hidden="true" /></button>)}</div></section>}
           {results.length === 0 && !busy && !error && query.trim().length >= 3 && <div className="kl-no-results"><p>No verified official judgment link was found for that query. Try a case name, citation, or legal issue, or search Kenya Law directly.</p><p><a className="kl-advanced" href={`https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(normalizeCaseQuery(query))}`} target="_blank" rel="noopener noreferrer">Open Kenya Law advanced search for this query <ArrowUpRight size={14} /></a></p>{suggestions.length > 0 && <div className="kl-suggestions"><strong>Similar searches — check the spelling:</strong>{suggestions.map((suggestion) => <button type="button" key={suggestion} onClick={() => void searchSuggestedCase(suggestion)}>{suggestion}</button>)}</div>}</div>}
-          {selectedCase && <section className="kl-brief" aria-live="polite" aria-labelledby="kl-brief-title"><div className="kl-results-head"><div><p className="kl-eyebrow">STRUCTURED CASE BRIEF</p><h2 id="kl-brief-title">{selectedCase.title}</h2></div><a href={selectedCase.url} target="_blank" rel="noopener noreferrer">Open official judgment <ArrowUpRight size={15} /></a></div>{summaryBusy && <div className="kl-brief-loading"><Loader2 className="kl-spin" size={18} /> Reading the official judgment and preparing the brief…</div>}{summaryError && <p className="kl-error" role="alert">{summaryError}</p>}{summary && <div className="kl-brief-body"><Markdown text={summary} /></div>}</section>}
+          {selectedCase && <section className="kl-brief" aria-live="polite" aria-labelledby="kl-brief-title"><div className="kl-results-head"><div><p className="kl-eyebrow">STRUCTURED CASE BRIEF</p><h2 id="kl-brief-title">{selectedCase.title}</h2></div><a href={selectedCase.url} target="_blank" rel="noopener noreferrer">Open source judgment <ArrowUpRight size={15} /></a></div>{summaryBusy && <div className="kl-brief-loading"><Loader2 className="kl-spin" size={18} /> Reading the official judgment and preparing the brief…</div>}{summaryError && <p className="kl-error" role="alert">{summaryError}</p>}{summary && <div className="kl-brief-body"><Markdown text={summary} /></div>}</section>}
         </section>
 
         <section className="kl-courts" aria-labelledby="kl-courts-title">

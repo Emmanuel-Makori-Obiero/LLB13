@@ -45,6 +45,8 @@ const CONSTITUTION_REFERENCE: KenyaLawCaseResult = {
   title: "Constitution of Kenya, 2010 — official library source",
   citation: "Constitution of Kenya, 2010",
   url: "https://kenyalaw.org/akn/ke/act/2010/constitution",
+  source: "Kenya Law",
+  jurisdiction: "Kenya",
 };
 
 function formatTime(seconds: number) {

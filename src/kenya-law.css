@@ -40,6 +40,8 @@
 .kl-search button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 17px; border: 0; background: var(--kl-forest); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .kl-search button:disabled { opacity: .65; cursor: wait; }
 .kl-search button:hover { background: #0d2a25; }
+.kl-scope { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; color: #555d58; font-size: 11px; white-space: nowrap; }
+.kl-scope select { min-height: 34px; padding: 0 7px; border: 1px solid #c8ceca; background: #fff; color: #101311; font: inherit; font-size: 11px; }
 .kl-search button:focus-visible, .kl-advanced:focus-visible, .kl-court-list a:focus-visible, .kl-constitution a:focus-visible { outline: 2px solid var(--kl-forest); outline-offset: 4px; }
 .kl-spin { animation: kl-spin .8s linear infinite; }
 @keyframes kl-spin { to { transform: rotate(360deg); } }
@@ -64,6 +66,8 @@
 .kl-result-button strong { font-size: 14px; font-weight: 600; line-height: 1.5; }
 .kl-result-button small { color: var(--kl-forest); font-size: 10px; font-weight: 700; letter-spacing: .05em; }
 .kl-result-button em { color: #68716b; font-size: 10px; font-style: normal; }
+.kl-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.kl-badges small { display: inline-flex; width: fit-content; padding: 4px 7px; border-radius: 999px; background: #e5eee8; color: var(--kl-forest); font-size: 9px; font-weight: 700; letter-spacing: .02em; }
 .kl-result-button svg { flex: 0 0 auto; color: var(--kl-forest); }
 .kl-brief { margin-top: 46px; padding: 28px 30px 32px; border: 1px solid #101311; background: #fbfcfa; }
 .kl-brief .kl-results-head { align-items: start; padding-bottom: 20px; border-bottom: 1px solid #dfe3e0; }
@@ -114,9 +118,11 @@
   .kl-intro { margin-bottom: 64px; }
   .kl-intro h1 { font-size: clamp(39px, 10vw, 56px); }
   .kl-lede { font-size: 15px; }
-  .kl-search { gap: 9px; flex-wrap: wrap; }
-  .kl-search input { flex-basis: calc(100% - 34px); min-height: 40px; }
-  .kl-search button { margin-left: 29px; }
+  .kl-search { gap: 9px; flex-wrap: wrap; align-items: center; }
+  .kl-search input { flex: 1 1 calc(100% - 34px); min-height: 40px; }
+  .kl-scope { width: 100%; justify-content: space-between; padding-left: 29px; }
+  .kl-scope select { flex: 1; max-width: 220px; }
+  .kl-search button { width: 100%; margin-left: 0; }
   .kl-section-head { display: block; }
   .kl-section-head > p { margin-top: 12px; }
   .kl-court-list { grid-template-columns: 1fr; }

@@ -4,7 +4,11 @@ export type KenyaLawCaseResult = {
   title: string;
   url: string;
   citation: string | null;
+  source: string;
+  jurisdiction: string;
 };
+
+export type CaseSearchScope = "all" | "kenya" | "uk";
 
 export type KenyaLawCaseDocument = {
   title: string;
@@ -27,6 +31,8 @@ const MOCK_CASE_RESULTS: KenyaLawCaseResult[] = [
     title: "MOCK — Constitutional Petition on Fair Administrative Action",
     url: "https://new.kenyalaw.org/akn/ke/judgment/mock/2025/1/eng@2025-01-15",
     citation: "[2025] Mock KELC 1",
+    source: "Kenya Law",
+    jurisdiction: "Kenya",
   },
 ];
 const MOCK_CASE_DOCUMENTS: Record<string, KenyaLawCaseDocument> = {
@@ -100,7 +106,7 @@ export function suggestCaseQueries(query: string): string[] {
   return [...new Set(suggestions)].slice(0, 5);
 }
 
-export async function searchKenyaLaw(query: string): Promise<KenyaLawCaseResult[]> {
+export async function searchKenyaLaw(query: string, scope: CaseSearchScope = "all"): Promise<KenyaLawCaseResult[]> {
   if (MOCK_KENYA_LAW) {
     await mockDelay();
     const term = normalizeCaseQuery(query).toLowerCase();
@@ -124,7 +130,7 @@ export async function searchKenyaLaw(query: string): Promise<KenyaLawCaseResult[
   let data: { results?: unknown } | null = null;
   let error: unknown = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const response = await supabase.functions.invoke("kenya-law-search", { body: { query: safeQuery } });
+    const response = await supabase.functions.invoke("kenya-law-search", { body: { query: safeQuery, scope } });
     data = response.data;
     error = response.error;
     if (!error) break;
