@@ -106,6 +106,7 @@ type CaseSearchScope = "all" | "kenya" | "uk";
 async function discoverResults(query: string, scope: CaseSearchScope): Promise<{ results: CaseResult[]; providers: string[]; failedProviders: string[] }> {
   const sources = [
     ...(scope !== "uk" ? [
+      { name: "Kenya Law public search", url: `https://kenyalaw.org/search/api/documents/?search=${encodeURIComponent(query)}&page=1&ordering=-score&mode=text` },
       { name: "Kenya Law", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:new.kenyalaw.org/akn/ke/judgment ${query}`)}` },
       { name: "Kenya Law related", url: `https://www.bing.com/search?count=10&q=${encodeURIComponent(`site:kenyalaw.org/akn/ke/judgment ${query}`)}` },
       { name: "Kenya Judiciary", url: `https://www.google.com/search?gbv=1&num=10&q=${encodeURIComponent(`site:supremecourt.judiciary.go.ke ${query}`)}` },
@@ -124,7 +125,17 @@ async function discoverResults(query: string, scope: CaseSearchScope): Promise<{
       signal: AbortSignal.timeout(9000),
     });
     if (!response.ok) throw new Error(`${source.name}: ${response.status}`);
-    return { name: source.name, results: parseResults(await response.text(), 50) };
+    const html = await response.text();
+    let searchableHtml = html;
+    if (source.name === "Kenya Law public search") {
+      try {
+        const payload = JSON.parse(html) as { results_html?: string };
+        searchableHtml = payload.results_html ?? "";
+      } catch {
+        searchableHtml = "";
+      }
+    }
+    return { name: source.name, results: parseResults(searchableHtml, 50) };
   }));
   const providers: string[] = [];
   const failedProviders: string[] = [];
