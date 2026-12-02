@@ -25,6 +25,8 @@ export type ScannedNote = {
 };
 
 type NoteRow = Omit<ScannedNote, "pages">;
+const SCAN_ASSET_COLUMNS = "id,owner_id,title,kind,source_material_id,source_document_id,project_id,storage_path,mime_type,public_url,duration_seconds,status,provider,provider_job_id,metadata,created_at,updated_at";
+const SCAN_ASSET_PAGE_SIZE = 100;
 
 function client() {
   if (!supabase) throw new Error("Supabase is not configured.");
@@ -32,22 +34,26 @@ function client() {
 }
 
 async function scanAssets(userId: string, noteId?: string) {
-  let query = client()
-    .from("media_assets")
-    .select("*")
-    .eq("owner_id", userId)
-    .eq("kind", "other")
-    .contains(
-      "metadata",
-      noteId
-        ? { feature: "scanner_note_page", scan_note_id: noteId }
-        : { feature: "scanner_note_page" },
-    )
-    .order("created_at", { ascending: true })
-    .limit(1000);
-  const { data, error } = await query;
-  if (error) throw new Error(`Could not load scanned pages: ${error.message}`);
-  return (data ?? []) as MediaAsset[];
+  const assets: MediaAsset[] = [];
+  for (let offset = 0; ; offset += SCAN_ASSET_PAGE_SIZE) {
+    const { data, error } = await client()
+      .from("media_assets")
+      .select(SCAN_ASSET_COLUMNS)
+      .eq("owner_id", userId)
+      .eq("kind", "other")
+      .contains(
+        "metadata",
+        noteId
+          ? { feature: "scanner_note_page", scan_note_id: noteId }
+          : { feature: "scanner_note_page" },
+      )
+      .order("created_at", { ascending: true })
+      .range(offset, offset + SCAN_ASSET_PAGE_SIZE - 1);
+    if (error) throw new Error(`Could not load scanned pages: ${error.message}`);
+    const page = (data ?? []) as MediaAsset[];
+    assets.push(...page);
+    if (page.length < SCAN_ASSET_PAGE_SIZE) return assets;
+  }
 }
 
 async function toScannedPage(asset: MediaAsset): Promise<ScannedPage> {

@@ -89,6 +89,10 @@ function db() {
   if (!supabase) throw new Error("Supabase is not configured.");
   return supabase;
 }
+const DEBATE_ROOM_COLUMNS = "id,source_id,source_title,duration_minutes,difficulty,motion,case_brief,share_code,status,player_one_id,player_one_name,player_one_role,player_two_id,player_two_name,player_two_role,current_turn,turn_seconds,started_at,deadline_at,turn_deadline_at,finished_at,winner_id,player_one_score,player_two_score,evaluation,created_at";
+const DEBATE_MESSAGE_COLUMNS = "id,room_id,user_id,display_name,turn_index,phase,content,created_at";
+const LEADERBOARD_COLUMNS = "user_id,display_name,rating,wins,losses,draws,matches,total_score,best_streak,current_streak,points,is_bot,tagline";
+const DEBATE_PAGE_SIZE = 100;
 
 export async function createDebateRoom(input: {
   sourceId: string | null;
@@ -125,7 +129,7 @@ export async function joinDebateRoom(shareCode: string, displayName: string, rol
 }
 
 export async function getDebateRoom(id: string) {
-  const { data, error } = await db().from("debate_rooms").select("*").eq("id", id).single();
+  const { data, error } = await db().from("debate_rooms").select(DEBATE_ROOM_COLUMNS).eq("id", id).single();
   if (error || !data) throw new Error(error?.message || "Could not load the debate room.");
   return data as DebateRoom;
 }
@@ -133,7 +137,7 @@ export async function getDebateRoom(id: string) {
 export async function listDebateRoomsForUser(userId: string) {
   const { data, error } = await db()
     .from("debate_rooms")
-    .select("*")
+    .select(DEBATE_ROOM_COLUMNS)
     .or(`player_one_id.eq.${userId},player_two_id.eq.${userId}`)
     .neq("status", "cancelled")
     .order("created_at", { ascending: false })
@@ -143,13 +147,19 @@ export async function listDebateRoomsForUser(userId: string) {
 }
 
 export async function listDebateMessages(roomId: string) {
-  const { data, error } = await db()
-    .from("debate_messages")
-    .select("*")
-    .eq("room_id", roomId)
-    .order("turn_index", { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as DebateMessage[];
+  const messages: DebateMessage[] = [];
+  for (let offset = 0; ; offset += DEBATE_PAGE_SIZE) {
+    const { data, error } = await db()
+      .from("debate_messages")
+      .select(DEBATE_MESSAGE_COLUMNS)
+      .eq("room_id", roomId)
+      .order("turn_index", { ascending: true })
+      .range(offset, offset + DEBATE_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const page = (data ?? []) as DebateMessage[];
+    messages.push(...page);
+    if (page.length < DEBATE_PAGE_SIZE) return messages;
+  }
 }
 
 export async function submitDebateTurn(roomId: string, content: string) {
@@ -246,7 +256,7 @@ export async function requestDebateEvaluation(roomId: string) {
 export async function listLeaderboard() {
   const { data, error } = await db()
     .from("debate_leaderboard_universal")
-    .select("*")
+    .select(LEADERBOARD_COLUMNS)
     .order("points", { ascending: false })
     .order("rating", { ascending: false })
     .order("wins", { ascending: false })

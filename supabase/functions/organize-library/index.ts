@@ -6,6 +6,7 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const env = (name: string) => Deno.env.get(name) ?? "";
 const adminClient = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+const ORGANIZE_JOB_COLUMNS = "id,started_by,status,total,processed,succeeded,failed,last_material_id,last_error,next_retry_at,created_at,updated_at";
 
 function toBase64(bytes: Uint8Array) {
   let out = "";
@@ -66,19 +67,19 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
 
   if (body.action === "start") {
-    const { data: active } = await admin.from("library_organize_jobs").select("*").in("status", ["running", "paused"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const { data: active } = await admin.from("library_organize_jobs").select(ORGANIZE_JOB_COLUMNS).in("status", ["running", "paused"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (active) return json({ job: active, resumed: true });
     const { count } = await admin.from("materials").select("id", { count: "exact", head: true }).not("archive_path", "is", null).eq("organization_status", "pending");
-    const { data: job, error } = await admin.from("library_organize_jobs").insert({ started_by: user.id, status: "running", total: count ?? 0 }).select("*").single();
+    const { data: job, error } = await admin.from("library_organize_jobs").insert({ started_by: user.id, status: "running", total: count ?? 0 }).select(ORGANIZE_JOB_COLUMNS).single();
     if (error) return json({ error: error.message }, 500);
     return json({ job, resumed: false });
   }
   if (body.action === "latest") {
-    const { data: latest } = await admin.from("library_organize_jobs").select("*").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const { data: latest } = await admin.from("library_organize_jobs").select(ORGANIZE_JOB_COLUMNS).order("created_at", { ascending: false }).limit(1).maybeSingle();
     return json({ job: latest ?? null });
   }
   if (!body.job_id) return json({ error: "job_id is required." }, 400);
-  const { data: job, error: jobError } = await admin.from("library_organize_jobs").select("*").eq("id", body.job_id).limit(1).maybeSingle();
+  const { data: job, error: jobError } = await admin.from("library_organize_jobs").select(ORGANIZE_JOB_COLUMNS).eq("id", body.job_id).limit(1).maybeSingle();
   if (jobError || !job) return json({ error: "Organizer job not found." }, 404);
   if (body.action === "status") return json({ job });
   if (body.action !== "step") return json({ error: "Unknown action." }, 400);
@@ -86,7 +87,7 @@ Deno.serve(async (req) => {
 
   const { data: material } = await admin.from("materials").select("id,title,storage_path,mime_type,archive_path,organization_status").not("archive_path", "is", null).eq("organization_status", "pending").order("created_at", { ascending: true }).limit(1).maybeSingle();
   if (!material) {
-    const { data: completed } = await admin.from("library_organize_jobs").update({ status: "completed", next_retry_at: null }).eq("id", job.id).select("*").single();
+    const { data: completed } = await admin.from("library_organize_jobs").update({ status: "completed", next_retry_at: null }).eq("id", job.id).select(ORGANIZE_JOB_COLUMNS).single();
     return json({ job: completed ?? { ...job, status: "completed" }, done: true });
   }
   await admin.from("materials").update({ organization_status: "processing", organization_error: null }).eq("id", material.id);
@@ -94,11 +95,11 @@ Deno.serve(async (req) => {
   if (downloaded.error || !downloaded.data) {
     const detail = downloaded.error?.message ?? "Could not download original paper";
     await admin.from("materials").update({ organization_status: "failed", organization_error: detail }).eq("id", material.id);
-    const { data: failedJob } = await admin.from("library_organize_jobs").update({ processed: job.processed + 1, failed: job.failed + 1, last_material_id: material.id, last_error: detail }).eq("id", job.id).select("*").single();
+    const { data: failedJob } = await admin.from("library_organize_jobs").update({ processed: job.processed + 1, failed: job.failed + 1, last_material_id: material.id, last_error: detail }).eq("id", job.id).select(ORGANIZE_JOB_COLUMNS).single();
     return json({ job: failedJob ?? job, failed_material: material.id });
   }
   const keys = failoverKeyCandidates(secretKeyEntries("GEMINI_API_KEY"), job.processed).slice(0, 2);
-  if (!keys.length) { const retryAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); const { data: pausedJob } = await admin.from("library_organize_jobs").update({ status: "paused", next_retry_at: retryAt, last_error: "No AI provider is currently configured." }).eq("id", job.id).select("*").single(); return json({ job: pausedJob ?? { ...job, status: "paused", next_retry_at: retryAt }, paused: true, retry_after_seconds: 900 }); }
+  if (!keys.length) { const retryAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); const { data: pausedJob } = await admin.from("library_organize_jobs").update({ status: "paused", next_retry_at: retryAt, last_error: "No AI provider is currently configured." }).eq("id", job.id).select(ORGANIZE_JOB_COLUMNS).single(); return json({ job: pausedJob ?? { ...job, status: "paused", next_retry_at: retryAt }, paused: true, retry_after_seconds: 900 }); }
   let metadata: Record<string, unknown> | null = null;
   let lastError = "";
   const paperBytes = new Uint8Array(await downloaded.data.arrayBuffer());
@@ -117,7 +118,7 @@ Deno.serve(async (req) => {
   if (!metadata) {
     const pause = retrySeconds(429, lastError);
     await admin.from("materials").update({ organization_status: "failed", organization_error: lastError }).eq("id", material.id);
-    const { data: pausedJob } = await admin.from("library_organize_jobs").update({ status: "paused", next_retry_at: new Date(Date.now() + pause * 1000).toISOString(), last_material_id: material.id, last_error: lastError }).eq("id", job.id).select("*").single();
+    const { data: pausedJob } = await admin.from("library_organize_jobs").update({ status: "paused", next_retry_at: new Date(Date.now() + pause * 1000).toISOString(), last_material_id: material.id, last_error: lastError }).eq("id", job.id).select(ORGANIZE_JOB_COLUMNS).single();
     return json({ job: pausedJob ?? job, paused: true, retry_after_seconds: pause, error: lastError });
   }
   const clean = (value: unknown, fallback = "") => typeof value === "string" ? value.trim().slice(0, 240) || fallback : fallback;
@@ -132,6 +133,6 @@ Deno.serve(async (req) => {
     metadata_confidence: Math.min(1, Math.max(0, Number(metadata.confidence) || 0)), organization_status: "ready", organization_error: null, organized_at: new Date().toISOString(),
   }).eq("id", material.id);
   if (updateError) return json({ error: updateError.message }, 500);
-  const { data: nextJob } = await admin.from("library_organize_jobs").update({ processed: job.processed + 1, succeeded: job.succeeded + 1, last_material_id: material.id, last_error: null, status: "running", next_retry_at: null }).eq("id", job.id).select("*").single();
+  const { data: nextJob } = await admin.from("library_organize_jobs").update({ processed: job.processed + 1, succeeded: job.succeeded + 1, last_material_id: material.id, last_error: null, status: "running", next_retry_at: null }).eq("id", job.id).select(ORGANIZE_JOB_COLUMNS).single();
   return json({ job: nextJob ?? job, organized_material: material.id });
 });

@@ -61,18 +61,29 @@ export type FilmShot = {
   created_at: string;
 };
 
+const MEDIA_ASSET_COLUMNS = "id,owner_id,title,kind,source_material_id,source_document_id,project_id,storage_path,mime_type,public_url,duration_seconds,status,provider,provider_job_id,metadata,created_at,updated_at";
+const FILM_PROJECT_COLUMNS = "id,owner_id,title,brief,target_duration_seconds,aspect_ratio,status,provider_strategy,final_asset_id,continuity,created_at,updated_at";
+const FILM_SHOT_COLUMNS = "id,project_id,shot_index,prompt,continuity_notes,duration_seconds,provider,status,provider_job_id,asset_id,first_frame_path,last_frame_path,metadata,created_at";
+const MEDIA_PAGE_SIZE = 100;
+
 function client() {
   if (!supabase) throw new Error("Supabase is not configured.");
   return supabase;
 }
 
 export async function listMediaAssets() {
-  const { data, error } = await client()
-    .from("media_assets")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(`Could not load media: ${error.message}`);
-  return (data ?? []) as MediaAsset[];
+  const assets: MediaAsset[] = [];
+  for (let offset = 0; ; offset += MEDIA_PAGE_SIZE) {
+    const { data, error } = await client()
+      .from("media_assets")
+      .select(MEDIA_ASSET_COLUMNS)
+      .order("created_at", { ascending: false })
+      .range(offset, offset + MEDIA_PAGE_SIZE - 1);
+    if (error) throw new Error(`Could not load media: ${error.message}`);
+    const page = (data ?? []) as MediaAsset[];
+    assets.push(...page);
+    if (page.length < MEDIA_PAGE_SIZE) return assets;
+  }
 }
 
 export async function getMediaAssetUrl(asset: Pick<MediaAsset, "storage_path" | "public_url">) {
@@ -120,7 +131,7 @@ export async function uploadMediaAsset(args: {
       metadata: args.metadata ?? {},
       public_url: db.storage.from("media").getPublicUrl(path).data.publicUrl,
     })
-    .select("*")
+    .select(MEDIA_ASSET_COLUMNS)
     .single();
   if (error) {
     const cleanup = await db.storage.from("media").remove([path]);
@@ -209,7 +220,7 @@ export async function createFilmProject(args: {
       provider_strategy: args.providerStrategy ?? "fallback",
       continuity: args.continuity ?? {},
     })
-    .select("*")
+    .select(FILM_PROJECT_COLUMNS)
     .single();
   if (error) throw new Error(`Could not create film project: ${error.message}`);
   return data as FilmProject;
@@ -217,15 +228,25 @@ export async function createFilmProject(args: {
 
 export async function saveFilmShots(projectId: string, shots: Array<Pick<FilmShot, "shot_index" | "prompt" | "continuity_notes" | "duration_seconds">>) {
   const rows = shots.map((shot) => ({ project_id: projectId, ...shot }));
-  const { data, error } = await client().from("film_shots").upsert(rows, { onConflict: "project_id,shot_index" }).select("*");
+  const { data, error } = await client().from("film_shots").upsert(rows, { onConflict: "project_id,shot_index" }).select(FILM_SHOT_COLUMNS);
   if (error) throw new Error(`Could not save film shots: ${error.message}`);
   return (data ?? []) as FilmShot[];
 }
 
 export async function listFilmShots(projectId: string) {
-  const { data, error } = await client().from("film_shots").select("*").eq("project_id", projectId).order("shot_index");
-  if (error) throw new Error(`Could not load film shots: ${error.message}`);
-  return (data ?? []) as FilmShot[];
+  const shots: FilmShot[] = [];
+  for (let offset = 0; ; offset += MEDIA_PAGE_SIZE) {
+    const { data, error } = await client()
+      .from("film_shots")
+      .select(FILM_SHOT_COLUMNS)
+      .eq("project_id", projectId)
+      .order("shot_index")
+      .range(offset, offset + MEDIA_PAGE_SIZE - 1);
+    if (error) throw new Error(`Could not load film shots: ${error.message}`);
+    const page = (data ?? []) as FilmShot[];
+    shots.push(...page);
+    if (page.length < MEDIA_PAGE_SIZE) return shots;
+  }
 }
 
 export async function generateImage(args: {

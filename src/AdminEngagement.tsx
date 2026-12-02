@@ -37,8 +37,9 @@ export default function AdminEngagement() {
   useEffect(() => {
     if (!supabase) { setError("Supabase is not configured."); setLoading(false); return; }
     setLoading(true);
+    const since90Days = new Date(Date.now() - 90 * dayMs).toISOString();
     void Promise.all([
-      supabase.from("platform_activity_events").select("id,user_id,event_type,page,created_at").order("created_at", { ascending: false }).limit(5000),
+      supabase.from("platform_activity_events").select("id,user_id,event_type,page,created_at").gte("created_at", since90Days).order("created_at", { ascending: false }).range(0, 999),
       repository.adminListAccounts(),
     ]).then(([eventsResult, accountRows]) => {
       if (eventsResult.error) throw new Error(eventsResult.error.message);

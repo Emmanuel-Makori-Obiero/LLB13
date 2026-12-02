@@ -30,6 +30,27 @@ export type CourseProgress = { lesson_index: number; status: string; score: numb
 export type GuideProgress = (message: string) => void;
 
 function db() { if (!supabase) throw new Error("Supabase is not configured."); return supabase; }
+const GUIDED_COURSE_COLUMNS = "id,owner,title,subject,source_document_ids,source_labels,syllabus,progress,visibility,updated_at";
+const SOURCE_PAGE_SIZE = 100;
+type GuideDocumentRow = { id: string; title: string; author: string | null; citation: string | null; scope: string | null; target_years: string[] | null; material_id: string | null };
+type GuideTranscriptRow = { id: string; title: string; unit: string | null; status: string; created_at: string };
+type GuideMaterialRow = { id: string; title: string; author: string | null; type: string | null; unit: string | null; topic: string | null; date: string | null; source: string | null; url: string | null; target_years: string[] | null };
+
+async function collectPages<T>(
+  loadPage: (from: number, to: number) => Promise<{ data: T[] | null; error: { message: string } | null }>,
+  maxPages = 5,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 0; page < maxPages; page += 1) {
+    const from = page * SOURCE_PAGE_SIZE;
+    const { data, error } = await loadPage(from, from + SOURCE_PAGE_SIZE - 1);
+    if (error) throw error;
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < SOURCE_PAGE_SIZE) break;
+  }
+  return rows;
+}
 
 function parseWrittenCheckpoint(value: unknown): WrittenCheckpoint | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -126,9 +147,13 @@ function fallbackSyllabus(subject: string, digest: string, language: StudyLangua
 }
 
 async function transcriptAsDocument(choice: SourceChoice) {
-  const { data, error } = await db().from("transcript_chunks").select("idx,text").eq("transcript_id", choice.id).order("idx").limit(3000);
-  if (error) throw new Error(`Could not load transcript ${choice.title}.`);
-  const text = (data ?? []).map((row) => row.text).join("\n\n");
+  let data: { idx: number; text: string }[];
+  try {
+    data = await collectPages(async (from, to) => db().from("transcript_chunks").select("idx,text").eq("transcript_id", choice.id).order("idx").range(from, to), 30);
+  } catch {
+    throw new Error(`Could not load transcript ${choice.title}.`);
+  }
+  const text = data.map((row) => row.text).join("\n\n");
   if (text.trim().length < 50) throw new Error(`${choice.title} has no usable transcript text yet.`);
   return saveTextMaterial(`${choice.title} (saved transcript)`, text, `Saved transcript: ${choice.title}`);
 }
@@ -236,29 +261,34 @@ async function buildSourceDigest(sources: SourceChoice[], docIds: string[], onPr
 
 export async function listGuideSources(search = ""): Promise<SourceChoice[]> {
   const term = search.trim().replace(/[%,()]/g, " ").replace(/\s+/g, " ");
-  let docsQuery = db().from("ai_documents").select("id,title,author,citation,scope,target_years,material_id").order("created_at", { ascending: false }).limit(500);
-  let transcriptQuery = db().from("transcripts").select("id,title,unit,status,created_at").eq("status", "done").order("created_at", { ascending: false }).limit(500);
-  let materialsQuery = db().from("materials").select("id,title,author,type,unit,topic,date,source,url,target_years").order("date", { ascending: false }).limit(500);
-  if (term) {
-    const pattern = `%${term}%`;
-    docsQuery = docsQuery.or(`title.ilike.${pattern},author.ilike.${pattern},citation.ilike.${pattern}`);
-    transcriptQuery = transcriptQuery.or(`title.ilike.${pattern},unit.ilike.${pattern}`);
-    materialsQuery = materialsQuery.or(`title.ilike.${pattern},author.ilike.${pattern},type.ilike.${pattern},unit.ilike.${pattern},topic.ilike.${pattern},source.ilike.${pattern}`);
-  }
-  const [docs, transcripts, materials] = await Promise.all([docsQuery, transcriptQuery, materialsQuery]);
-  if (docs.error) throw new Error("Could not load saved AI documents.");
-  if (transcripts.error) throw new Error("Could not load saved transcripts.");
-  if (materials.error) throw new Error("Could not load Library materials.");
-  const linkedMaterialIds = [...new Set((docs.data ?? []).map((doc) => doc.material_id).filter(Boolean).map(String))];
+  const pattern = term ? `%${term}%` : "";
+  const [docs, transcripts, materials] = await Promise.all([
+    collectPages<GuideDocumentRow>(async (from, to) => {
+      let query = db().from("ai_documents").select("id,title,author,citation,scope,target_years,material_id").order("created_at", { ascending: false }).range(from, to);
+      if (pattern) query = query.or(`title.ilike.${pattern},author.ilike.${pattern},citation.ilike.${pattern}`);
+      return await query;
+    }),
+    collectPages<GuideTranscriptRow>(async (from, to) => {
+      let query = db().from("transcripts").select("id,title,unit,status,created_at").eq("status", "done").order("created_at", { ascending: false }).range(from, to);
+      if (pattern) query = query.or(`title.ilike.${pattern},unit.ilike.${pattern}`);
+      return await query;
+    }),
+    collectPages<GuideMaterialRow>(async (from, to) => {
+      let query = db().from("materials").select("id,title,author,type,unit,topic,date,source,url,target_years").order("date", { ascending: false }).range(from, to);
+      if (pattern) query = query.or(`title.ilike.${pattern},author.ilike.${pattern},type.ilike.${pattern},unit.ilike.${pattern},topic.ilike.${pattern},source.ilike.${pattern}`);
+      return await query;
+    }),
+  ]);
+  const linkedMaterialIds = [...new Set(docs.map((doc) => doc.material_id).filter(Boolean).map(String))];
   const currentMaterialTags = new Map<string, string[]>();
   if (linkedMaterialIds.length) {
-    const { data: linked } = await db().from("materials").select("id,target_years").in("id", linkedMaterialIds).limit(200);
+    const { data: linked } = await db().from("materials").select("id,target_years").in("id", linkedMaterialIds);
     for (const material of linked ?? []) currentMaterialTags.set(String(material.id), material.target_years ?? []);
   }
   return [
-    ...(docs.data ?? []).map((d) => ({ id: d.id, title: d.title, author: d.author, kind: "document" as const, citation: d.citation, scope: d.scope === "library" ? "library" as const : "user" as const, target_years: d.material_id && currentMaterialTags.has(String(d.material_id)) ? currentMaterialTags.get(String(d.material_id))! : (d.target_years ?? []) })),
-    ...(transcripts.data ?? []).map((t) => ({ id: t.id, title: t.title, kind: "transcript" as const, citation: t.unit ? `Transcript · ${t.unit}` : "Saved transcript", scope: "user" as const })),
-    ...(materials.data ?? []).map((m) => ({ id: m.id, title: m.title, author: m.author, kind: "material" as const, citation: [m.type, m.unit, m.topic, m.source].filter(Boolean).join(" · "), scope: "library" as const, url: m.url ?? null, target_years: m.target_years ?? [] })),
+    ...docs.map((d) => ({ id: d.id, title: d.title, author: d.author, kind: "document" as const, citation: d.citation, scope: d.scope === "library" ? "library" as const : "user" as const, target_years: d.material_id && currentMaterialTags.has(String(d.material_id)) ? currentMaterialTags.get(String(d.material_id))! : (d.target_years ?? []) })),
+    ...transcripts.map((t) => ({ id: t.id, title: t.title, kind: "transcript" as const, citation: t.unit ? `Transcript · ${t.unit}` : "Saved transcript", scope: "user" as const })),
+    ...materials.map((m) => ({ id: m.id, title: m.title, author: m.author, kind: "material" as const, citation: [m.type, m.unit, m.topic, m.source].filter(Boolean).join(" · "), scope: "library" as const, url: m.url ?? null, target_years: m.target_years ?? [] })),
   ];
 }
 
@@ -302,13 +332,13 @@ export async function createGuidedCourse(subject: string, sources: SourceChoice[
   }
   const user = (await db().auth.getUser()).data.user;
   if (!user) throw new Error("Sign in first.");
-  const { data, error } = await db().from("guided_courses").insert({ owner: user.id, title: `${subject} guided syllabus`, subject, source_document_ids: docIds, source_labels: sources, syllabus, progress: 0, visibility }).select("*").single();
+  const { data, error } = await db().from("guided_courses").insert({ owner: user.id, title: `${subject} guided syllabus`, subject, source_document_ids: docIds, source_labels: sources, syllabus, progress: 0, visibility }).select(GUIDED_COURSE_COLUMNS).single();
   if (error || !data) throw new Error(`Could not save the syllabus: ${error?.message ?? "unknown error"}`);
   return data as GuidedCourse;
 }
 
 export async function listGuidedCourses() {
-  const { data, error } = await db().from("guided_courses").select("*").order("updated_at", { ascending: false }).limit(50);
+  const { data, error } = await db().from("guided_courses").select(GUIDED_COURSE_COLUMNS).order("updated_at", { ascending: false }).limit(25);
   if (error) throw new Error("Could not load your guided syllabi.");
   return (data ?? []) as GuidedCourse[];
 }
@@ -323,7 +353,7 @@ export async function deleteGuidedCourse(courseId: string) {
 export async function updateGuidedCourseVisibility(courseId: string, visibility: "private" | "group") {
   const user = (await db().auth.getUser()).data.user;
   if (!user) throw new Error("Sign in first.");
-  const { data, error } = await db().from("guided_courses").update({ visibility, updated_at: new Date().toISOString() }).eq("id", courseId).eq("owner", user.id).select("*").single();
+  const { data, error } = await db().from("guided_courses").update({ visibility, updated_at: new Date().toISOString() }).eq("id", courseId).eq("owner", user.id).select(GUIDED_COURSE_COLUMNS).single();
   if (error || !data) throw new Error(`Could not update syllabus sharing: ${error?.message ?? "unknown error"}`);
   return data as GuidedCourse;
 }

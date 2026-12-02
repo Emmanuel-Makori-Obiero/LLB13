@@ -13,6 +13,7 @@ const cors = {
 function response(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
+const MEDIA_ASSET_COLUMNS = "id,owner_id,title,kind,source_material_id,source_document_id,project_id,storage_path,mime_type,public_url,duration_seconds,status,provider,provider_job_id,metadata,created_at,updated_at";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -70,11 +71,11 @@ Deno.serve(async (req) => {
       provider_job_id: null,
       metadata: { prompt, shot_index: body.shot_index ?? null, seed, fallback_order: providers.map((item) => item.id), fallback_attempts: attempts, provider_failures: attempts.map((item) => item.provider), retry_after_seconds: 30 },
     };
-    const { data: queued, error: queuedError } = await admin.from("media_assets").insert(queuedAsset).select("*").single();
+    const { data: queued, error: queuedError } = await admin.from("media_assets").insert(queuedAsset).select(MEDIA_ASSET_COLUMNS).single();
     if (queuedError) return response({ error: `Could not save queued video job: ${queuedError.message}`, attempts }, 500);
     const job = await admin.from("video_jobs").insert({ asset_id: queued.id, owner_id: auth.user.id, status: "queued", attempt_count: attempts.length, last_error: attempts.at(-1)?.error || "All providers unavailable", provider_attempts: attempts, next_attempt_at: new Date(Date.now() + 30_000).toISOString() });
     if (job.error) {
-      const { data: annotated, error: annotationError } = await admin.from("media_assets").update({ metadata: { ...queued.metadata, last_error: `Could not save retry state: ${job.error.message}` } }).eq("id", queued.id).select("*").single();
+      const { data: annotated, error: annotationError } = await admin.from("media_assets").update({ metadata: { ...queued.metadata, last_error: `Could not save retry state: ${job.error.message}` } }).eq("id", queued.id).select(MEDIA_ASSET_COLUMNS).single();
       return response({ asset: annotated || queued, provider: null, fallback_attempts: attempts, retry_after_seconds: 0, provider_error: annotationError ? "Video providers were unavailable; status checks will attempt to restore retry tracking." : "Video providers were unavailable and retry tracking could not be saved; status checks will attempt recovery.", status_url: `${url}/functions/v1/video-status?asset_id=${queued.id}` }, 202);
     }
     return response({ asset: queued, provider: null, fallback_attempts: attempts, retry_after_seconds: 30, status_url: `${url}/functions/v1/video-status?asset_id=${queued.id}` }, 202);
@@ -104,11 +105,11 @@ Deno.serve(async (req) => {
       frames: selected.provider.id === "openking-wan22" ? 25 : null,
     },
   };
-  const { data, error } = await admin.from("media_assets").insert(asset).select("*").single();
+  const { data, error } = await admin.from("media_assets").insert(asset).select(MEDIA_ASSET_COLUMNS).single();
   if (error) return response({ error: `Could not save video job: ${error.message}` }, 500);
   const job = await admin.from("video_jobs").insert({ asset_id: data.id, owner_id: auth.user.id, status: "processing", attempt_count: attempts.length + 1, last_provider: selected.provider.id, provider_attempts: attempts, next_attempt_at: new Date().toISOString() });
   if (job.error) {
-    const { data: annotated, error: annotationError } = await admin.from("media_assets").update({ metadata: { ...data.metadata, retry_record_error: job.error.message } }).eq("id", data.id).select("*").single();
+    const { data: annotated, error: annotationError } = await admin.from("media_assets").update({ metadata: { ...data.metadata, retry_record_error: job.error.message } }).eq("id", data.id).select(MEDIA_ASSET_COLUMNS).single();
     return response({ asset: annotated || data, provider_job_id: selected.eventId, provider: selected.provider.id, fallback_attempts: attempts, provider_error: annotationError ? "The provider accepted the video; retry tracking will be restored during status checks." : "The provider accepted the video, but retry tracking could not be saved; status checks can still follow the provider job.", status_url: `${url}/functions/v1/video-status?asset_id=${data.id}` }, 202);
   }
   return response({ asset: data, provider_job_id: selected.eventId, provider: selected.provider.id, fallback_attempts: attempts, status_url: `${url}/functions/v1/video-status?asset_id=${data.id}` }, 202);

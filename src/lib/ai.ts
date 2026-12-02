@@ -542,18 +542,26 @@ async function storeText(
 }
 
 export async function listMyMaterials() {
-  const { data, error } = await db()
-    .from("ai_documents")
-    .select("id,title,author,citation,scope,created_at,target_years,material_id")
-    .order("created_at", { ascending: false });
-  if (error) throw new Error("Could not load AI documents.");
-  const linkedIds = [...new Set((data ?? []).map((doc) => doc.material_id).filter(Boolean).map(String))];
+  const documents: { id: string; title: string; author: string | null; citation: string | null; scope: string; created_at: string; target_years: string[] | null; material_id: string | null }[] = [];
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await db()
+      .from("ai_documents")
+      .select("id,title,author,citation,scope,created_at,target_years,material_id")
+      .order("created_at", { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error("Could not load AI documents.");
+    const page = data ?? [];
+    documents.push(...page);
+    if (page.length < pageSize) break;
+  }
+  const linkedIds = [...new Set(documents.map((doc) => doc.material_id).filter(Boolean).map(String))];
   const currentTags = new Map<string, string[]>();
   if (linkedIds.length) {
-    const { data: materials } = await db().from("materials").select("id,target_years").in("id", linkedIds).limit(200);
+    const { data: materials } = await db().from("materials").select("id,target_years").in("id", linkedIds);
     for (const material of materials ?? []) currentTags.set(String(material.id), material.target_years ?? []);
   }
-  return (data ?? []).map((doc) => ({ ...doc, target_years: doc.material_id && currentTags.has(String(doc.material_id)) ? currentTags.get(String(doc.material_id))! : (doc.target_years ?? []) }));
+  return documents.map((doc) => ({ ...doc, target_years: doc.material_id && currentTags.has(String(doc.material_id)) ? currentTags.get(String(doc.material_id))! : (doc.target_years ?? []) }));
 }
 
 /** Count only readable chunks, subject to the same RLS rules as document selection. */

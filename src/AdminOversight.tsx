@@ -28,8 +28,8 @@ export default function AdminOversight() {
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     void Promise.all([
       supabase.from("platform_activity_events").select("id,user_id,event_type,page,created_at").order("created_at", { ascending: false }).limit(300),
-      supabase.from("ai_provider_usage").select("user_id,category,provider,model,status,request_units,input_units,output_units,unit_label,created_at").order("created_at", { ascending: false }).limit(2000),
-      supabase.from("ai_quota_usage").select("user_id,kind,created_at").gte("created_at", since).order("created_at", { ascending: false }).limit(5000),
+      supabase.from("ai_provider_usage").select("user_id,category,provider,model,status,request_units,input_units,output_units,unit_label,created_at").order("created_at", { ascending: false }).range(0, 499),
+      supabase.from("ai_quota_usage").select("user_id,kind,created_at").gte("created_at", since).order("created_at", { ascending: false }).range(0, 499),
       supabase.from("class_attendance").select("user_id,lesson_id,checked_in_at,timetable(unit,topic,lesson_date)").order("checked_in_at", { ascending: false }).limit(300),
       repository.adminListAccounts(),
     ]).then(([eventsResult, usageResult, quotaResult, attendanceResult, accountRows]) => {

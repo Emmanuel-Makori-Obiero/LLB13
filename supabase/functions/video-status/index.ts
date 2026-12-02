@@ -80,6 +80,7 @@ async function readVideoBytes(response: Response, maxBytes: number): Promise<Uin
 const VIDEO_JOB_LOCK_TTL_MS = 180_000;
 const MAX_PROVIDER_RUNTIME_MS = 10 * 60_000;
 const MAX_VIDEO_BYTES = 128 * 1024 * 1024;
+const MEDIA_ASSET_COLUMNS = "id,owner_id,title,kind,source_material_id,source_document_id,project_id,storage_path,mime_type,public_url,duration_seconds,status,provider,provider_job_id,metadata,created_at,updated_at";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -97,7 +98,7 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, service);
   const { data: initialAsset, error: assetError } = await admin.from("media_assets")
-    .select("*")
+    .select(MEDIA_ASSET_COLUMNS)
     .eq("id", assetId).eq("owner_id", auth.user.id).limit(1).maybeSingle();
   if (assetError) return json({ error: assetError.message }, 500);
   if (!initialAsset) return json({ error: "Video job not found." }, 404);
@@ -188,7 +189,7 @@ Deno.serve(async (req) => {
   };
 
   if (lockClaimed) {
-    const { data: freshAsset, error: freshAssetError } = await admin.from("media_assets").select("*")
+    const { data: freshAsset, error: freshAssetError } = await admin.from("media_assets").select(MEDIA_ASSET_COLUMNS)
       .eq("id", asset.id).eq("owner_id", auth.user.id).limit(1).maybeSingle();
     if (freshAssetError) return await reply({ error: "Could not refresh video state after reserving the status check.", detail: freshAssetError.message }, 500);
     if (!freshAsset) return await reply({ error: "Video job not found." }, 404);
@@ -288,7 +289,7 @@ Deno.serve(async (req) => {
       };
       const { data: updated, error: updateError } = await admin.from("media_assets")
         .update({ status: "processing", provider: provider.id, provider_job_id: submitted.eventId, metadata: nextMetadata })
-        .eq("id", asset.id).select("*").single();
+        .eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
       if (updateError) throw new Error(`Could not update video job: ${updateError.message}`);
       const attemptCount = Number(retryState?.attempt_count || 0) + retryFailures.length + 1;
       const jobUpdate = await admin.from("video_jobs").update({
@@ -308,7 +309,7 @@ Deno.serve(async (req) => {
     const detail = String(metadata.last_error || "No untried video provider accepted this clip.").slice(0, 800);
     const { data: failedAsset, error: assetUpdateError } = await admin.from("media_assets")
       .update({ status: "failed", provider: null, provider_job_id: null, metadata: { ...metadata, last_error: detail } })
-      .eq("id", asset.id).select("*").single();
+      .eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
     if (assetUpdateError || !failedAsset) return await reply({ error: "Could not save the final video failure state.", detail: assetUpdateError?.message }, 500);
     const jobUpdate = await admin.from("video_jobs").update({ status: "failed", last_error: detail, next_attempt_at: new Date().toISOString() }).eq("asset_id", asset.id);
     if (jobUpdate.error) return await reply({ asset: failedAsset, status: "failed", error: "The video is marked failed, but its retry record could not be updated." }, 500);
@@ -321,7 +322,7 @@ Deno.serve(async (req) => {
     if (!immediate && consecutiveFailures < 4) {
       const nextMetadata = { ...metadata, provider_status_failures: consecutiveFailures, last_error: detail };
       const { data: updated, error: updateError } = await admin.from("media_assets")
-        .update({ metadata: nextMetadata }).eq("id", asset.id).select("*").single();
+        .update({ metadata: nextMetadata }).eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
       if (updateError) return await reply({ error: "Could not save provider status retry state.", detail: updateError.message }, 500);
       const jobUpdate = await admin.from("video_jobs").update({ last_error: detail, next_attempt_at: new Date(Date.now() + 20_000).toISOString() }).eq("asset_id", asset.id);
       if (jobUpdate.error) return await reply({ asset: updated || asset, status: "processing", error: "Could not save the next provider status check." }, 500);
@@ -338,7 +339,7 @@ Deno.serve(async (req) => {
       provider: remaining ? null : asset.provider,
       provider_job_id: null,
       metadata: nextMetadata,
-    }).eq("id", asset.id).select("*").single();
+    }).eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
     if (updateError || !updated) return await reply({ error: "Could not save provider failover state.", detail: updateError?.message }, 500);
     const previousAttempts = Array.isArray(retryState?.provider_attempts) ? retryState.provider_attempts : [];
     const jobUpdate = await admin.from("video_jobs").update({
@@ -396,7 +397,7 @@ Deno.serve(async (req) => {
     const failures = [...new Set([...(Array.isArray(metadata.provider_failures) ? metadata.provider_failures as string[] : []), String(metadata.provider_label || asset.provider || "unknown")])];
     const remaining = providerChain().some((provider) => !failures.includes(provider.label));
     const nextMetadata = { ...metadata, provider_failures: failures, provider_status_failures: 0, last_error: "Provider job reported failure.", provider_events: events.slice(-3) };
-    const { data: updated, error: assetUpdateError } = await admin.from("media_assets").update({ status: remaining ? "queued" : "failed", provider: remaining ? null : asset.provider, provider_job_id: remaining ? null : asset.provider_job_id, metadata: nextMetadata }).eq("id", asset.id).select("*").single();
+    const { data: updated, error: assetUpdateError } = await admin.from("media_assets").update({ status: remaining ? "queued" : "failed", provider: remaining ? null : asset.provider, provider_job_id: remaining ? null : asset.provider_job_id, metadata: nextMetadata }).eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
     if (assetUpdateError || !updated) return await reply({ error: "Could not save the provider failure state.", detail: assetUpdateError?.message }, 500);
     const jobUpdate = await admin.from("video_jobs").update({ status: remaining ? "queued" : "failed", last_error: "Provider job failed; fallback retry recorded", provider_attempts: failures, next_attempt_at: new Date(Date.now() + (remaining ? 30_000 : 0)).toISOString() }).eq("asset_id", asset.id);
     if (jobUpdate.error) return await reply({ asset: updated, status: remaining ? "queued" : "failed", error: "The asset state was saved, but the retry record could not be updated." }, 500);
@@ -409,7 +410,7 @@ Deno.serve(async (req) => {
     if (!events.length || !hasProgress) return await markProviderUnavailable("Provider returned no usable progress event or video file.");
     if (Number(metadata.provider_status_failures || 0) > 0) {
       const { data: updated, error: updateError } = await admin.from("media_assets")
-        .update({ metadata: { ...metadata, provider_status_failures: 0 } }).eq("id", asset.id).select("*").single();
+        .update({ metadata: { ...metadata, provider_status_failures: 0 } }).eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
       if (updateError) return await reply({ error: "Could not reset provider status retry state.", detail: updateError.message }, 500);
       return await reply({ asset: updated || asset, status: "processing", provider_events: events.slice(-2) });
     }
@@ -443,7 +444,7 @@ Deno.serve(async (req) => {
     if (failures < 4) {
       const { data: updated, error: assetUpdateError } = await admin.from("media_assets")
         .update({ metadata: { ...metadata, storage_upload_failures: failures, last_error: detail } })
-        .eq("id", asset.id).select("*").single();
+        .eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
       if (assetUpdateError || !updated) return await reply({ error: "Could not save the temporary storage retry state.", detail: assetUpdateError?.message }, 500);
       const retryAt = new Date(Date.now() + 20_000).toISOString();
       const jobUpdate = await admin.from("video_jobs").update({ status: "processing", last_error: detail, next_attempt_at: retryAt }).eq("asset_id", asset.id);
@@ -452,14 +453,14 @@ Deno.serve(async (req) => {
     }
     const { data: failedAsset, error: assetUpdateError } = await admin.from("media_assets")
       .update({ status: "failed", provider_job_id: null, metadata: { ...metadata, storage_upload_failures: failures, last_error: detail } })
-      .eq("id", asset.id).select("*").single();
+      .eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
     if (assetUpdateError || !failedAsset) return await reply({ error: "Could not save the final storage failure state.", detail: assetUpdateError?.message }, 500);
     const jobUpdate = await admin.from("video_jobs").update({ status: "failed", last_error: detail, next_attempt_at: new Date().toISOString() }).eq("asset_id", asset.id);
     return await reply({ asset: failedAsset, status: "failed", provider_error: "Supabase Storage could not save this rendered video after four retries. Check the media bucket, then submit a new generation job.", ...(jobUpdate.error ? { warning: "The asset is marked failed, but its retry record could not be updated." } : {}) });
   }
   const { data: updated, error: readyError } = await admin.from("media_assets")
     .update({ status: "ready", storage_path: path, mime_type: "video/mp4", public_url: admin.storage.from("media").getPublicUrl(path).data.publicUrl, metadata: { ...metadata, provider_status_failures: 0, storage_upload_failures: 0, last_error: null, provider_events: events.slice(-2) } })
-    .eq("id", asset.id).select("*").single();
+    .eq("id", asset.id).select(MEDIA_ASSET_COLUMNS).single();
   if (readyError || !updated) return await reply({ error: "The video file is saved, but its media record could not be marked ready. Refresh status to retry.", detail: readyError?.message }, 500);
   const jobUpdate = await admin.from("video_jobs").update({ status: "ready", last_error: null, next_attempt_at: new Date().toISOString() }).eq("asset_id", asset.id);
   let signedUrl: string | null = null;
