@@ -11,6 +11,7 @@ export type ScannedPage = {
   title: string;
   pageNumber: number;
   originalName: string;
+  storagePath: string | null;
   signedUrl: string | null;
 };
 
@@ -56,12 +57,14 @@ async function scanAssets(userId: string, noteId?: string) {
   }
 }
 
-async function toScannedPage(asset: MediaAsset): Promise<ScannedPage> {
+async function toScannedPage(asset: MediaAsset, includeUrl = false): Promise<ScannedPage> {
   let signedUrl: string | null = null;
-  try {
-    signedUrl = await getMediaAssetUrl(asset);
-  } catch {
-    // A note remains readable if an old or expired page object is unavailable.
+  if (includeUrl) {
+    try {
+      signedUrl = await getMediaAssetUrl(asset);
+    } catch {
+      // A note remains readable if an old or expired page object is unavailable.
+    }
   }
   const pageNumber = Number(asset.metadata.page_number);
   return {
@@ -69,8 +72,21 @@ async function toScannedPage(asset: MediaAsset): Promise<ScannedPage> {
     title: asset.title,
     pageNumber: Number.isFinite(pageNumber) ? pageNumber : 0,
     originalName: String(asset.metadata.original_file_name ?? asset.title),
+    storagePath: asset.storage_path,
     signedUrl,
   };
+}
+
+export async function hydrateScannedNotePages(note: ScannedNote): Promise<ScannedNote> {
+  const pages = await Promise.all(note.pages.map(async (page) => {
+    if (page.signedUrl || !page.storagePath) return page;
+    try {
+      return { ...page, signedUrl: await getMediaAssetUrl({ storage_path: page.storagePath, public_url: null }) };
+    } catch {
+      return page;
+    }
+  }));
+  return { ...note, pages };
 }
 
 export async function listScannedNotes(userId: string): Promise<ScannedNote[]> {
@@ -99,7 +115,7 @@ export async function listScannedNotes(userId: string): Promise<ScannedNote[]> {
         .sort((a, b) => Number(a.metadata.page_number) - Number(b.metadata.page_number));
       return {
         ...note,
-        pages: await Promise.all(pageAssets.map(toScannedPage)),
+        pages: await Promise.all(pageAssets.map((asset) => toScannedPage(asset))),
       };
     }),
   );

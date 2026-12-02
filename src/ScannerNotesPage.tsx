@@ -19,6 +19,7 @@ import {
 import {
   createScannedNote,
   deleteScannedNote,
+  hydrateScannedNotePages,
   listScannedNotes,
   updateScannedNote,
   type ScannedNote,
@@ -302,6 +303,7 @@ export default function ScannerNotesPage({ userId }: { userId: string | null }) 
 
   const openNote = (note: ScannedNote) => {
     setActiveNote(note);
+    void hydrateScannedNotePages(note).then((hydrated) => setActiveNote((current) => current?.id === hydrated.id ? hydrated : current));
     setIsEditingSaved(false);
     setFiles([]);
     setDraftTitle(note.title);

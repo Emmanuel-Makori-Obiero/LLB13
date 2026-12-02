@@ -629,28 +629,28 @@ function App() {
     if (!userEmail || !supabase) return;
     const client = supabase;
     let active = true;
-    const refresh = async () => {
-      const results = await Promise.allSettled([
-        repository.getUnits(),
-        repository.getMaterials(),
-        repository.getAssignments(),
-        repository.getDiscussions(),
-        isAdmin ? repository.getMembers() : Promise.resolve([] as Member[]),
-        repository.getTodos(),
-        repository.getTimetable(),
-        repository.getMedia(),
-      ]);
+    let refreshTimer: number | undefined;
+    let refreshInFlight = false;
+    const queuedTables = new Set<string>();
+    const refreshers: Record<string, () => Promise<void>> = {
+      units: async () => setUnits(await repository.getUnits()),
+      materials: async () => setMaterials(await repository.getMaterials()),
+      assignments: async () => setAssignments(await repository.getAssignments()),
+      discussions: async () => setDiscussions(await repository.getDiscussions()),
+      ...(isAdmin ? { members: async () => setMembers(await repository.getMembers()) } : {}),
+      todos: async () => setTodos(await repository.getTodos()),
+      timetable: async () => setLessons(await repository.getTimetable()),
+      media_resources: async () => setMedia(await repository.getMedia()),
+    };
+    const refresh = async (tables?: Set<string>) => {
+      if (refreshInFlight) {
+        tables?.forEach((table) => queuedTables.add(table));
+        return;
+      }
+      refreshInFlight = true;
+      const keys = tables ? [...tables].filter((table) => refreshers[table]) : Object.keys(refreshers);
+      const results = await Promise.allSettled(keys.map((table) => refreshers[table]()));
       if (!active) return;
-      const [u, m, a, d, groupMembers, userTodos, timetable, resources] =
-        results;
-      if (u.status === "fulfilled") setUnits(u.value);
-      if (m.status === "fulfilled") setMaterials(m.value);
-      if (a.status === "fulfilled") setAssignments(a.value);
-      if (d.status === "fulfilled") setDiscussions(d.value);
-      if (groupMembers.status === "fulfilled") setMembers(groupMembers.value);
-      if (userTodos.status === "fulfilled") setTodos(userTodos.value);
-      if (timetable.status === "fulfilled") setLessons(timetable.value);
-      if (resources.status === "fulfilled") setMedia(resources.value);
       const failed = results.find((result) => result.status === "rejected");
       setLoadError(
         failed?.status === "rejected"
@@ -659,6 +659,21 @@ function App() {
             : "Some workspace data could not be loaded."
           : "",
       );
+      refreshInFlight = false;
+      if (queuedTables.size && active) {
+        const nextTables = new Set(queuedTables);
+        queuedTables.clear();
+        refreshTimer = window.setTimeout(() => void refresh(nextTables), 1200);
+      }
+    };
+    const scheduleRefresh = (table: string) => {
+      queuedTables.add(table);
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(() => {
+        const nextTables = new Set(queuedTables);
+        queuedTables.clear();
+        void refresh(nextTables);
+      }, 1200);
     };
     void refresh();
     const channel = client.channel("group13-live-data");
@@ -676,12 +691,13 @@ function App() {
       channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table },
-        () => void refresh(),
+        () => scheduleRefresh(table),
       ),
     );
     void channel.subscribe();
     return () => {
       active = false;
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
       void client.removeChannel(channel);
     };
   }, [userEmail, isAdmin]);
@@ -3666,9 +3682,11 @@ function MediaPage({
       setVideoNote(job.provider
         ? `Accepted by ${job.provider}; waiting for the cloud GPU…`
         : "No free provider accepted the first submission; checking the saved job status before confirming failure…");
+      let nextPollMs = 8000;
       for (let attempt = 0; attempt < 24; attempt += 1) {
-        await new Promise((resolve) => window.setTimeout(resolve, 8000));
+        await new Promise((resolve) => window.setTimeout(resolve, nextPollMs));
         const status = await getVideoJobStatus(job.asset.id);
+        nextPollMs = Math.max(8000, Math.min(30000, Number(status.retry_after_seconds || 8) * 1000));
         setCloudAssets((current) => current.map((item) => item.id === job.asset.id
           ? { ...item, ...status.asset, metadata: { ...item.metadata, ...status.asset.metadata } }
           : item));
