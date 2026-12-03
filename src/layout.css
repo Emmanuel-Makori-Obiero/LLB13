@@ -442,6 +442,33 @@ body,
   align-items: center;
   gap: 8px;
 }
+.library-reading-actions {
+  display: grid;
+  gap: 7px;
+  min-width: 220px;
+  padding: 10px;
+  border: 1px solid #b7d3bf;
+  border-radius: 12px;
+  background: #f4f8f3;
+}
+.library-reading-label {
+  color: var(--forest);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.library-preview-action,
+.library-textbook-action {
+  min-height: 38px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.library-preview-action { box-shadow: 0 4px 12px rgba(181, 107, 66, .18); }
+.library-textbook-action { border: 2px solid var(--forest); }
 .material-link {
   color: var(--forest);
   font-size: 11px;

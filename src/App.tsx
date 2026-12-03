@@ -366,6 +366,7 @@ function App() {
   const [loadError, setLoadError] = useState("");
   const [activeMeeting, setActiveMeeting] = useState<Discussion | null>(null);
   const [activeMaterial, setActiveMaterial] = useState<Material | null>(null);
+  const [activeReaderMode, setActiveReaderMode] = useState<"preview" | "textbook">("preview");
   const [materialFormOpen, setMaterialFormOpen] = useState(false);
   const [materialUploadPhase, setMaterialUploadPhase] = useState<LibraryUploadPhase | null>(null);
   const [bulkImportBusy, setBulkImportBusy] = useState(false);
@@ -943,7 +944,7 @@ function App() {
     setSelectedUnit(unit.id);
     setView("unit");
   };
-  const openReader = (material: Material) => {
+  const openReader = (material: Material, mode: "preview" | "textbook" = "preview") => {
     if (!material.url) {
       setNotice("This material has no file or link yet.");
       return;
@@ -954,6 +955,7 @@ function App() {
     }
     window.history.pushState({}, "", `/library/materials/${material.id}`);
     setActiveMaterial(material);
+    setActiveReaderMode(mode);
     setView("reader");
   };
   const closeReader = () => {
@@ -1549,6 +1551,7 @@ function App() {
               openCreate={() => { setMaterialUploadPhase(null); setMaterialFormOpen(true); }}
               openEdit={setEditingMaterial}
               openReader={openReader}
+              openTextbook={(material) => openReader(material, "textbook")}
               onBulkImport={importPastPaperArchive}
               bulkImportBusy={bulkImportBusy}
               bulkImportProgress={bulkImportProgress}
@@ -1560,7 +1563,7 @@ function App() {
             />
           )}
           {view === "reader" && activeMaterial && visibleMaterials.some((material) => material.id === activeMaterial.id) && (
-            <MaterialReader material={activeMaterial} onClose={closeReader} />
+            <MaterialReader material={activeMaterial} onClose={closeReader} mode={activeReaderMode} />
           )}
           {view === "reader" && activeMaterial && !visibleMaterials.some((material) => material.id === activeMaterial.id) && (
             <div className="card card-pad empty">
@@ -3043,11 +3046,13 @@ function DownloadLink({
 function MaterialReader({
   material,
   onClose,
+  mode = "preview",
 }: {
   material: Material;
   onClose: () => void;
+  mode?: "preview" | "textbook";
 }) {
-  return <BookReader material={material} onClose={onClose} />;
+  return <BookReader material={material} onClose={onClose} initialMode={mode} />;
 }
 
 function TodoPage({
@@ -4259,6 +4264,7 @@ function LibraryPageReal({
   openCreate,
   openEdit,
   openReader,
+  openTextbook,
   onBulkImport,
   bulkImportBusy,
   bulkImportProgress,
@@ -4276,6 +4282,7 @@ function LibraryPageReal({
   openCreate: () => void;
   openEdit: (material: Material) => void;
   openReader: (material: Material) => void;
+  openTextbook: (material: Material) => void;
   onBulkImport: (file: File) => Promise<void>;
   bulkImportBusy: boolean;
   bulkImportProgress: { phase: string; total: number; done: number; indexed: number; failed: number; current: string };
@@ -4601,14 +4608,23 @@ function LibraryPageReal({
                   {material.ingestion_status && material.ingestion_status !== "ready" && <span className="chip">{material.ingestion_status}</span>}
                   {material.ingestion_error && <span className="material-sub" title={material.ingestion_error}>{material.ingestion_error}</span>}
                   {material.url ? (
-                    <div className="resource-actions">
+                    <div className="library-reading-actions" aria-label={`Reading options for ${material.title}`}>
+                      <span className="library-reading-label">Choose how to read</span>
+                      <div className="resource-actions">
                       <button
-                        className="material-link material-preview-button"
+                        className="primary-button library-preview-action material-preview-button"
                         onClick={() => openReader(material)}
                       >
-                        Preview & read
+                        <BookOpen size={14} /> Preview
+                      </button>
+                      <button
+                        className="secondary-button library-textbook-action"
+                        onClick={() => openTextbook(material)}
+                      >
+                        <BookOpen size={14} /> Open textbook
                       </button>
                       <DownloadLink material={material} />
+                      </div>
                     </div>
                   ) : (
                     material.source

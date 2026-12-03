@@ -92,7 +92,10 @@
   .table td:nth-child(5)::before { content:'Resource'; }
   .table td:nth-child(6) { justify-content:flex-end; }
   .table td:not(:first-child)::before { flex:0 0 58px; margin-right:8px; color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
-  .table .resource-actions { justify-content:flex-start; }
+  .table .resource-actions { justify-content:flex-start; gap:8px; }
+  .table .library-reading-actions { width:100%; min-width:0; }
+  .table .resource-actions .library-preview-action,
+  .table .resource-actions .library-textbook-action { flex:1 1 100%; justify-content:center; min-height:42px; }
   .row { align-items:flex-start; }
   .row-end { margin-left:auto; text-align:right; }
   .row-end select { max-width:135px; }

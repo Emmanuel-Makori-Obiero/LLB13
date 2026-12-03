@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, Bookmark, BookOpen, Download, Search, ScrollText } from "lucide-react";
 import constitution from "./data/constitution-2010.json";
 import "./constitution.css";
@@ -33,6 +33,7 @@ export default function ConstitutionPage() {
   const [query, setQuery] = useState("");
   const [saved, setSaved] = useState<number[]>(loadBookmarks);
   const [savedOnly, setSavedOnly] = useState(false);
+  const readerRef = useRef<HTMLElement>(null);
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const allArticles = useMemo(() => source.chapters.flatMap((chapter) => chapter.articles), []);
   const article = selectedArticle === null ? null : allArticles.find((item) => item.number === selectedArticle) ?? null;
@@ -50,11 +51,27 @@ export default function ConstitutionPage() {
     return pool.filter((item) => (!savedOnly || saved.includes(item.number)));
   }, [allArticles, chapter, normalizedQuery, saved, savedOnly]);
 
+  const scrollReaderIntoView = () => {
+    if (window.matchMedia("(max-width: 820px)").matches) {
+      window.setTimeout(() => readerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+    }
+  };
   const selectArticle = (item: Article) => {
     const chapterIndex = source.chapters.findIndex((entry) => entry.articles.some((candidate) => candidate.number === item.number));
     if (chapterIndex >= 0) setSelectedChapter(chapterIndex);
     setSelectedArticle(item.number);
     setSelectedSchedule(null);
+    scrollReaderIntoView();
+  };
+  const selectChapter = (index: number) => {
+    setSelectedChapter(index);
+    clearSelection();
+    scrollReaderIntoView();
+  };
+  const selectSchedule = (number: string) => {
+    setSelectedSchedule(number);
+    setSelectedArticle(null);
+    scrollReaderIntoView();
   };
   const toggleSaved = (number: number) => {
     const next = saved.includes(number) ? saved.filter((value) => value !== number) : [...saved, number].sort((a, b) => a - b);
@@ -101,7 +118,7 @@ export default function ConstitutionPage() {
               </button>
               <div className="constitution-chapter-list">
                 {source.chapters.map((item, index) => (
-                  <button type="button" key={item.number} className={selectedChapter === index && !selectedSchedule ? "constitution-chapter is-active" : "constitution-chapter"} onClick={() => { setSelectedChapter(index); clearSelection(); }}>
+                  <button type="button" key={item.number} className={selectedChapter === index && !selectedSchedule ? "constitution-chapter is-active" : "constitution-chapter"} onClick={() => selectChapter(index)}>
                     <span className="constitution-chapter-number">CHAPTER {item.number}</span>
                     <span className="constitution-chapter-title">{item.title}</span>
                     <span className="constitution-count">Articles {item.articles[0]?.number}–{item.articles[item.articles.length - 1]?.number}</span>
@@ -110,7 +127,7 @@ export default function ConstitutionPage() {
               </div>
               <div className="constitution-index-toolbar schedules-heading">SCHEDULES</div>
               {source.schedules.map((item) => (
-                <button type="button" className={selectedSchedule === item.number ? "constitution-schedule-link is-active" : "constitution-schedule-link"} key={item.number} onClick={() => { setSelectedSchedule(item.number); setSelectedArticle(null); }}>
+                <button type="button" className={selectedSchedule === item.number ? "constitution-schedule-link is-active" : "constitution-schedule-link"} key={item.number} onClick={() => selectSchedule(item.number)}>
                   <span>{item.title}</span>
                 </button>
               ))}
@@ -124,7 +141,7 @@ export default function ConstitutionPage() {
           ))}
         </aside>
 
-        <main className="constitution-reader">
+        <main className="constitution-reader" ref={readerRef}>
           {selectedSchedule ? (() => {
             const item = source.schedules.find((entry) => entry.number === selectedSchedule)!;
             return <section className="constitution-reading"><button type="button" className="constitution-back" onClick={clearSelection}><ArrowLeft size={15} /> Contents</button><p className="constitution-kicker">SUPPLEMENTARY CONSTITUTIONAL TEXT</p><h2>{item.title}</h2><div className="constitution-verbatim">{item.text}</div></section>;

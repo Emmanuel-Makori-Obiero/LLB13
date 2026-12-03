@@ -15,7 +15,7 @@ import "./book-review.css";
 
 type Highlight = { id: string; text: string; createdAt: string };
 type ChatLine = { role: "student" | "assistant"; text: string };
-type Props = { material: Material; onClose: () => void };
+type Props = { material: Material; onClose: () => void; initialMode?: "preview" | "textbook" };
 
 const prompts = [
   { label: "Layman's language", value: "Explain this passage in simple, plain-English language for a law student. Define difficult words and keep the legal meaning accurate." },
@@ -87,7 +87,7 @@ function BrowserAudiobook({ title, text, disabledReason, loading = false }: { ti
   return <div className="browser-audiobook" aria-label={`Audiobook controls for ${title}`}><div className="browser-audiobook-head"><div><span className="section-label">Audiobook mode</span><strong>Listen with your browser voice</strong></div><BookOpen size={16} /></div><p>{disabledReason || (rate < 0.8 ? "Extra-slow mode adds pauses between short phrases because some Android voices ignore rates below 0.8×." : "Uses your phone or computer’s built-in speech voice. No AI audio or tokens are used. It can continue while you switch apps; use the media controls or Stop to end it.")}</p><div className="browser-audiobook-controls"><button className="secondary-button" type="button" onClick={playing ? (paused ? resume : pause) : start} disabled={!cleanText || loading}>{loading ? <><Loader2 size={13} className="browser-audiobook-spin" /> Preparing audio…</> : playing ? (paused ? <><Play size={13} /> Resume</> : <><Pause size={13} /> Pause</>) : <><Play size={13} /> Play audiobook</>}</button><button className="secondary-button" type="button" onClick={stop} disabled={!playing}><Square size={12} /> Stop</button><label className="browser-audiobook-speed">Speed <input aria-label="Audiobook speed" type="range" min="0.2" max="1.5" step="0.1" value={rate} onChange={(event) => setRate(Number(event.target.value))} /><strong>{rate.toFixed(1)}×</strong></label></div></div>;
 }
 
-export default function BookReader({ material, onClose }: Props) {
+export default function BookReader({ material, onClose, initialMode = "preview" }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [mobileReading, setMobileReading] = useState(false);
   const [viewportHeight, setViewportHeight] = useState(() => typeof window === "undefined" ? 800 : window.innerHeight);
@@ -118,7 +118,7 @@ export default function BookReader({ material, onClose }: Props) {
   const [savedPosition, setSavedPosition] = useState(() => {
     try { return Number(localStorage.getItem(readerPositionKeyFor(material.id)) || 0); } catch { return 0; }
   });
-  const [bookReviewOpen, setBookReviewOpen] = useState(false);
+  const [bookReviewOpen, setBookReviewOpen] = useState(initialMode === "textbook");
   const docxReaderRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
