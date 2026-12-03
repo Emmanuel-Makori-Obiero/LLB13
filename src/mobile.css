@@ -82,18 +82,19 @@
   .table { width:100%; min-width:0; }
   .table thead { display:none; }
   .table tbody { display:grid; gap:10px; }
-  .table tbody tr { display:grid; grid-template-columns:1fr auto; gap:0 12px; padding:14px 0; border-bottom:1px solid var(--line); }
+  .table tbody tr { display:block; padding:14px 0; border-bottom:1px solid var(--line); }
   .table tbody tr:last-child { border-bottom:0; }
-  .table td { display:flex; align-items:center; min-width:0; padding:5px 0; border:0; }
-  .table td:first-child { grid-column:1 / -1; display:block; padding-top:0; }
+  .table td { display:grid; grid-template-columns:90px minmax(0,1fr); align-items:start; min-width:0; gap:8px; padding:7px 0; border:0; }
+  .table td:first-child { display:block; padding-top:0; }
   .table td:nth-child(2)::before { content:'Type'; }
   .table td:nth-child(3)::before { content:'Unit'; }
   .table td:nth-child(4)::before { content:'Added'; }
   .table td:nth-child(5)::before { content:'Resource'; }
   .table td:nth-child(6) { justify-content:flex-end; }
-  .table td:not(:first-child)::before { flex:0 0 58px; margin-right:8px; color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .table td:not(:first-child)::before { color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.08em; line-height:1.5; text-transform:uppercase; }
   .table .resource-actions { justify-content:flex-start; gap:8px; }
   .table .library-reading-actions { width:100%; min-width:0; }
+  .table td:nth-child(6) { display:flex; justify-content:flex-start; padding-top:10px; }
   .table .resource-actions .library-preview-action,
   .table .resource-actions .library-textbook-action { flex:1 1 100%; justify-content:center; min-height:42px; }
   .row { align-items:flex-start; }

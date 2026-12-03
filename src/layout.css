@@ -458,6 +458,11 @@ body,
   letter-spacing: .08em;
   text-transform: uppercase;
 }
+:root[data-theme="dark"] .library-reading-actions {
+  border-color: #3f7864;
+  background: #1a3029;
+}
+:root[data-theme="dark"] .library-reading-label { color: #b9e1c6; }
 .library-preview-action,
 .library-textbook-action {
   min-height: 38px;
