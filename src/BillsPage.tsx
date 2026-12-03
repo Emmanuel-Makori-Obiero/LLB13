@@ -3,12 +3,15 @@ import { ArrowLeft, BookOpen, Download, FileUp, Loader2, Search, ScrollText, Boo
 import { extractText } from "./lib/ai";
 import { supabase } from "./data/repository";
 import seedBill from "./data/constitution-amendment-bill-2026.json";
+import seedBill2025 from "./data/constitution-amendment-bill-2025.json";
 import { parseUploadedBill, type Bill, type BillClause } from "./lib/billParser";
 import "./constitution.css";
 import "./bills.css";
 
 type BillEntry = { id: string; kind: "clause" | "memorandum" | "proposed"; number?: number; title: string; target?: string; text: string };
 const seeded = seedBill as Bill;
+const seeded2025 = seedBill2025 as Bill;
+const seededBills = [seeded, seeded2025];
 const bookmarksKey = "llb13-bill-bookmarks-v1";
 
 function loadBookmarks(): string[] {
@@ -19,7 +22,7 @@ function rowToBill(row: Record<string, unknown>): Bill {
 }
 
 export default function BillsPage({ isAdmin }: { isAdmin: boolean }) {
-  const [bills, setBills] = useState<Bill[]>([seeded]);
+  const [bills, setBills] = useState<Bill[]>(seededBills);
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -43,7 +46,8 @@ export default function BillsPage({ isAdmin }: { isAdmin: boolean }) {
     if (!supabase) return;
     const { data, error } = await supabase.from("bills").select("id,title,short_title,bill_number,gazette_issue,gazette_date,edition,source,source_url,preamble,memorandum,clauses,proposed_text,created_by").order("updated_at", { ascending: false }).limit(100);
     if (error) { setMessage(`Could not load saved Bills: ${error.message}`); return; }
-    setBills([seeded, ...(data ?? []).map((row) => rowToBill(row as Record<string, unknown>)).filter((bill) => bill.title !== seeded.title)]);
+    const savedBills = (data ?? []).map((row) => rowToBill(row as Record<string, unknown>)).filter((bill) => !seededBills.some((seed) => bill.title === seed.title));
+    setBills([...seededBills, ...savedBills]);
   };
   useEffect(() => { void loadBills(); }, []);
 
@@ -58,14 +62,14 @@ export default function BillsPage({ isAdmin }: { isAdmin: boolean }) {
       const text = (await extractText(file)).trim();
       setBusyStep("Structuring the numbered clauses…");
       const parsed = parseUploadedBill(text, file.name);
-      if (parsed.clauses.length !== 5) throw new Error(`Expected exactly five clauses; found ${parsed.clauses.length}.`);
+      if (!parsed.clauses.length) throw new Error("No numbered clauses were found in the Bill.");
       setBusyStep("Saving the structured Bill to the library…");
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error("Please sign in again before adding a Bill.");
       const { data, error } = await supabase.from("bills").insert({ title: parsed.title, short_title: parsed.shortTitle, bill_number: parsed.billNumber, gazette_issue: parsed.gazetteIssue, gazette_date: parsed.gazetteDate, edition: parsed.edition, source: parsed.source, source_url: parsed.sourceUrl, preamble: parsed.preamble, memorandum: parsed.memorandum, clauses: parsed.clauses, proposed_text: parsed.proposedText, created_by: user.user.id }).select("id,title,short_title,bill_number,gazette_issue,gazette_date,edition,source,source_url,preamble,memorandum,clauses,proposed_text,created_by").single();
       if (error) throw new Error(error.message);
       const savedBill = rowToBill(data as Record<string, unknown>);
-      setBills((current) => [savedBill, ...current.filter((bill) => bill.id !== savedBill.id)]); setSelectedBillId(savedBill.id); setSelectedEntryId(null); setMessage(`${savedBill.title} added with five clauses.`);
+      setBills((current) => [savedBill, ...current.filter((bill) => bill.id !== savedBill.id)]); setSelectedBillId(savedBill.id); setSelectedEntryId(null); setMessage(`${savedBill.title} added with ${savedBill.clauses.length} structured clauses.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not add the Bill."); } finally { setBusy(false); setBusyStep(""); }
   };
 
@@ -73,7 +77,7 @@ export default function BillsPage({ isAdmin }: { isAdmin: boolean }) {
     {busy && <div className="acts-processing-overlay" role="status" aria-live="polite"><div className="acts-processing-card"><Loader2 className="acts-processing-spinner" size={32} /><h2>Adding and checking this Bill</h2><p>{busyStep || "Preparing the document…"}</p><small>Extraction preserves source wording; review the official Gazette before relying on it.</small></div></div>}
     <header className="constitution-hero bills-hero"><div className="constitution-hero-mark" aria-hidden="true"><ScrollText size={27} /></div><div className="constitution-hero-copy"><p className="constitution-kicker">BILLS OF KENYA</p><h1>Bills library</h1><p className="constitution-lede">Choose a Bill from the library, then read its clauses, memorandum, and proposed constitutional or statutory text.</p><div className="constitution-source-badge">{showLibrary ? `${bills.length} Bill${bills.length === 1 ? "" : "s"} available` : `${selectedBill.gazetteIssue} · ${selectedBill.gazetteDate}`}</div></div>{!showLibrary && <a className="constitution-source-download" href={selectedBill.sourceUrl} download><Download size={16} /> Original PDF</a>}</header>
     <div className="constitution-notice" role="note"><strong>Study edition:</strong> This reader preserves the supplied Gazette wording. It is not legal advice and does not establish that the proposal has become law.</div>
-    {isAdmin && <section className="acts-admin card" aria-label="Add a Bill"><div><p className="constitution-kicker">ADMINISTRATOR</p><h2>Add a Bill</h2><p>Upload a readable Bill PDF or document. The five-clause structure check must pass before it can be saved.</p></div><label className="primary-button acts-upload"><FileUp size={15} /> {busy ? <><Loader2 size={14} className="acts-spin" /> Processing…</> : "Choose Bill file"}<input type="file" accept=".pdf,.doc,.docx,.txt,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void addBill(file); }} /></label>{message && <p className="acts-message" role="status">{message}</p>}</section>}
+    {isAdmin && <section className="acts-admin card" aria-label="Add a Bill"><div><p className="constitution-kicker">ADMINISTRATOR</p><h2>Add a Bill</h2><p>Upload a readable Bill PDF or document. The extracted text is checked for a title, numbered clauses, and a memorandum before it can be saved.</p></div><label className="primary-button acts-upload"><FileUp size={15} /> {busy ? <><Loader2 size={14} className="acts-spin" /> Processing…</> : "Choose Bill file"}<input type="file" accept=".pdf,.doc,.docx,.txt,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; void addBill(file); }} /></label>{message && <p className="acts-message" role="status">{message}</p>}</section>}
     {showLibrary ? <section className="legal-document-library" aria-labelledby="bills-library-heading">
       <div className="legal-library-heading"><div><p className="constitution-kicker">AVAILABLE DOCUMENTS</p><h2 id="bills-library-heading">Choose a Bill to read</h2><p>Open a document to read its clauses, memorandum, proposed text, and source references.</p></div><BookOpen size={28} aria-hidden="true" /></div>
       <div className="legal-document-grid">{bills.map((bill) => <button type="button" className="legal-document-card" key={bill.id} onClick={() => { setSelectedBillId(bill.id); setSelectedEntryId(null); setQuery(""); }}><span className="legal-document-icon"><BookOpen size={18} /></span><span className="legal-document-copy"><strong>{bill.shortTitle || bill.title}</strong><small>{bill.billNumber || bill.edition}</small><span>{bill.clauses.length} clauses</span></span><ArrowLeft className="legal-document-arrow" size={17} aria-hidden="true" /></button>)}</div>
