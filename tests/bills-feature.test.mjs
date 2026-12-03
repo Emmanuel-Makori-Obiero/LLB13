@@ -9,6 +9,7 @@ const seed = JSON.parse(read("src/data/constitution-amendment-bill-2026.json"));
 const page = read("src/BillsPage.tsx");
 const parser = read("src/lib/billParser.ts");
 const app = read("src/App.tsx");
+const actsPage = read("src/ActsPage.tsx");
 const migration = read("supabase/migrations/20261203120000_bills_library.sql");
 const pdf = path.join(root, "public/bills/constitution-of-kenya-amendment-bill-2026.pdf");
 
@@ -65,6 +66,16 @@ test("Bills route and navigation are present without removing existing law route
   assert.match(app, /ConstitutionPage/);
   assert.match(app, /ActsPage/);
   assert.match(app, /PenalCodePage/);
+});
+
+test("Bills and Acts open with document lists before their readers", () => {
+  assert.match(page, /useState<string \| null>\(null\)/);
+  assert.match(page, /legal-document-library/);
+  assert.match(page, /Choose a Bill to read/);
+  assert.match(page, /All Bills/);
+  assert.match(actsPage, /useState<string \| null>\(null\)/);
+  assert.match(actsPage, /Choose an Act to read/);
+  assert.match(actsPage, /All Acts/);
 });
 
 test("Bill upload controls are only rendered for administrators", () => {
