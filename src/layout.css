@@ -472,8 +472,8 @@ body,
   font-weight: 800;
   white-space: nowrap;
 }
-.library-preview-action { box-shadow: 0 4px 12px rgba(181, 107, 66, .18); }
-.library-textbook-action { border: 2px solid var(--forest); }
+.library-preview-action { background: #b85f43; color: #fff; box-shadow: 0 4px 12px rgba(181, 107, 66, .18); }
+.library-textbook-action { border: 2px solid #3f7864; background: #e8f2eb; color: #163a34; }
 .material-link {
   color: var(--forest);
   font-size: 11px;
@@ -484,6 +484,12 @@ body,
   padding: 0;
   border: 0;
   background: transparent;
+}
+.library-preview-action.material-preview-button {
+  padding: 9px 12px;
+  border: 1px solid #a84f38;
+  background: #b85f43;
+  color: #fff;
 }
 .reader-heading {
   min-width: 0;
