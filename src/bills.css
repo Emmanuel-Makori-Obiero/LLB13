@@ -1,9 +1,210 @@
-.bills-page .bills-hero{background:linear-gradient(115deg,#173f35 0%,#315f4c 58%,#8b6f3d 100%)}
-.bills-page .constitution-notice{border-color:#d9c58f;background:#fff9e9}
-.bills-page .constitution-article-card{border-bottom-color:#e8ece7}
-.bills-page .constitution-article-card:hover{background:#f8faf6}
-.bills-page .constitution-article-card small{color:#607568}
-.bills-page .constitution-result span{color:#7d6640}
-.bills-page .constitution-result.is-active{background:#f2eee3;color:#553f24}
-.bills-page .constitution-verbatim{font-size:16px}
-@media(max-width:820px){.bills-page .constitution-verbatim{font-size:15px;line-height:1.78}}
+/* Bills uses the Constitution reader structure, but keeps a quieter legal-document visual language. */
+.bills-page {
+  --bill-ink: #17211a;
+  --bill-muted: #5b685f;
+  --bill-line: #d9e0d9;
+  --bill-paper: #fffefa;
+  --bill-soft: #f3f6f1;
+  --bill-accent: #1d624b;
+  --bill-gold: #9b712e;
+  background: #f5f6f2;
+}
+
+.bills-page .bills-hero {
+  background: #173f35;
+  box-shadow: 0 14px 30px rgba(18, 55, 43, .12);
+}
+
+.bills-page .bills-hero:after { opacity: .55; }
+
+.bills-page .constitution-notice {
+  border-color: #e1d4b4;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #514732;
+}
+
+.bills-page .acts-admin {
+  border-color: var(--bill-line);
+  border-radius: 8px;
+  background: var(--bill-paper);
+  box-shadow: none;
+}
+
+.bills-page .acts-switcher { gap: 8px; margin: 0 0 16px; }
+.bills-page .acts-switcher > button {
+  min-width: 240px;
+  border: 1px solid var(--bill-line);
+  border-radius: 8px;
+  background: var(--bill-paper);
+  box-shadow: none;
+}
+.bills-page .acts-switcher > button:hover { border-color: #9cb9a4; background: #fbfcfa; }
+.bills-page .acts-switcher > button.is-active {
+  border-color: var(--bill-accent);
+  background: #eef5ef;
+  color: #174b3a;
+  box-shadow: inset 3px 0 0 var(--bill-accent);
+}
+
+.bills-page .constitution-workspace {
+  grid-template-columns: minmax(255px, 300px) minmax(0, 1fr);
+  gap: 14px;
+}
+.bills-page .constitution-index,
+.bills-page .constitution-reader {
+  border-color: var(--bill-line);
+  border-radius: 8px;
+  background: var(--bill-paper);
+  box-shadow: 0 5px 18px rgba(24, 42, 34, .035);
+}
+.bills-page .constitution-index { padding: 12px; }
+.bills-page .constitution-search { border-color: #cbd7cd; border-radius: 6px; background: #fbfcfa; }
+.bills-page .constitution-search input { font-size: 13px; }
+.bills-page .constitution-index-toolbar { margin: 16px 3px 9px; color: #617067; }
+
+.bills-page .constitution-result {
+  position: relative;
+  gap: 5px;
+  margin: 2px 0;
+  padding: 12px 11px 12px 13px;
+  border-radius: 5px;
+  border-left: 3px solid transparent;
+}
+.bills-page .constitution-result:hover { background: #f3f7f3; }
+.bills-page .constitution-result span { color: var(--bill-gold); font-size: 10px; letter-spacing: .07em; }
+.bills-page .constitution-result strong { color: var(--bill-ink); font-size: 12px; line-height: 1.42; }
+.bills-page .constitution-result.is-active { border-left-color: var(--bill-accent); background: #eaf3ec; color: var(--bill-ink); }
+.bills-page .constitution-result.is-active strong { color: #174b3a; }
+
+.bills-page .constitution-reader { min-height: 610px; padding: clamp(24px, 4vw, 48px); }
+.bills-page .constitution-chapter-intro { align-items: flex-start; padding: 4px 0 26px; border-bottom-color: var(--bill-line); }
+.bills-page .constitution-chapter-intro h2,
+.bills-page .constitution-reading h2 {
+  max-width: 820px;
+  color: var(--bill-ink);
+  font-size: clamp(25px, 3vw, 36px);
+  letter-spacing: -.02em;
+}
+.bills-page .constitution-chapter-intro p:not(.constitution-kicker) {
+  max-width: 780px;
+  color: var(--bill-muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.bills-page .constitution-article-list { max-width: 860px; margin-top: 15px; }
+.bills-page .constitution-article-card {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  padding: 17px 11px;
+  border-bottom: 1px solid #e4e9e4;
+  border-radius: 5px;
+  color: var(--bill-ink);
+}
+.bills-page .constitution-article-card:hover { background: #f4f7f3; }
+.bills-page .article-card-number {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #aac4b0;
+  border-radius: 4px;
+  background: #edf5ee;
+  color: var(--bill-accent);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+.bills-page .article-card-copy { gap: 5px; }
+.bills-page .article-card-copy strong {
+  color: var(--bill-ink);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.bills-page .article-card-copy small { color: var(--bill-muted); font-size: 11px; line-height: 1.4; }
+
+.bills-page .constitution-reading { max-width: 920px; margin: 0 auto; }
+.bills-page .constitution-back { margin-bottom: 23px; color: var(--bill-accent); font-size: 12px; }
+.bills-page .constitution-article-head {
+  align-items: flex-start;
+  max-width: 900px;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--bill-line);
+}
+.bills-page .constitution-article-head h2 { margin-top: 8px; }
+.bills-page .constitution-save {
+  flex: 0 0 auto;
+  border-color: #cbd7cd;
+  border-radius: 5px;
+  background: #fbfcfa;
+  color: #53665a;
+}
+.bills-page .constitution-save:hover,
+.bills-page .constitution-save.is-saved { border-color: #a9c7b1; background: #edf5ee; color: #286344; }
+
+.bills-page .constitution-verbatim {
+  max-width: 860px;
+  color: #202b23;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 18px;
+  line-height: 2;
+  letter-spacing: .002em;
+  overflow-wrap: anywhere;
+}
+.bills-page .constitution-reading-footer {
+  max-width: 860px;
+  margin-top: 30px;
+  padding-top: 15px;
+  border-top-color: var(--bill-line);
+  color: #66746a;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.bills-page .constitution-attribution { border-radius: 8px; background: var(--bill-paper); }
+
+@media (max-width: 820px) {
+  .bills-page .constitution-reader { min-height: 420px; padding: 22px 18px 28px; }
+  .bills-page .constitution-verbatim { font-size: 17px; line-height: 1.9; }
+  .bills-page .constitution-article-card { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 15px 7px; }
+  .bills-page .article-card-number { width: 36px; height: 36px; font-size: 15px; }
+}
+
+@media (max-width: 480px) {
+  .bills-page .constitution-hero h1 { font-size: 28px; }
+  .bills-page .constitution-article-head { flex-direction: column; gap: 14px; }
+  .bills-page .constitution-save { align-self: flex-start; }
+}
+
+/* The legal text must remain readable when the rest of the app is in dark mode. */
+:root[data-theme="dark"] .bills-page {
+  --bill-ink: #edf5ef;
+  --bill-muted: #b8c8bb;
+  --bill-line: #3a5143;
+  --bill-paper: #19251e;
+  --bill-soft: #223329;
+  --bill-accent: #9bd0b0;
+  --bill-gold: #e6c47e;
+  background: #111914;
+}
+:root[data-theme="dark"] .bills-page .constitution-index,
+:root[data-theme="dark"] .bills-page .constitution-reader,
+:root[data-theme="dark"] .bills-page .acts-admin,
+:root[data-theme="dark"] .bills-page .acts-switcher > button,
+:root[data-theme="dark"] .bills-page .constitution-attribution { background: var(--bill-paper); color: var(--bill-ink); }
+:root[data-theme="dark"] .bills-page .constitution-search { border-color: #405848; background: #17221b; }
+:root[data-theme="dark"] .bills-page .constitution-result strong,
+:root[data-theme="dark"] .bills-page .article-card-copy strong,
+:root[data-theme="dark"] .bills-page .constitution-article-head h2,
+:root[data-theme="dark"] .bills-page .constitution-chapter-intro h2,
+:root[data-theme="dark"] .bills-page .constitution-verbatim { color: var(--bill-ink); }
+:root[data-theme="dark"] .bills-page .constitution-result:hover,
+:root[data-theme="dark"] .bills-page .constitution-article-card:hover { background: #223329; }
+:root[data-theme="dark"] .bills-page .constitution-result.is-active,
+:root[data-theme="dark"] .bills-page .acts-switcher > button.is-active { background: #294536; color: #effff2; }
+:root[data-theme="dark"] .bills-page .constitution-result.is-active strong { color: #effff2; }
+:root[data-theme="dark"] .bills-page .constitution-notice { border-color: #6d5d35; background: #332d1d; color: #f4dfaa; }
+:root[data-theme="dark"] .bills-page .constitution-save { border-color: #405848; background: #17221b; color: #c5d7c9; }
