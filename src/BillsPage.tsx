@@ -4,6 +4,7 @@ import { extractText } from "./lib/ai";
 import { supabase } from "./data/repository";
 import seedBill from "./data/constitution-amendment-bill-2026.json";
 import { parseUploadedBill, type Bill, type BillClause } from "./lib/billParser";
+import "./constitution.css";
 import "./bills.css";
 
 type BillEntry = { id: string; kind: "clause" | "memorandum" | "proposed"; number?: number; title: string; target?: string; text: string };
