@@ -7,6 +7,7 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc -b && vite build",
     "check": "tsc -b --pretty false",
+    "test": "node --experimental-strip-types --test",
     "test:adaptation": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {

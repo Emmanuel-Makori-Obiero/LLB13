@@ -1,0 +1,9 @@
+.bills-page .bills-hero{background:linear-gradient(115deg,#173f35 0%,#315f4c 58%,#8b6f3d 100%)}
+.bills-page .constitution-notice{border-color:#d9c58f;background:#fff9e9}
+.bills-page .constitution-article-card{border-bottom-color:#e8ece7}
+.bills-page .constitution-article-card:hover{background:#f8faf6}
+.bills-page .constitution-article-card small{color:#607568}
+.bills-page .constitution-result span{color:#7d6640}
+.bills-page .constitution-result.is-active{background:#f2eee3;color:#553f24}
+.bills-page .constitution-verbatim{font-size:16px}
+@media(max-width:820px){.bills-page .constitution-verbatim{font-size:15px;line-height:1.78}}

@@ -158,6 +158,7 @@ const SupportPage = lazy(() => import("./SupportPage"));
 const MessagesPage = lazy(() => import("./MessagesPage"));
 const ConstitutionPage = lazy(() => import("./ConstitutionPage"));
 const ActsPage = lazy(() => import("./ActsPage"));
+const BillsPage = lazy(() => import("./BillsPage"));
 const PenalCodePage = lazy(() => import("./PenalCodePage"));
 
 const nav = [
@@ -193,6 +194,7 @@ const nav = [
   { id: "cases", label: "Case law", icon: BookOpen },
   { id: "constitution", label: "Constitution", icon: BookOpen },
   { id: "acts", label: "Acts", icon: ScrollText },
+  { id: "bills", label: "Bills", icon: ScrollText },
   { id: "penal-code", label: "Penal Code", icon: Gavel },
   { id: "daily-case", label: "Daily Case", icon: Sparkles },
   { id: "scheduled-cases", label: "Scheduled cases", icon: CalendarDays },
@@ -207,7 +209,7 @@ const ADMIN_ONLY_VIEWS = new Set(["members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
-  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "penal-code", "scheduled-cases", "opportunities"] },
+  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities"] },
   { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
   { label: "Community", ids: ["group-attendance", "counsellor"] },
 ] as const;
@@ -1451,6 +1453,11 @@ function App() {
           {view === "acts" && (
             <Suspense fallback={<div className="subheading">Opening the Acts library…</div>}>
               <ActsPage isAdmin={isAdmin} />
+            </Suspense>
+          )}
+          {view === "bills" && (
+            <Suspense fallback={<div className="subheading">Opening the Bills library…</div>}>
+              <BillsPage isAdmin={isAdmin} />
             </Suspense>
           )}
           {view === "penal-code" && (

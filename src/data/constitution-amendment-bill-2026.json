@@ -1,0 +1,51 @@
+{
+  "id": "constitution-of-kenya-amendment-bill-2026",
+  "title": "The Constitution of Kenya (Amendment) Bill, 2026",
+  "shortTitle": "Constitution Amendment Bill, 2026",
+  "billNumber": "Senate Bills No. 7",
+  "gazetteIssue": "Kenya Gazette Supplement No. 27",
+  "gazetteDate": "2nd March, 2026",
+  "edition": "Senate Bills, 2026",
+  "source": "Kenya Gazette Supplement No. 27 (Senate Bills No. 7), pages 85–90",
+  "sourceUrl": "/bills/constitution-of-kenya-amendment-bill-2026.pdf",
+  "preamble": "A Bill for AN ACT of Parliament to amend the Constitution of Kenya",
+  "memorandum": "The object of the legislative proposal is to amend articles 99(2) and 193(2) of the Constitution of Kenya, as well as section 24(2) and 25(2) of the Elections Act, Cap. 7 of the Laws of Kenya, to bar persons who have served as county governors from vying for election as Members of Parliament or members of county assembly for the first five years immediately after serving as county governors.\n\nCounty governors, in the course of their duties, have to account to the county assemblies and the Senate for any financial and administrative decisions made. Annual audit reports prepared by the Office of the Auditor General are submitted to the Senate and the relevant county assembly pursuant to section 32 of the Public Audit Act, Cap. 412B of the Laws of Kenya for scrutiny. Barring former county governors from vying for elections will allow for any ongoing accountability processes related to administration and financial management affairs of the county to be completed, as these would have a bearing on the suitability of the former county governor to hold any other elective position.\n\nAdditionally, since the Senate and the county assemblies directly exercise oversight over county governments, through examining their audit reports and holding governors accountable for their decisions, having former governors sit in the two legislatures would lead to conflict of interest and interfere in their decision-making process.\n\nThe effect of this would be—\n(a) oversight bodies would have adequate time to inquire into any matters arising from the tenure of a previous holder of the office of county governor without interference by the former county governor, which is highly likely particularly if the person is elected as member of county assembly or to the Senate; and\n(b) voters would have a reference point in making an informed choice on the candidate’s suitability for another elective office since all accountability processes would have been completed.\n\nDated the 18th September, 2025.\n\nJAMES KAMAU MURANGO,\nSenator.",
+  "clauses": [
+    {
+      "number": 1,
+      "title": "Short title",
+      "target": "Short title",
+      "text": "This Act may be cited as the Constitution of Kenya (Amendment) Act, 2026."
+    },
+    {
+      "number": 2,
+      "title": "Amendment of Article 99 of the Constitution",
+      "target": "Article 99(2)",
+      "text": "Article 99 of the Constitution is amended in clause (2) by inserting the following new paragraph immediately after paragraph (b)–\n\n(ba) in the case of election to the Senate—\n(i) is a county governor; or\n(ii) has, at any time within the five years immediately preceding the date of election, held office as a county governor;"
+    },
+    {
+      "number": 3,
+      "title": "Amendment of Article 193 of the Constitution",
+      "target": "Article 193(2)",
+      "text": "Article 193 of the Constitution is amended in clause (2) by inserting the following new paragraph immediately after paragraph (b)–\n\n(ba) has, at any time within the five years immediately before the date of election, held office as a county governor;"
+    },
+    {
+      "number": 4,
+      "title": "Amendment of section 24 of Cap. 7",
+      "target": "Elections Act, section 24(2)",
+      "text": "Section 24 of the Elections Act is amended in subsection (2) by inserting the following new paragraph immediately after paragraph (b)–\n\n(ba) in the case of election to the Senate—\n(i) is a county governor; or\n(ii) has, at any time within the five years immediately preceding the date of election, held office as a county governor;"
+    },
+    {
+      "number": 5,
+      "title": "Amendment of section 25 of Cap. 7",
+      "target": "Elections Act, section 25(2)",
+      "text": "Section 25 of the Elections Act is amended in subsection (2) by inserting the following new paragraph immediately after paragraph (b)–\n\n(ba) has, at any time within the five years immediately before the date of election, held office as a county governor;"
+    }
+  ],
+  "proposedText": {
+    "article99": "Article 99 of the Constitution that the Bill proposes to amend—\n\n99. Qualifications and disqualifications for election as member of Parliament",
+    "article193": "Article 193 of the Constitution that the Bill proposes to amend—\n\n193. Qualifications for election as member of county assembly",
+    "electionsAct24": "Section 24 of Cap. 7 that the Bill proposes to amend—\n\n24. Qualifications and disqualifications for nomination as member of Parliament",
+    "electionsAct25": "Section 25 of Cap. 7 that the Bill proposes to amend—\n\n25. Qualifications for nomination as member of county assembly"
+  }
+}
