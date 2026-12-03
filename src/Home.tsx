@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CalendarDays, CheckSquare, FileText, Film, Gavel, HelpCircle, Library, MessageCircle, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, CheckSquare, FileText, Gavel, HelpCircle, Library, MessageCircle, ScrollText, Sparkles, Users } from "lucide-react";
 import type { Assignment, Lesson, Todo } from "./data/types";
 import LearningLoop from "./LearningLoop";
 import ClubPosterCarousel from "./ClubPosterCarousel";
@@ -37,7 +37,7 @@ export default function Home({ name, learnerLevel, learningPreference, lessons, 
     {unreadMessages > 0 && <button type="button" className="home-unread-message" onClick={() => setPage("messages")} aria-label={`Open ${unreadMessages} unread message${unreadMessages === 1 ? "" : "s"}`}><span className="home-unread-icon"><MessageCircle size={18} /></span><span><strong>{unreadMessages} unread message{unreadMessages === 1 ? "" : "s"}</strong><small>Someone sent you a private message. Open Messages to read it.</small></span><ArrowRight size={18} /></button>}
     <ClubPosterCarousel />
     <section className="home-reels-callout" aria-labelledby="home-reels-title">
-      <div className="home-reels-icon"><Film size={24} /></div>
+      <div className="home-reels-icon"><ScrollText size={24} /></div>
       <div className="home-reels-copy"><span className="home-section-eyebrow">WATCH & REVISE</span><h2 id="home-reels-title">Law Reels</h2><p>Short legal lessons and case notes you can watch, replay, and share.</p></div>
       <button type="button" onClick={() => setPage("reels")}>Open Law Reels <ArrowRight size={16} /></button>
     </section>

@@ -15,6 +15,8 @@ export default function LawReelsPage({ onBack }: Props) {
   const [notice, setNotice] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
   const [engagement, setEngagement] = useState<Record<string, { likes: number; comments: number; liked: boolean; saved: boolean }>>({});
+  const [likers, setLikers] = useState<Record<string, Array<{ user_id: string; username: string; display_name: string }>>>({});
+  const [likersOpen, setLikersOpen] = useState<LawReel | null>(null);
   const [comments, setComments] = useState<Array<{ id: string; username: string; body: string }>>([]);
   const [commentText, setCommentText] = useState("");
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -27,6 +29,8 @@ export default function LawReelsPage({ onBack }: Props) {
   const [uploadVideo, setUploadVideo] = useState<File | null>(null);
   const [shareReel, setShareReel] = useState<LawReel | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
+  const likeHoldTimer = useRef<number | null>(null);
+  const suppressLikeClick = useRef(false);
   const sharedReelId = new URLSearchParams(window.location.search).get("reel");
 
   useEffect(() => {
@@ -41,15 +45,28 @@ export default function LawReelsPage({ onBack }: Props) {
       if (sharedReelId) window.setTimeout(() => document.getElementById(`law-reel-${sharedReelId}`)?.scrollIntoView({ block: "start" }), 250);
       if (!supabase || !id || !loaded.length) return;
       const ids = loaded.map((reel) => reel.id);
-      const [likes, saves] = await Promise.all([
+      const [likes, saves, likerRows] = await Promise.all([
         supabase.from("law_reel_likes").select("reel_id,user_id").in("reel_id", ids).limit(5000),
         supabase.from("law_reel_saves").select("reel_id,user_id").eq("user_id", id).in("reel_id", ids).limit(500),
+        supabase.rpc("get_law_reel_likers", { p_reel_ids: ids }),
       ]);
       const mine = new Set((likes.data ?? []).filter((row) => row.user_id === id).map((row) => row.reel_id));
       const saved = new Set((saves.data ?? []).map((row) => row.reel_id));
       setEngagement(Object.fromEntries(loaded.map((reel) => [reel.id, { likes: (likes.data ?? []).filter((row) => row.reel_id === reel.id).length, comments: 0, liked: mine.has(reel.id), saved: saved.has(reel.id) }])));
+      const likerMap: Record<string, Array<{ user_id: string; username: string; display_name: string }>> = {};
+      for (const row of (likerRows.data ?? []) as Array<{ reel_id: string; user_id: string; username: string; display_name: string }>) {
+        (likerMap[row.reel_id] ??= []).push(row);
+      }
+      setLikers(likerMap);
     }).catch((e: unknown) => setError(e instanceof Error ? e.message : "Could not load the video feed."));
   }, [sharedReelId]);
+
+  const loadLikers = async (reelId: string) => {
+    if (!supabase) return;
+    const { data, error: likerError } = await supabase.rpc("get_law_reel_likers", { p_reel_ids: [reelId] });
+    if (likerError) return;
+    setLikers((current) => ({ ...current, [reelId]: (data ?? []) as Array<{ user_id: string; username: string; display_name: string }> }));
+  };
 
   const toggleEngagement = async (kind: "like" | "save") => {
     const reel = reels[active]; if (!supabase || !userId || !reel) return;
@@ -59,6 +76,22 @@ export default function LawReelsPage({ onBack }: Props) {
     const result = next ? await supabase.from(table).insert({ reel_id: reel.id, user_id: userId }) : await supabase.from(table).delete().eq("reel_id", reel.id).eq("user_id", userId);
     if (result.error) return;
     setEngagement((state) => ({ ...state, [reel.id]: { ...current, [field]: next, likes: kind === "like" ? current.likes + (next ? 1 : -1) : current.likes } }));
+    if (kind === "like") void loadLikers(reel.id);
+  };
+  const startLikeHold = (reel: LawReel) => {
+    if (!userId) return;
+    if (likeHoldTimer.current !== null) window.clearTimeout(likeHoldTimer.current);
+    likeHoldTimer.current = window.setTimeout(() => {
+      suppressLikeClick.current = true;
+      likeHoldTimer.current = null;
+      setLikersOpen(reel);
+    }, 550);
+  };
+  const cancelLikeHold = () => {
+    if (likeHoldTimer.current !== null) {
+      window.clearTimeout(likeHoldTimer.current);
+      likeHoldTimer.current = null;
+    }
   };
   const loadComments = async (reelId: string) => {
     if (!supabase) return;
@@ -156,12 +189,13 @@ export default function LawReelsPage({ onBack }: Props) {
       {reels.map((reel, index) => <article className="law-reel" id={`law-reel-${reel.id}`} key={reel.id} onDoubleClick={() => { setActive(index); if (userId) void toggleEngagement("like"); }}>
         <video ref={(node) => { videoRefs.current[reel.id] = node; }} className="law-reel-video" src={reel.video_url} poster={reel.cover_url ?? undefined} playsInline loop muted={muted} preload={index < 2 ? "auto" : "metadata"} />
         <div className="law-reel-shade" />
-        <div className="law-reel-copy">{reel.topic !== "General" && <span className="law-reel-topic">{reel.topic}</span>}{reel.title !== "Untitled law reel" && <h2>{reel.title}</h2>}{reel.caption && <p>{reel.caption}</p>}</div>
-        <div className="law-reel-actions"><button type="button" aria-label={playing && active === index ? "Pause video" : "Play video"} onClick={togglePlay}>{playing && active === index ? <Pause /> : <Play />}</button><button type="button" aria-label={muted ? "Unmute video" : "Mute video"} onClick={toggleMute}>{muted ? <VolumeX /> : <Volume2 />}</button>{userId && <><button type="button" className={engagement[reel.id]?.liked ? "engaged" : ""} aria-label="Like video" onClick={() => void toggleEngagement("like")}><Heart fill={engagement[reel.id]?.liked ? "currentColor" : "none"} /><small>{engagement[reel.id]?.likes ?? 0}</small></button><button type="button" className={engagement[reel.id]?.saved ? "engaged" : ""} aria-label="Save video" onClick={() => void toggleEngagement("save")}><Bookmark fill={engagement[reel.id]?.saved ? "currentColor" : "none"} /></button><button type="button" aria-label="Comments" onClick={() => { setCommentsOpen(true); void loadComments(reel.id); }}><MessageCircle /><small>{engagement[reel.id]?.comments ?? 0}</small></button></>}<button type="button" aria-label="Share video" onClick={() => setShareReel(reel)}><Share2 /></button><button type="button" aria-label="Previous video" onClick={() => go(index - 1)} disabled={index === 0}><ChevronUp /></button><button type="button" aria-label="Next video" onClick={() => go(index + 1)} disabled={index === reels.length - 1}><ChevronDown /></button></div>
+        <div className="law-reel-copy">{reel.topic !== "General" && <span className="law-reel-topic">{reel.topic}</span>}{reel.title !== "Untitled law reel" && <h2>{reel.title}</h2>}{reel.caption && <p>{reel.caption}</p>}{userId && (engagement[reel.id]?.likes ?? 0) > 0 && <button type="button" className="law-liked-by" onClick={() => setLikersOpen(reel)}><Heart size={13} fill="currentColor" /> <span>Liked by {(likers[reel.id] ?? []).slice(0, 2).map((liker) => `@${liker.username}`).join(", ")}{(likers[reel.id]?.length ?? 0) > 2 ? ` and ${(likers[reel.id]?.length ?? 0) - 2} more` : ""}</span></button>}</div>
+        <div className="law-reel-actions"><button type="button" aria-label={playing && active === index ? "Pause video" : "Play video"} onClick={togglePlay}>{playing && active === index ? <Pause /> : <Play />}</button><button type="button" aria-label={muted ? "Unmute video" : "Mute video"} onClick={toggleMute}>{muted ? <VolumeX /> : <Volume2 />}</button>{userId && <><button type="button" className={engagement[reel.id]?.liked ? "engaged" : ""} aria-label="Like video. Long press to see who liked it" title="Long press to see who liked this reel" onPointerDown={() => startLikeHold(reel)} onPointerUp={cancelLikeHold} onPointerLeave={cancelLikeHold} onPointerCancel={cancelLikeHold} onContextMenu={(event) => event.preventDefault()} onClick={() => { if (suppressLikeClick.current) { suppressLikeClick.current = false; return; } void toggleEngagement("like"); }}><Heart fill={engagement[reel.id]?.liked ? "currentColor" : "none"} /><small>{engagement[reel.id]?.likes ?? 0}</small></button><button type="button" className={engagement[reel.id]?.saved ? "engaged" : ""} aria-label="Save video" onClick={() => void toggleEngagement("save")}><Bookmark fill={engagement[reel.id]?.saved ? "currentColor" : "none"} /></button><button type="button" aria-label="Comments" onClick={() => { setCommentsOpen(true); void loadComments(reel.id); }}><MessageCircle /><small>{engagement[reel.id]?.comments ?? 0}</small></button></>}<button type="button" aria-label="Share video" onClick={() => setShareReel(reel)}><Share2 /></button><button type="button" aria-label="Previous video" onClick={() => go(index - 1)} disabled={index === 0}><ChevronUp /></button><button type="button" aria-label="Next video" onClick={() => go(index + 1)} disabled={index === reels.length - 1}><ChevronDown /></button></div>
         <div className="law-reel-progress"><span style={{ width: active === index ? "100%" : "0%" }} /></div>
       </article>)}
     </section>
     {commentsOpen && <div className="law-comments-backdrop" onClick={() => setCommentsOpen(false)}><aside className="law-comments" onClick={(event) => event.stopPropagation()}><div className="law-comments-head"><strong>Comments</strong><button type="button" onClick={() => setCommentsOpen(false)}><Check size={16} /></button></div><div className="law-comments-list">{comments.length ? comments.map((comment) => <div className="law-comment" key={comment.id}><strong>@{comment.username}</strong><span>{comment.body}</span></div>) : <p>No comments yet. Start the discussion.</p>}</div><form onSubmit={(event) => { event.preventDefault(); void submitComment(); }}><input value={commentText} onChange={(event) => setCommentText(event.target.value)} maxLength={500} placeholder="Add a useful legal note…" aria-label="Add a comment" /><button type="submit" aria-label="Post comment"><Send size={17} /></button></form></aside></div>}
+    {likersOpen && <div className="law-comments-backdrop" onClick={() => setLikersOpen(null)}><aside className="law-likers" onClick={(event) => event.stopPropagation()}><div className="law-comments-head"><strong>People who liked this reel</strong><button type="button" onClick={() => setLikersOpen(null)}><Check size={16} /></button></div><div className="law-likers-list">{(likers[likersOpen.id] ?? []).length ? (likers[likersOpen.id] ?? []).map((liker) => <div className="law-liker" key={liker.user_id}><span className="law-liker-avatar">{(liker.username || "l").slice(0, 1).toUpperCase()}</span><span><strong>@{liker.username}</strong>{liker.display_name && liker.display_name !== liker.username && <small>{liker.display_name}</small>}</span></div>) : <p>No usernames are available yet.</p>}</div></aside></div>}
     {uploadOpen && <div className="law-comments-backdrop" onClick={() => !uploadBusy && setUploadOpen(false)}><form className="law-upload-sheet" onClick={(event) => event.stopPropagation()} onSubmit={(event) => void submitUpload(event)}><div className="law-comments-head"><strong>Share a law reel</strong><button type="button" disabled={uploadBusy} onClick={() => setUploadOpen(false)}><X size={17} /></button></div><p>Choose a video and share it instantly. Title, caption, and topic are optional.</p><label>Video<input type="file" accept="video/*" required onChange={(event) => setUploadVideo(event.target.files?.[0] ?? null)} /></label><label>Title <span>(optional)</span><input value={uploadTitle} onChange={(event) => setUploadTitle(event.target.value)} placeholder="Add a title (optional)" maxLength={160} /></label><label>Caption <span>(optional)</span><textarea value={uploadCaption} onChange={(event) => setUploadCaption(event.target.value)} placeholder="What should students remember?" maxLength={1200} rows={3} /></label><label>Topic <span>(optional)</span><input value={uploadTopic} onChange={(event) => setUploadTopic(event.target.value)} placeholder="Add a topic (optional)" maxLength={80} /></label><button className="primary-button" type="submit" disabled={uploadBusy}><Upload size={16} />{uploadBusy ? "Uploading…" : "Upload now"}</button></form></div>}
     {uploadBusy && <div className="law-upload-loader" role="status" aria-live="polite"><span className="law-spinner" /><strong>Uploading your law reel… {uploadProgress}%</strong><small>{uploadProgress < 100 ? "Your video is transferring. Please keep this screen open." : "Saving the reel details…"}</small></div>}
     {shareReel && <div className="law-comments-backdrop" onClick={() => setShareReel(null)}><aside className="law-share-sheet" onClick={(event) => event.stopPropagation()}><div className="law-comments-head"><strong>Share this law reel</strong><button type="button" onClick={() => setShareReel(null)}><X size={17} /></button></div><button type="button" onClick={() => void shareNative(shareReel)}><Share2 size={18} /> Share with another app</button><a href={`https://wa.me/?text=${encodeURIComponent(`${shareReel.title} — ${reelLink(shareReel)}`)}`} target="_blank" rel="noreferrer"><strong className="law-share-whatsapp">WhatsApp</strong> Send on WhatsApp</a><button type="button" onClick={() => { void copyReelLink(shareReel); window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer"); }}><strong className="law-share-instagram">Instagram</strong> Copy link and open Instagram</button><button type="button" onClick={() => void copyReelLink(shareReel)}>Copy link</button></aside></div>}
