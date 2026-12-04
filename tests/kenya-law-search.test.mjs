@@ -118,6 +118,15 @@ test("UK search uses the official Atom API and does not fetch UK judgment text f
   assert.match(page, /Contains information licensed under the Open Justice - Licence v2\.0\./);
 });
 
+test("BAILII-backed UK results provide an official archive fallback", () => {
+  assert.match(page, /function isBailiiUrl/);
+  assert.match(page, /function officialUkSearchUrl/);
+  assert.match(page, /Search official UK archive/);
+  assert.match(page, /BAILII may show an anti-bot check/);
+  assert.match(page, /Try original BAILII source/);
+  assert.match(styles, /\.kl-result-action-primary/);
+});
+
 test("scope source construction makes upstream call counts explicit", () => {
   const kenya = buildCaseSearchSources("negligence", "kenya");
   const uk = buildCaseSearchSources("negligence", "uk");

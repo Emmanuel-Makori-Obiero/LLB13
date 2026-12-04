@@ -20,6 +20,15 @@ const courts = [
 
 const MOCK_KENYA_LAW = import.meta.env.DEV && import.meta.env.VITE_MOCK_KENYA_LAW === "true";
 
+function isBailiiUrl(url: string): boolean {
+  try { return new URL(url).hostname.toLowerCase().endsWith("bailii.org"); } catch { return false; }
+}
+
+function officialUkSearchUrl(result: KenyaLawCaseResult): string {
+  const search = [result.title, result.citation ?? ""].filter(Boolean).join(" ");
+  return `https://caselaw.nationalarchives.gov.uk/?query=${encodeURIComponent(search)}`;
+}
+
 function mockCaseBrief(document: { title: string; url: string }) {
   return `## What happened?
 
@@ -250,10 +259,9 @@ export default function KenyaLawCasesPage() {
               <div className="kl-results-head"><div><p className="kl-eyebrow">RESEARCH OUTPUT</p><h2 id="kl-results-title">Relevant judgments.</h2></div><span>{results.length} result{results.length === 1 ? "" : "s"}</span></div>
               <div className="kl-result-list">
                 {results.map((result) => !isKenyaCase(result) ? (
-                  <a className="kl-result-button kl-result-link" key={result.url} href={result.url} target="_blank" rel="noopener noreferrer">
-                    <span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}{result.court && <small>{result.court}</small>}{result.year && <small>{result.year}</small>}</div><em>{isUkCase(result) ? "Open original judgment · UK AI summaries await licence confirmation" : "Open source · AI briefs are currently available for Kenyan judgments only"}</em></span>
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                  </a>
+                  <div className="kl-result-button kl-external-result" key={result.url}>
+                    <span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}{result.court && <small>{result.court}</small>}{result.year && <small>{result.year}</small>}</div><em>{isUkCase(result) && isBailiiUrl(result.url) ? "BAILII may show an anti-bot check · use the official search option below" : isUkCase(result) ? "Open original judgment · UK AI summaries await licence confirmation" : "Open source · AI briefs are currently available for Kenyan judgments only"}</em><div className="kl-result-actions">{isUkCase(result) && isBailiiUrl(result.url) && <a className="kl-result-action kl-result-action-primary" href={officialUkSearchUrl(result)} target="_blank" rel="noopener noreferrer">Search official UK archive <ArrowUpRight size={14} aria-hidden="true" /></a>}<a className="kl-result-action" href={result.url} target="_blank" rel="noopener noreferrer">{isBailiiUrl(result.url) ? "Try original BAILII source" : "Open source"} <ArrowUpRight size={14} aria-hidden="true" /></a></div></span><ArrowUpRight className="kl-result-row-icon" size={17} aria-hidden="true" />
+                  </div>
                 ) : (
                   <button type="button" className={`kl-result-button${selectedCase?.url === result.url ? " active" : ""}`} key={result.url} onClick={() => void summarizeCase(result)} disabled={summaryBusy}>
                     <span><strong>{result.title}</strong><div className="kl-badges"><small>{result.source}</small><small>{result.jurisdiction}</small>{result.citation && <small>{result.citation}</small>}{result.court && <small>{result.court}</small>}{result.year && <small>{result.year}</small>}</div><em>{selectedCase?.url === result.url && summaryBusy ? "Reading judgment and preparing AI brief…" : selectedCase?.url === result.url && summaryError ? "Source unreadable — choose another case" : selectedCase?.url === result.url && summary ? "AI case brief shown above" : "Extract case facts + generate AI brief"}</em></span>
