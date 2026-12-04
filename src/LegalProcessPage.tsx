@@ -64,19 +64,48 @@ export default function LegalProcessPage() {
   const [answerMode, setAnswerMode] = useState<"cards" | "normal">("cards");
   const [result, setResult] = useState<AIResult | null>(null);
   const [error, setError] = useState("");
+  const [fallbackNotice, setFallbackNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     const text = question.trim();
     if (!text || busy) return;
-    setBusy(true); setError(""); setResult(null);
-    try { setResult(await askAI({ feature: answerMode === "cards" ? "legal_process" : "legal_explain", mode: "general", messages: [{ role: "user", content: text }] })); }
-    catch (caught) { setError(caught instanceof Error ? caught.message : "The legal process guide is unavailable."); }
+    setBusy(true); setError(""); setFallbackNotice(""); setResult(null);
+    try {
+      setResult(await askAI({ feature: answerMode === "cards" ? "legal_process" : "legal_explain", mode: "general", messages: [{ role: "user", content: text }] }));
+    } catch (caught) {
+      const originalError = caught instanceof Error ? caught.message : "The legal process guide is unavailable.";
+      if (answerMode === "cards") {
+        try {
+          const fallback = await askAI({ feature: "legal_explain", mode: "general", messages: [{ role: "user", content: text }] });
+          setAnswerMode("normal");
+          setResult(fallback);
+          setFallbackNotice("Cards could not be generated on this attempt, so we showed a source-grounded explanation instead. You can retry Cards below.");
+        } catch (fallbackError) {
+          const fallbackMessage = fallbackError instanceof Error ? fallbackError.message : "The explanation fallback also failed.";
+          setError(`Cards could not be generated. ${originalError} ${fallbackMessage}`);
+        }
+      } else {
+        setError(originalError);
+      }
+    }
     finally { setBusy(false); }
+  };
+  const retryCards = () => {
+    if (!question.trim() || busy) return;
+    setAnswerMode("cards");
+    setError("");
+    setFallbackNotice("");
+    setResult(null);
+    setBusy(true);
+    void askAI({ feature: "legal_process", mode: "general", messages: [{ role: "user", content: question.trim() }] })
+      .then(setResult)
+      .catch((caught) => setError(caught instanceof Error ? caught.message : "Cards are still unavailable. Please try again."))
+      .finally(() => setBusy(false));
   };
   const process = result ? readProcess(result.data) : null;
   return <div className="legal-process-page">
     <div className="legal-process-intro card card-pad"><div className="legal-process-icon"><Scale size={25} /></div><div><span className="section-label">Practical Kenyan-law orientation</span><h2>Ask a legal what-if.</h2><p>Describe a real-life situation and get an ordered process: what to do, why it matters, what you may need, and what to verify. This is a study aid, not a substitute for an advocate or the current official law.</p></div></div>
-    <div className="legal-process-layout"><form className="legal-process-form card card-pad" onSubmit={submit}><label>What are you trying to do?<textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Example: I want to open a small clothing business in Nairobi. What legal process should I follow?" rows={6} /></label><div className="legal-process-answer-mode"><span className="field-hint">How should I answer?</span><div className="legal-process-mode-buttons"><button type="button" className={answerMode === "cards" ? "selected" : ""} onClick={() => setAnswerMode("cards")}><ClipboardList size={15} /><span><strong>Cards with arrows</strong><small>Short step-by-step process</small></span></button><button type="button" className={answerMode === "normal" ? "selected" : ""} onClick={() => setAnswerMode("normal")}><Scale size={15} /><span><strong>Normal explanation</strong><small>Full written answer</small></span></button></div></div><div className="legal-process-examples"><span className="field-hint">Try an example</span>{examples.map((example) => <button type="button" key={example} onClick={() => setQuestion(example)}>{example}</button>)}</div><button className="primary-button" type="submit" disabled={busy || !question.trim()}>{busy ? <><Loader2 size={15} className="legal-process-spin" /> {answerMode === "cards" ? "Building cards…" : "Writing explanation…"}</> : <><ClipboardList size={15} /> Answer my question</>}</button><p className="field-hint">For current licences, fees, forms, deadlines, and sector rules, the guide will mark items for official verification instead of pretending the model knows a live register.</p></form><section className="card card-pad legal-process-output">{error && <div className="connection-error">{error}</div>}{!result && !error && <div className="legal-process-empty"><ArrowRight size={25} /><h2>Your answer will appear here.</h2><p>Choose Cards with arrows or Normal explanation, then ask your legal what-if.</p></div>}{result && answerMode === "cards" && process && <ProcessCards process={process} />}{result && (answerMode === "normal" || !process) && <div><div className="legal-process-badge">{result.grounded ? "Source-grounded" : "General orientation"}</div><Markdown text={result.answer} /></div>}{result?.sources.length ? <div className="sa-sources legal-process-sources"><div className="section-label">Sources used</div>{result.sources.map((source) => <div className="sa-source" key={source.tag}><sup className="md-cite">{source.tag}</sup>{source.ref && /^https?:\/\//i.test(source.ref) ? <a href={source.ref} target="_blank" rel="noreferrer">{source.title} ↗</a> : <span>{source.title}{source.ref ? `, ${source.ref}` : ""}</span>}</div>)}</div> : null}</section></div>
+    <div className="legal-process-layout"><form className="legal-process-form card card-pad" onSubmit={submit}><label>What are you trying to do?<textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Example: I want to open a small clothing business in Nairobi. What legal process should I follow?" rows={6} /></label><div className="legal-process-answer-mode"><span className="field-hint">How should I answer?</span><div className="legal-process-mode-buttons"><button type="button" className={answerMode === "cards" ? "selected" : ""} onClick={() => setAnswerMode("cards")}><ClipboardList size={15} /><span><strong>Cards with arrows</strong><small>Short step-by-step process</small></span></button><button type="button" className={answerMode === "normal" ? "selected" : ""} onClick={() => setAnswerMode("normal")}><Scale size={15} /><span><strong>Normal explanation</strong><small>Full written answer</small></span></button></div></div><div className="legal-process-examples"><span className="field-hint">Try an example</span>{examples.map((example) => <button type="button" key={example} onClick={() => setQuestion(example)}>{example}</button>)}</div><button className="primary-button" type="submit" disabled={busy || !question.trim()}>{busy ? <><Loader2 size={15} className="legal-process-spin" /> {answerMode === "cards" ? "Building cards…" : "Writing explanation…"}</> : <><ClipboardList size={15} /> Answer my question</>}</button><p className="field-hint">For current licences, fees, forms, deadlines, and sector rules, the guide will mark items for official verification instead of pretending the model knows a live register.</p></form><section className="card card-pad legal-process-output">{error && <div className="connection-error">{error}{answerMode === "cards" && <button type="button" className="secondary-button" onClick={retryCards} disabled={busy || !question.trim()}>Retry Cards</button>}</div>}{fallbackNotice && <div className="legal-process-fallback" role="status">{fallbackNotice} <button type="button" className="secondary-button" onClick={retryCards} disabled={busy || !question.trim()}>Retry Cards</button></div>}{!result && !error && !fallbackNotice && <div className="legal-process-empty"><ArrowRight size={25} /><h2>Your answer will appear here.</h2><p>Choose Cards with arrows or Normal explanation, then ask your legal what-if.</p></div>}{result && answerMode === "cards" && process && <ProcessCards process={process} />}{result && (answerMode === "normal" || !process) && <div><div className="legal-process-badge">{result.grounded ? "Source-grounded" : "General orientation"}</div><Markdown text={result.answer} /></div>}{result?.sources.length ? <div className="sa-sources legal-process-sources"><div className="section-label">Sources used</div>{result.sources.map((source) => <div className="sa-source" key={source.tag}><sup className="md-cite">{source.tag}</sup>{source.ref && /^https?:\/\//i.test(source.ref) ? <a href={source.ref} target="_blank" rel="noreferrer">{source.title} ↗</a> : <span>{source.title}{source.ref ? `, ${source.ref}` : ""}</span>}</div>)}</div> : null}</section></div>
   </div>;
 }

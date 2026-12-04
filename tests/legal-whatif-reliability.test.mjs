@@ -51,3 +51,20 @@ test("Legal what-if calls get a 15–18 second bounded window while ordinary req
   assert.equal(boundedProviderTimeoutMs(undefined, 1_000, "chat"), 8_000);
   assert.equal(boundedProviderTimeoutMs(undefined, 10_000, "exam_analysis"), 15_000);
 });
+
+test("Cards failures have a useful normal-explanation fallback and an explicit Cards retry", () => {
+  assert.match(page, /const originalError = caught instanceof Error/);
+  assert.match(page, /feature: "legal_explain"/);
+  assert.match(page, /Cards could not be generated on this attempt/);
+  assert.match(page, /const retryCards = \(\) =>/);
+  assert.match(page, /feature: "legal_process"/);
+  assert.match(page, />Retry Cards<\/button>/);
+  assert.match(page, /setBusy\(true\)/);
+});
+
+test("A successful structured response still renders cards, while malformed data is not treated as cards", () => {
+  assert.match(page, /result && answerMode === "cards" && process && <ProcessCards process=\{process\} \/>/);
+  assert.match(page, /result && \(answerMode === "normal" \|\| !process\)/);
+  assert.match(edge, /data = parseJsonObject\(answer\)/);
+  assert.match(edge, /hasLegalProcessSteps\(parseJsonObject\(text\)\)/);
+});
