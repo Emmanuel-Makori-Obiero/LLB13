@@ -1310,10 +1310,18 @@ Deno.serve(async (req) => {
       try {
         r = await callChain(msgs, {
           feature,
+          // Book metadata is an assistive upload step, not a long research job.
+          // Stop the provider fan-out after a bounded window so the form can
+          // return to the user with a safe local fallback.
+          deadlineMs: feature === "book_metadata" ? 25_000 : undefined,
           temperature: strict ? 0.1 : 0.3,
           json: FEATURES[feature].json,
-          fast: feature === "study_plan",
-          maxTokens: feature === "study_plan" || feature === "notes_review" ? 10_000 : undefined,
+          // Metadata is a small extraction task. Disable reasoning and cap the
+          // response so a slow provider cannot spend the whole fallback budget.
+          fast: feature === "study_plan" || feature === "book_metadata",
+          maxTokens: feature === "book_metadata"
+            ? 1_200
+            : feature === "study_plan" || feature === "notes_review" ? 10_000 : undefined,
           validateResponse: feature === "legal_process"
             ? (text) => hasLegalProcessSteps(parseJsonObject(text))
             : feature === "notes_review"

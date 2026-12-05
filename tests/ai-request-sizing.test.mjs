@@ -55,7 +55,11 @@ test("the endpoint retries 413s while protecting complete document-review paths"
 
 test("Library metadata failure remains recoverable and uses a small opening sample", () => {
   assert.match(handler, /feature === "book_metadata"[\s\S]*Your file is still selected/);
-  assert.match(app, /BOOK TEXT \(opening sample\):\\n\$\{text\.slice\(0, 12_000\)\}/);
+  assert.match(app, /BOOK TEXT \(opening sample\):\\n\$\{text\.slice\(0, 5_000\)\}/);
+  assert.match(handler, /deadlineMs: feature === "book_metadata" \? 25_000/);
+  assert.match(handler, /maxTokens: feature === "book_metadata"/);
+  assert.match(app, /The provider returned no usable book details/);
+  assert.match(app, /filename was used as the title/);
 });
 
 test("Library upload indexing reuses the exact text extracted for metadata", () => {

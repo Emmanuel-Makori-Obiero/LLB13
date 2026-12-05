@@ -4900,7 +4900,7 @@ function MaterialForm({
           {
             role: "user",
             // Metadata only needs an opening sample; full text is indexed after the user saves the Library item.
-            content: `Inspect this uploaded book. Available units are: ${availableUnits || "none"}. Choose a matching unit only from that list. File name: ${selectedFile.name}\n\nBOOK TEXT (opening sample):\n${text.slice(0, 12_000)}`,
+            content: `Inspect this uploaded book. Available units are: ${availableUnits || "none"}. Choose a matching unit only from that list. File name: ${selectedFile.name}\n\nBOOK TEXT (opening sample):\n${text.slice(0, 5_000)}`,
           },
         ],
       });
@@ -4913,6 +4913,9 @@ function MaterialForm({
         source?: string;
         date?: string;
       } | null;
+      if (!metadata || typeof metadata !== "object") {
+        throw new Error("The provider returned no usable book details.");
+      }
       const matchingUnit = metadata?.unit === "All units"
         ? "All units"
         : units.find((unit) => unit.name === metadata?.unit)?.name;
@@ -4933,10 +4936,17 @@ function MaterialForm({
       }));
       setExtractNote("Details extracted. Review them before saving. Scanned pages were read with OCR; check names, case citations, and section numbers against the original PDF.");
     } catch (error) {
+      const filenameTitle = selectedFile.name
+        .replace(/\.[^.]+$/, "")
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      setForm((current) => ({
+        ...current,
+        title: current.title || filenameTitle,
+      }));
       setExtractNote(
-        error instanceof Error
-          ? error.message
-          : "Could not extract book details. Enter them manually.",
+        `Automatic extraction could not finish. The file is still selected and its filename was used as the title; review the details below and complete them manually. ${error instanceof Error ? error.message.split(" [")[0] : ""}`.trim(),
       );
     } finally {
       setExtracting(false);
