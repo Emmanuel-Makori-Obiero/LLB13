@@ -153,6 +153,7 @@ export async function callChain(
     feature?: string;
     validateResponse?: (text: string) => boolean;
     excludeProviderModels?: Set<string>;
+    oneKeyPerRoute?: boolean;
   },
   ): Promise<ChainResult> {
   const started = Date.now();
@@ -199,6 +200,7 @@ export async function callChain(
     keyCursors.set(ent.keyEnv, cursor + 1);
     let transientKeyRetries = 0;
     for (const [keyIndex, keyEntry] of keyCandidates.entries()) {
+      if (opts.oneKeyPerRoute && keyIndex > 0) break;
       const key = keyEntry.value;
       const slotLabel = keyEntry.slot > 0 ? `#${keyEntry.slot}` : "#legacy";
       const eid = `${id(ent)}${slotLabel}`;
@@ -1327,13 +1329,14 @@ Deno.serve(async (req) => {
         try {
           const panelResult = await callChain(panelMessages, {
             feature,
-            deadlineMs: 12_000,
-            perCallMs: 8_000,
+            deadlineMs: 24_000,
+            perCallMs: 5_000,
             temperature: 0.1,
             json: true,
             fast: true,
             maxTokens: 900,
             excludeProviderModels: excludedProviderModels,
+            oneKeyPerRoute: true,
             validateResponse: (text) => hasOriginalityReview(parseJsonObject(text)),
           });
           const value = parseJsonObject(panelResult.text);

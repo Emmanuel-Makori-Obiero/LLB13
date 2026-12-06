@@ -185,7 +185,7 @@ async function askAISingle(
       // Provider-by-provider diagnostics are useful to developers, but a long
       // key list makes the upload form unreadable. Keep the user-facing metadata
       // error short; the Edge Function logs and response still retain attempts.
-      if (args.feature !== "book_metadata" && Array.isArray(body?.attempts) && body.attempts.length)
+      if (args.feature !== "book_metadata" && args.feature !== "writing_originality" && Array.isArray(body?.attempts) && body.attempts.length)
         msg += ` [${body.attempts
           .map(
             (a: { id: string; status: string; detail?: string }) =>

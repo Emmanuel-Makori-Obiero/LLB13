@@ -45,6 +45,8 @@ test("the review is an independent Assignment Review entry", () => {
 
 test("backend obtains up to three independent opinions and excludes used routes", () => {
   assert.match(handler, /for \(let panelIndex = 0; panelIndex < 3; panelIndex \+= 1\)/);
+  assert.match(handler, /oneKeyPerRoute: true/);
+  assert.match(handler, /deadlineMs: 24_000/);
   assert.match(handler, /excludeProviderModels: excludedProviderModels/);
   assert.match(handler, /excludedProviderModels\.add\(`\$\{panelResult\.provider\}:\$\{panelResult\.model\}`\)/);
   assert.match(handler, /route_excluded/);
@@ -60,6 +62,7 @@ test("backend combines scores into a range and confidence level", () => {
 
 test("provider credentials stay in the server-side function", () => {
   assert.doesNotMatch(page, /GEMINI_API_KEY|GROQ_API_KEY|OPENROUTER_API_KEY/);
+  assert.match(ai, /args\.feature !== "writing_originality"/);
   assert.match(handler, /secretKeyEntries/);
 });
 
