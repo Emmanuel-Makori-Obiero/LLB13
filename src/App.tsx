@@ -151,6 +151,7 @@ const DailyCasePage = lazy(() => import("./DailyCasePage"));
 const AttendancePage = lazy(() => import("./AttendancePage"));
 const GroupsPage = lazy(() => import("./GroupsPage"));
 const GroupAttendancePage = lazy(() => import("./GroupAttendancePage"));
+const ClubsFeature = lazy(() => import("./ClubsFeature"));
 
 const CareerResearchPage = lazy(() => import("./CareerResearchPage"));
 const CourseOutlinePage = lazy(() => import("./CourseOutlinePage"));
@@ -186,6 +187,7 @@ const nav = [
   { id: "units", label: "Units", icon: BookOpen },
   { id: "discussions", label: "Discussions", icon: MessageSquare },
   { id: "groups", label: "Groups", icon: Users },
+  { id: "clubs", label: "Law Clubs", icon: Users },
   { id: "group-attendance", label: "Group attendance", icon: ClipboardCheck },
   { id: "transcribe", label: "Transcribe", icon: Mic },
   { id: "assistant", label: "Study assistant", icon: Sparkles },
@@ -213,7 +215,7 @@ const MORE_TOOL_GROUPS = [
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
   { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities"] },
   { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
-  { label: "Community", ids: ["group-attendance", "counsellor"] },
+  { label: "Community", ids: ["clubs", "group-attendance", "counsellor"] },
 ] as const;
 const validViews = new Set([
   ...nav.map((item) => item.id),
@@ -241,6 +243,7 @@ const CURRENT_PRIVACY_VERSION = "2026-11-09";
 const CURRENT_TERMS_VERSION = "2026-11-09";
 const viewFromPath = () => {
   const path = window.location.pathname.replace(/^\/+|\/+$/g, "");
+  if (path.startsWith("clubs/")) return "club-public";
   if (path.startsWith("meetings/")) return "meeting";
   if (path.startsWith("units/")) return "unit";
   if (path.startsWith("library/materials/")) return "reader";
@@ -1112,6 +1115,12 @@ function App() {
       </>
     );
   if (view === "public-playlist") return <PublicPlaylistPage />;
+  if (view === "club-public")
+    return (
+      <Suspense fallback={<div className="auth-page"><p className="subheading">Opening the club page…</p></div>}>
+        <ClubsFeature mode="public" slug={window.location.pathname.split("/").filter(Boolean)[1] ?? ""} userId={userId} />
+      </Suspense>
+    );
   if (view === "privacy" || view === "terms" || view === "contact") return <LegalPage kind={view as LegalPageKind} onBack={() => setPage("dashboard")} />;
   if (authLoading)
     return (
@@ -1158,12 +1167,12 @@ function App() {
       <LandingPage
         configured={isSupabaseConfigured}
         onSignIn={() => {
-          if (window.location.pathname === "/arena" && window.location.search)
+          if (window.location.pathname === "/clubs" || (window.location.pathname === "/arena" && window.location.search))
             window.sessionStorage.setItem("group13-post-auth-path", `${window.location.pathname}${window.location.search}`);
           setPage("login");
         }}
         onSignUp={() => {
-          if (window.location.pathname === "/arena" && window.location.search)
+          if (window.location.pathname === "/clubs" || (window.location.pathname === "/arena" && window.location.search))
             window.sessionStorage.setItem("group13-post-auth-path", `${window.location.pathname}${window.location.search}`);
           setPage("signup");
         }}
@@ -1521,6 +1530,7 @@ function App() {
           )}
           {view === "attendance" && <Suspense fallback={<div className="subheading">Opening attendance…</div>}><AttendancePage lessons={lessons} userId={userId} /></Suspense>}
           {view === "groups" && <Suspense fallback={<div className="subheading">Opening study groups…</div>}><GroupsPage /></Suspense>}
+          {view === "clubs" && <Suspense fallback={<div className="subheading">Opening Law Clubs…</div>}><ClubsFeature mode="manage" userId={userId} /></Suspense>}
           {view === "group-attendance" && (isAdmin
             ? <Suspense fallback={<div className="subheading">Opening group attendance…</div>}><GroupAttendancePage /></Suspense>
             : <div className="card card-pad empty">Group attendance is available to accounts with the verified admin role.</div>)}

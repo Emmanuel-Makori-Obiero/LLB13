@@ -68,3 +68,12 @@
 - [ ] A curated starter list includes verified foundational UK case metadata (including Donoghue v Stevenson) so older authorities can be found when the live API does not return them; the curated list contains metadata and outbound source links only, not copied judgment text or copied search results.
 - [ ] Automated discovery does not scrape or store BAILII search results or judgment pages, bulk-download UK judgments, or build a UK judgment index. The Find Case Law search runs only in response to a user query, and the page displays the Open Justice Licence v2.0 attribution.
 - [ ] Kenyan case briefs continue to work. UK judgment text is not fetched or sent to AI until the applicable National Archives computational-analysis licence is granted; the student-requested UK AI summary remains incomplete until that permission is confirmed.
+
+## Integrated Law Clubs feature
+- [x] A signed-in club manager can create a club profile in Law Hub and immediately copy a shareable `lawhub.co.ke/clubs/<slug>` link; club details, logo/cover, committee roles/photos, and activities can be edited later.
+- [x] Public `/clubs/:slug` routes load directly without signing in and fill the page template from the saved club profile, leadership, and published activities; there is no wildcard subdomain or DNS setup.
+- [x] Clubs can publish/unpublish activities, choose whether each activity appears in the public landing-page carousel, and open or close activity registration.
+- [x] Public member and activity forms submit to the Law Hub database with club/activity associations; the club owner can review submissions in an authenticated inbox, while anonymous visitors and other clubs cannot read them.
+- [x] Storage rules restrict club image uploads/management to the owning club account; public access is limited to published club-facing content and public images.
+- [x] The existing administrator-managed club-poster carousel remains separate and unchanged; the WhatsApp bot is not part of this feature.
+- [x] Route manifest and feature guide include both management and public club paths. Run focused tests, `npm run check`, and `npm run build`; inspect RLS grants and policies before applying the additive migration to the live project.

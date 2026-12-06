@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import InstallButton from "./InstallButton";
 import { useTheme } from "./theme";
+import FeaturedClubActivities from "./FeaturedClubActivities";
 import "./landing.css";
 
 type LandingPageProps = {
@@ -285,6 +286,7 @@ export default function LandingPage({
         <nav className="g13-site-nav" aria-label="Main navigation">
           <a href="#the-method">The method</a>
           <a href="#inside">Inside the hub</a>
+          <a href="/clubs">Law clubs</a>
           <a href="/features">All features</a>
           <a href="/cases">Case law</a>
           <button className="g13-theme-button" type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>{theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}</button>
@@ -332,6 +334,7 @@ export default function LandingPage({
             <div className="g13-hero-public-links">
               <a className="g13-hero-guide-link" href="/features">See all platform features <ArrowRight size={14} /></a>
               <a className="g13-hero-guide-link" href="/cases">Search Kenyan case law <ArrowRight size={14} /></a>
+              <a className="g13-hero-guide-link" href="/clubs">Law clubs <ArrowRight size={14} /></a>
             </div>
             <p className="g13-access-note" role={signedInPreview ? "status" : undefined} aria-live={signedInPreview ? "polite" : undefined}>
               {signedInPreview ? <><span className="g13-opening-dot" /> Opening your workspace…</> : <><LockKeyhole size={13} /> For approved student accounts.</>}
@@ -411,6 +414,8 @@ export default function LandingPage({
             </article>
           </div>
         </section>
+
+        <FeaturedClubActivities />
 
         <section className="g13-reading-room" aria-labelledby="g13-reading-title">
           <div className="g13-reading-copy">

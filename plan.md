@@ -34,3 +34,18 @@ UK judgment text must not be fetched or sent to AI by this feature until the app
 
 ### Project structure
 `src/KenyaLawCasesPage.tsx` owns case search and source-link presentation; `src/lib/kenyaLaw.ts` merges cached/curated metadata with live Edge Function results; `src/lib/ukCases.ts` contains curated metadata only; `supabase/functions/kenya-law-search/index.ts` orchestrates source-specific searches and blocks UK judgment-text extraction; `supabase/functions/kenya-law-search/sources.ts` parses and validates official UK Atom entries alongside Kenya links; `tests/kenya-law-search.test.mjs` covers the combined search and source boundaries.
+
+## Law Clubs feature
+
+### Product and design
+Build club pages inside Law Hub on the selected subdirectory URL, `lawhub.co.ke/clubs/<slug>`. Clubs enter and update their details from the signed-in Law Clubs workspace; the public page fills its template from that saved profile, committee, and activity data. Each club receives a shareable link as soon as its profile is saved. Club activities may be individually featured in a carousel on the public Law Hub landing page.
+
+Public pages support open club-member and activity registration forms. Submissions are associated with the club and optional activity, then visible only in that club owner's authenticated inbox. The public page shows club identity, images, leadership roles, activities, and chosen links; registration contact details remain private. The current MVP uses the account that created the club as its manager. It does not include the WhatsApp bot, wildcard subdomains, or any DNS changes.
+
+### Implementation
+- Add additive Supabase tables for club profiles, committee/roles, activities, and private registration submissions with explicit grants, owner/public RLS, bounded form fields, and a dedicated image bucket.
+- Add shared club data types and owner-scoped/public-safe repository methods for profiles, committee, activities, uploads, featured activities, and registrations.
+- Add the authenticated `/clubs` manager, including profile editing, image upload, share-link copy, committee management, activity publishing/featuring, and a private registration inbox.
+- Add anonymous-accessible `/clubs/:slug` pages with member and activity forms that write submissions to the connected Law Hub database.
+- Add a separate public landing-page carousel for featured club activities; keep the existing admin-managed club-poster carousel unchanged.
+- Update routes, feature discovery, tests, and this backlog. Validate with project checks, focused tests, and the production build; apply only the reviewed additive migration after checking live migration history, then push the validated code to `origin/main`.

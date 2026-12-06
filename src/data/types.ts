@@ -307,6 +307,73 @@ export type ClubPoster = {
   created_at: string;
 };
 
+export type LawClub = {
+  id: string;
+  owner_id?: string;
+  slug: string;
+  name: string;
+  university: string;
+  tagline: string | null;
+  description: string | null;
+  website_url: string | null;
+  instagram_url: string | null;
+  logo_url: string | null;
+  cover_url: string | null;
+  is_published: boolean;
+  member_registration_open: boolean;
+  created_at: string;
+};
+
+export type LawClubCommitteeMember = {
+  id: string;
+  club_id: string;
+  name: string;
+  role: string;
+  photo_url: string | null;
+  sort_order: number;
+  created_at: string;
+};
+
+export type LawClubActivity = {
+  id: string;
+  club_id: string;
+  title: string;
+  summary: string | null;
+  description: string | null;
+  cover_url: string | null;
+  starts_at: string | null;
+  venue: string | null;
+  is_published: boolean;
+  is_featured: boolean;
+  registration_open: boolean;
+  created_at: string;
+};
+
+export type LawClubRegistrationKind = "member" | "activity";
+
+export type LawClubRegistration = {
+  id: string;
+  club_id: string;
+  activity_id: string | null;
+  kind: LawClubRegistrationKind;
+  name: string;
+  email: string;
+  phone: string | null;
+  message: string | null;
+  created_at: string;
+};
+
+export type LawClubPublicPageData = {
+  club: LawClub;
+  committee: LawClubCommitteeMember[];
+  activities: LawClubActivity[];
+};
+
+export type LawClubFeaturedActivity = {
+  activity: LawClubActivity;
+  club: Pick<LawClub, "slug" | "name" | "university" | "logo_url">;
+};
+
 export type LawReel = {
   id: string;
   title: string;

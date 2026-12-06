@@ -101,6 +101,14 @@
       "title": "Groups"
     },
     {
+      "path": "/clubs",
+      "title": "Law Clubs"
+    },
+    {
+      "path": "/clubs/:slug",
+      "title": "Law Club page"
+    },
+    {
       "path": "/group-attendance",
       "title": "Group attendance"
     },

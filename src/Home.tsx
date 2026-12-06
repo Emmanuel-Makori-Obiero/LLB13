@@ -19,7 +19,7 @@ const homeFeatureGroups = [
   { label: "Study", items: [{ id: "library", title: "Library", icon: Library }, { id: "daily-quiz", title: "Daily Quiz", icon: CheckSquare }, { id: "assistant", title: "Study assistant", icon: Sparkles }, { id: "guide", title: "Guided study", icon: BookOpen }] },
   { label: "Plan", items: [{ id: "timetable", title: "Timetable", icon: CalendarDays }, { id: "assignments", title: "Assignments", icon: FileText }, { id: "course-outline", title: "Course planner", icon: BookOpen }, { id: "todos", title: "My to-do", icon: CheckSquare }] },
   { label: "Practise", items: [{ id: "arena", title: "Games Hub", icon: Gavel }, { id: "exam-review", title: "Exam review", icon: FileText }, { id: "research", title: "Research writer", icon: Sparkles }, { id: "legal-process", title: "Legal what-ifs", icon: BookOpen }] },
-  { label: "Community", items: [{ id: "groups", title: "Study groups", icon: Users }, { id: "discussions", title: "Discussions", icon: Users }, { id: "opportunities", title: "Career research", icon: ArrowRight }, { id: "leaderboard", title: "Leaderboard", icon: Gavel }] },
+  { label: "Community", items: [{ id: "groups", title: "Study groups", icon: Users }, { id: "clubs", title: "Law Clubs", icon: Users }, { id: "discussions", title: "Discussions", icon: Users }, { id: "opportunities", title: "Career research", icon: ArrowRight }, { id: "leaderboard", title: "Leaderboard", icon: Gavel }] },
 ];
 export default function Home({ name, learnerLevel, learningPreference, lessons, todos, assignments, userId, unreadMessages, setPage }: Props) {
   const t = today();

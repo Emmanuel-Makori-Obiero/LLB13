@@ -32,6 +32,12 @@ import type {
   StudyGroup,
   StudyGroupMember,
   ClubPoster,
+  LawClub,
+  LawClubActivity,
+  LawClubCommitteeMember,
+  LawClubFeaturedActivity,
+  LawClubPublicPageData,
+  LawClubRegistration,
   DailyCase,
   LawReel,
 } from "./types";
@@ -173,6 +179,19 @@ export type Group13Repository = {
   getActiveClubPosters: () => Promise<ClubPoster[]>;
   adminCreateClubPoster: (input: { title: string; file: File; linkUrl: string; aiAnalysis: string; onProgress?: (stage: "checking" | "uploading" | "saving") => void }) => Promise<ClubPoster>;
   adminDeleteClubPoster: (poster: ClubPoster) => Promise<void>;
+  getMyLawClubs: () => Promise<LawClub[]>;
+  getPublicLawClubBySlug: (slug: string) => Promise<LawClubPublicPageData | null>;
+  createLawClub: (input: Pick<LawClub, "name" | "university" | "tagline" | "description" | "website_url" | "instagram_url">) => Promise<LawClub>;
+  updateLawClub: (id: string, patch: Partial<Pick<LawClub, "name" | "university" | "tagline" | "description" | "website_url" | "instagram_url" | "logo_url" | "cover_url" | "is_published" | "member_registration_open">>) => Promise<LawClub>;
+  getLawClubCommittee: (clubId: string) => Promise<LawClubCommitteeMember[]>;
+  saveLawClubCommittee: (clubId: string, rows: Array<Pick<LawClubCommitteeMember, "name" | "role" | "photo_url" | "sort_order">>) => Promise<LawClubCommitteeMember[]>;
+  getLawClubActivities: (clubId: string) => Promise<LawClubActivity[]>;
+  saveLawClubActivity: (input: Omit<LawClubActivity, "id" | "created_at"> & { id?: string }) => Promise<LawClubActivity>;
+  deleteLawClubActivity: (clubId: string, id: string) => Promise<void>;
+  submitLawClubRegistration: (input: Pick<LawClubRegistration, "club_id" | "activity_id" | "kind" | "name" | "email" | "phone" | "message">) => Promise<void>;
+  getLawClubRegistrations: (clubId: string) => Promise<LawClubRegistration[]>;
+  uploadLawClubAsset: (clubId: string, file: File) => Promise<string>;
+  getFeaturedLawClubActivities: () => Promise<LawClubFeaturedActivity[]>;
   getLawReels: (reelId?: string) => Promise<LawReel[]>;
   adminGetLawReels: () => Promise<LawReel[]>;
   adminCreateLawReel: (input: { title: string; caption: string; topic: string; sortOrder: number; isPublished: boolean; video: File; cover?: File | null; onProgress?: (percent: number) => void }) => Promise<LawReel>;
@@ -224,10 +243,49 @@ const MATERIAL_COLUMNS =
   "id,title,author,type,unit,topic,date,source,url,storage_path,owner_id,sharing_scope,university,file_sha256,target_years,archive_path,exam_year,exam_session,course_code,paper_variant,mime_type,file_size,ingestion_status,ingestion_error,metadata_confidence";
 const DISCUSSION_COLUMNS =
   "id,title,day,time,leader,status,prep,topics,instant,created_by";
+const LAW_CLUB_PROFILE_COLUMNS = "id,slug,name,university,tagline,description,website_url,instagram_url,logo_url,cover_url,is_published,member_registration_open,created_at";
+const LAW_CLUB_COMMITTEE_COLUMNS = "id,club_id,name,role,photo_url,sort_order,created_at";
+const LAW_CLUB_ACTIVITY_COLUMNS = "id,club_id,title,summary,description,cover_url,starts_at,venue,is_published,is_featured,registration_open,created_at";
+const LAW_CLUB_REGISTRATION_COLUMNS = "id,club_id,activity_id,kind,name,email,phone,message,created_at";
 
 function db() {
   if (!supabase) throw new Error("Supabase is not configured.");
   return supabase;
+}
+
+async function requireLawClubOwner(clubId: string) {
+  const client = db();
+  const { data: { user }, error: authError } = await client.auth.getUser();
+  if (authError || !user) throw new Error("Sign in to manage a Law Club.");
+  const { data: isOwner, error } = await client.rpc("is_law_club_owner", { p_club_id: clubId });
+  if (error) throw new Error(`Could not verify Law Club ownership: ${error.message}`);
+  if (isOwner !== true) throw new Error("You do not have permission to manage this Law Club.");
+  return { client };
+}
+
+function makeLawClubSlug(name: string) {
+  const slug = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90);
+  return slug.length >= 3 ? slug : `law-${slug || "club"}`;
+}
+
+function normalizeLawClubUrl(value: string | null | undefined, kind: "website" | "instagram" | "image") {
+  const trimmed = value?.trim() ?? "";
+  if (!trimmed) return null;
+  let candidate = trimmed;
+  if (kind === "instagram" && /^@[a-z0-9._]+$/i.test(trimmed)) {
+    candidate = `https://www.instagram.com/${trimmed.slice(1)}`;
+  } else if (!/^https?:\/\//i.test(trimmed)) {
+    if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) throw new Error("Use an http or https link.");
+    candidate = `https://${trimmed}`;
+  }
+  try {
+    const parsed = new URL(candidate);
+    if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname) throw new Error();
+    return parsed.toString();
+  } catch {
+    throw new Error(`Enter a valid ${kind === "instagram" ? "Instagram" : kind} URL.`);
+  }
 }
 
 const fileHashCache = new WeakMap<Blob, string>();
@@ -1318,6 +1376,175 @@ const supabaseRepository: Group13Repository = {
     if (storageError) throw new Error(`Could not delete poster file: ${storageError.message}`);
     const { error } = await client.from("club_posters").delete().eq("id", poster.id);
     if (error) throw new Error(`Could not delete poster: ${error.message}`);
+  },
+  getMyLawClubs: async () => {
+    const client = db();
+    const { data: { user }, error: authError } = await client.auth.getUser();
+    if (authError || !user) throw new Error("Sign in to manage your Law Clubs.");
+    const { data, error } = await client.rpc("get_my_law_clubs");
+    if (error) throw new Error(`Could not load your Law Clubs: ${error.message}`);
+    return (data ?? []) as LawClub[];
+  },
+  getPublicLawClubBySlug: async (slug) => {
+    const client = db();
+    const { data: clubData, error: clubError } = await client.from("law_clubs")
+      .select(LAW_CLUB_PROFILE_COLUMNS).eq("slug", slug).eq("is_published", true).maybeSingle();
+    if (clubError) throw new Error(`Could not open this Law Club page: ${clubError.message}`);
+    if (!clubData) return null;
+    const club = clubData as LawClub;
+    const [committeeResult, activityResult] = await Promise.all([
+      client.from("law_club_committee").select(LAW_CLUB_COMMITTEE_COLUMNS)
+        .eq("club_id", club.id).order("sort_order", { ascending: true }).order("created_at", { ascending: true }).limit(100),
+      client.from("law_club_activities").select(LAW_CLUB_ACTIVITY_COLUMNS)
+        .eq("club_id", club.id).eq("is_published", true)
+        .order("starts_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(100),
+    ]);
+    if (committeeResult.error) throw new Error(`Could not load club leadership: ${committeeResult.error.message}`);
+    if (activityResult.error) throw new Error(`Could not load club activities: ${activityResult.error.message}`);
+    return {
+      club,
+      committee: (committeeResult.data ?? []) as LawClubCommitteeMember[],
+      activities: (activityResult.data ?? []) as LawClubActivity[],
+    };
+  },
+  createLawClub: async (input) => {
+    const client = db();
+    const { data: { user }, error: authError } = await client.auth.getUser();
+    if (authError || !user) throw new Error("Sign in before creating a Law Club.");
+    const baseSlug = makeLawClubSlug(input.name);
+    const profileInput = {
+      ...input,
+      website_url: normalizeLawClubUrl(input.website_url, "website"),
+      instagram_url: normalizeLawClubUrl(input.instagram_url, "instagram"),
+    };
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const suffix = attempt === 0 ? "" : `-${attempt + 1}`;
+      const slug = `${baseSlug.slice(0, 100 - suffix.length)}${suffix}`;
+      const { data, error } = await client.from("law_clubs")
+        .insert({ ...profileInput, owner_id: user.id, slug })
+        .select(LAW_CLUB_PROFILE_COLUMNS).single();
+      if (!error && data) return data as LawClub;
+      if (error?.code !== "23505") throw new Error(`Could not create your Law Club: ${error?.message ?? "No profile was returned."}`);
+    }
+    throw new Error("A unique club link could not be generated. Try a more distinctive club name.");
+  },
+  updateLawClub: async (id, patch) => {
+    const { client } = await requireLawClubOwner(id);
+    const normalizedPatch = { ...patch };
+    if ("website_url" in patch) normalizedPatch.website_url = normalizeLawClubUrl(patch.website_url, "website");
+    if ("instagram_url" in patch) normalizedPatch.instagram_url = normalizeLawClubUrl(patch.instagram_url, "instagram");
+    if ("logo_url" in patch) normalizedPatch.logo_url = normalizeLawClubUrl(patch.logo_url, "image");
+    if ("cover_url" in patch) normalizedPatch.cover_url = normalizeLawClubUrl(patch.cover_url, "image");
+    const { data, error } = await client.from("law_clubs").update(normalizedPatch)
+      .eq("id", id).select(LAW_CLUB_PROFILE_COLUMNS).single();
+    if (error) throw new Error(`Could not update your Law Club: ${error.message}`);
+    return data as LawClub;
+  },
+  getLawClubCommittee: async (clubId) => {
+    const { client } = await requireLawClubOwner(clubId);
+    const { data, error } = await client.from("law_club_committee")
+      .select(LAW_CLUB_COMMITTEE_COLUMNS).eq("club_id", clubId)
+      .order("sort_order", { ascending: true }).order("created_at", { ascending: true }).limit(100);
+    if (error) throw new Error(`Could not load club leadership: ${error.message}`);
+    return (data ?? []) as LawClubCommitteeMember[];
+  },
+  saveLawClubCommittee: async (clubId, rows) => {
+    const { client } = await requireLawClubOwner(clubId);
+    const { error: deleteError } = await client.from("law_club_committee").delete().eq("club_id", clubId);
+    if (deleteError) throw new Error(`Could not update club leadership: ${deleteError.message}`);
+    const cleanRows = rows.map((row, index) => ({
+      club_id: clubId,
+      name: row.name.trim(),
+      role: row.role.trim(),
+      photo_url: row.photo_url?.trim() || null,
+      sort_order: index,
+    })).filter((row) => row.name && row.role);
+    if (!cleanRows.length) return [];
+    const { data, error } = await client.from("law_club_committee").insert(cleanRows)
+      .select(LAW_CLUB_COMMITTEE_COLUMNS);
+    if (error) throw new Error(`Could not save club leadership: ${error.message}`);
+    return (data ?? []) as LawClubCommitteeMember[];
+  },
+  getLawClubActivities: async (clubId) => {
+    const { client } = await requireLawClubOwner(clubId);
+    const { data, error } = await client.from("law_club_activities")
+      .select(LAW_CLUB_ACTIVITY_COLUMNS).eq("club_id", clubId)
+      .order("starts_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(200);
+    if (error) throw new Error(`Could not load club activities: ${error.message}`);
+    return (data ?? []) as LawClubActivity[];
+  },
+  saveLawClubActivity: async (input) => {
+    const { client } = await requireLawClubOwner(input.club_id);
+    const payload = {
+      club_id: input.club_id,
+      title: input.title.trim(),
+      summary: input.summary?.trim() || null,
+      description: input.description?.trim() || null,
+      cover_url: input.cover_url?.trim() || null,
+      starts_at: input.starts_at || null,
+      venue: input.venue?.trim() || null,
+      is_published: input.is_published,
+      is_featured: input.is_featured,
+      registration_open: input.registration_open,
+    };
+    const query = input.id
+      ? client.from("law_club_activities").update(payload).eq("id", input.id).eq("club_id", input.club_id)
+      : client.from("law_club_activities").insert(payload);
+    const { data, error } = await query.select(LAW_CLUB_ACTIVITY_COLUMNS).single();
+    if (error) throw new Error(`Could not save club activity: ${error.message}`);
+    return data as LawClubActivity;
+  },
+  deleteLawClubActivity: async (clubId, id) => {
+    const { client } = await requireLawClubOwner(clubId);
+    const { error } = await client.from("law_club_activities").delete()
+      .eq("id", id).eq("club_id", clubId);
+    if (error) throw new Error(`Could not delete club activity: ${error.message}`);
+  },
+  submitLawClubRegistration: async (input) => {
+    const { error } = await db().from("law_club_registrations").insert({
+      club_id: input.club_id,
+      activity_id: input.activity_id,
+      kind: input.kind,
+      name: input.name.trim(),
+      email: input.email.trim(),
+      phone: input.phone?.trim() || null,
+      message: input.message?.trim() || null,
+    });
+    if (error) throw new Error(`Could not send your registration: ${error.message}`);
+  },
+  getLawClubRegistrations: async (clubId) => {
+    const { client } = await requireLawClubOwner(clubId);
+    const { data, error } = await client.from("law_club_registrations")
+      .select(LAW_CLUB_REGISTRATION_COLUMNS).eq("club_id", clubId)
+      .order("created_at", { ascending: false }).limit(250);
+    if (error) throw new Error(`Could not load club registrations: ${error.message}`);
+    return (data ?? []) as LawClubRegistration[];
+  },
+  uploadLawClubAsset: async (clubId, file) => {
+    const { client } = await requireLawClubOwner(clubId);
+    const fileTypeExtensions: Record<string, string> = {
+      "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+      "image/gif": "gif", "image/avif": "avif",
+    };
+    if (!fileTypeExtensions[file.type]) throw new Error("Choose a JPEG, PNG, WebP, GIF, or AVIF image.");
+    if (file.size > 5 * 1024 * 1024) throw new Error("Club images must be 5 MB or smaller.");
+    const path = `${clubId}/${makeId()}.${fileTypeExtensions[file.type]}`;
+    const { error } = await client.storage.from("law-club-assets").upload(path, file, {
+      cacheControl: "3600", upsert: false, contentType: file.type,
+    });
+    if (error) throw new Error(`Could not upload club image: ${error.message}`);
+    return client.storage.from("law-club-assets").getPublicUrl(path).data.publicUrl;
+  },
+  getFeaturedLawClubActivities: async () => {
+    const { data, error } = await db().from("law_club_activities")
+      .select(`${LAW_CLUB_ACTIVITY_COLUMNS},law_clubs!inner(slug,name,university,logo_url)`)
+      .eq("is_featured", true).eq("is_published", true).eq("law_clubs.is_published", true)
+      .order("starts_at", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(8);
+    if (error) throw new Error(`Could not load featured club activities: ${error.message}`);
+    return ((data ?? []) as unknown as Array<LawClubActivity & { law_clubs: LawClubFeaturedActivity["club"] }>).map(({ law_clubs, ...activity }) => ({
+      activity: activity as LawClubActivity,
+      club: law_clubs,
+    }));
   },
   getLawReels: async (reelId?: string) => {
     const client = db();

@@ -1,0 +1,257 @@
+.lc-carousel-section {
+  --lc-carousel-forest: #163a34;
+  --lc-carousel-forest-deep: #102a25;
+  --lc-carousel-cream: #f6f2e9;
+  --lc-carousel-paper: #fffdf8;
+  --lc-carousel-wine: #752f43;
+  --lc-carousel-ink: #202823;
+  --lc-carousel-muted: #68736d;
+  --lc-carousel-line: #ded9ce;
+  margin: clamp(34px, 6vw, 76px) 0;
+  padding: clamp(24px, 4.7vw, 54px) clamp(18px, 4vw, 48px);
+  overflow: hidden;
+  border: 1px solid var(--lc-carousel-line);
+  background: var(--lc-carousel-cream);
+  color: var(--lc-carousel-ink);
+}
+
+.lc-carousel-heading-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.lc-carousel-heading-copy { max-width: 620px; }
+
+.lc-carousel-eyebrow {
+  margin: 0 0 8px;
+  color: var(--lc-carousel-wine);
+  font: 700 0.69rem/1.3 system-ui, sans-serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.lc-carousel-heading-copy h2 {
+  margin: 0;
+  color: var(--lc-carousel-forest-deep);
+  font: 600 clamp(1.8rem, 3.6vw, 2.65rem)/1.08 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.035em;
+}
+
+.lc-carousel-intro {
+  max-width: 50ch;
+  margin: 10px 0 0;
+  color: var(--lc-carousel-muted);
+  font: 400 0.94rem/1.6 system-ui, sans-serif;
+}
+
+.lc-carousel-controls {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.lc-carousel-arrow {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid var(--lc-carousel-forest);
+  border-radius: 50%;
+  background: var(--lc-carousel-paper);
+  color: var(--lc-carousel-forest);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.lc-carousel-arrow:hover:not(:disabled) {
+  background: var(--lc-carousel-forest);
+  color: #fff;
+}
+
+.lc-carousel-arrow:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.lc-carousel-arrow:focus-visible,
+.lc-carousel-rail:focus-visible,
+.lc-carousel-card:focus-visible {
+  outline: 3px solid var(--lc-carousel-wine);
+  outline-offset: 3px;
+}
+
+.lc-carousel-rail {
+  display: grid;
+  grid-auto-columns: minmax(0, 86%);
+  grid-auto-flow: column;
+  gap: 16px;
+  padding: 3px 3px 12px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-color: var(--lc-carousel-forest) #e4dfd4;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lc-carousel-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--lc-carousel-line);
+  background: var(--lc-carousel-paper);
+  color: inherit;
+  text-decoration: none;
+  scroll-snap-align: start;
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.lc-carousel-card:hover {
+  transform: translateY(-3px);
+  border-color: #a9b8ae;
+  box-shadow: 0 10px 26px rgb(22 58 52 / 10%);
+}
+
+.lc-carousel-cover {
+  position: relative;
+  display: grid;
+  height: 154px;
+  place-items: center;
+  overflow: hidden;
+  background: var(--lc-carousel-forest);
+}
+
+.lc-carousel-cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lc-carousel-cover-placeholder {
+  color: rgb(255 253 248 / 24%);
+  font: 600 3.2rem/1 Georgia, "Times New Roman", serif;
+  letter-spacing: 0.08em;
+}
+
+.lc-carousel-logo {
+  position: absolute;
+  right: 13px;
+  bottom: 12px;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 50%;
+  background: var(--lc-carousel-paper);
+  object-fit: contain;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+}
+
+.lc-carousel-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 17px 17px 18px;
+}
+
+.lc-carousel-club {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0 0 12px;
+  color: var(--lc-carousel-forest);
+  font: 700 0.78rem/1.4 system-ui, sans-serif;
+}
+
+.lc-carousel-club span {
+  color: var(--lc-carousel-muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.lc-carousel-card h3 {
+  margin: 0;
+  color: var(--lc-carousel-forest-deep);
+  font: 600 1.24rem/1.2 Georgia, "Times New Roman", serif;
+}
+
+.lc-carousel-summary {
+  display: -webkit-box;
+  min-height: 4.5em;
+  margin: 9px 0 12px;
+  overflow: hidden;
+  color: #505b55;
+  font: 400 0.86rem/1.5 system-ui, sans-serif;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.lc-carousel-meta {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  margin: auto 0 15px;
+  padding: 12px 0 0;
+  border-top: 1px solid #eae6de;
+  color: var(--lc-carousel-muted);
+  font: 400 0.76rem/1.4 system-ui, sans-serif;
+  list-style: none;
+}
+
+.lc-carousel-meta li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.lc-carousel-meta svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--lc-carousel-wine);
+}
+
+.lc-carousel-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  color: var(--lc-carousel-wine);
+  font: 700 0.78rem/1.4 system-ui, sans-serif;
+}
+
+@media (min-width: 600px) {
+  .lc-carousel-rail { grid-auto-columns: minmax(0, 48%); }
+  .lc-carousel-cover { height: 174px; }
+}
+
+@media (min-width: 900px) {
+  .lc-carousel-rail { grid-auto-columns: minmax(0, 31%); }
+  .lc-carousel-cover { height: 184px; }
+}
+
+@media (min-width: 1240px) {
+  .lc-carousel-rail { grid-auto-columns: minmax(0, 24%); }
+}
+
+@media (max-width: 520px) {
+  .lc-carousel-section { padding: 23px 16px; }
+  .lc-carousel-heading-row { align-items: flex-start; }
+  .lc-carousel-intro { font-size: 0.86rem; }
+  .lc-carousel-controls { gap: 6px; }
+  .lc-carousel-arrow { width: 37px; height: 37px; }
+  .lc-carousel-rail { grid-auto-columns: minmax(0, 88%); gap: 12px; }
+  .lc-carousel-cover { height: 146px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-carousel-arrow,
+  .lc-carousel-card { transition: none; }
+  .lc-carousel-card:hover { transform: none; }
+  .lc-carousel-rail { scroll-behavior: auto; }
+}

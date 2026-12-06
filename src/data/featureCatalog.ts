@@ -444,13 +444,27 @@ export const featureCatalog: FeatureEntry[] = [
     benefit: "Keeps your identity and workspace appearance up to date and makes account options easy to find.",
   },
   {
+    id: "law_clubs",
+    title: "Law Clubs and shareable club pages",
+    category: "Community",
+    availability: "new",
+    access: "Sign in to create and manage a club. Public club pages and open registration forms can be viewed without signing in.",
+    capabilities: [
+      "Create a shareable Law Hub page at /clubs/your-club with the club profile, photos, leadership roles, and activities.",
+      "Update the public page, publish activities, and optionally feature an activity on the Law Hub landing page.",
+      "Receive member and activity registration submissions in a private club inbox.",
+    ],
+    howToUse: "Sign in and open Law Clubs. Create the club profile, add committee members and activities, then copy the generated link to share. Review registration submissions from the same dashboard.",
+    benefit: "Gives a law club one shareable home inside Law Hub, with activities and registrations connected to its account instead of a separate site.",
+  },
+  {
     id: "public_feature_directory",
     title: "Public all-features directory",
     category: "Start here",
     availability: "new",
     access: "Available to everyone without signing in at /features.",
     capabilities: [
-      "Explains all 35 member-facing feature areas, including the scanner, Kenya Law case finder and this directory.",
+      "Explains all 36 member-facing feature areas, including the scanner, Kenya Law case finder and this directory.",
       "Searches the guide and filters entries by study area or availability.",
     ],
     howToUse: "Choose All features from the landing page or open /features. Search for a task, select a category or availability filter, and expand a feature to see its purpose and how to use it.",
