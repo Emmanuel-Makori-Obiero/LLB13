@@ -156,6 +156,7 @@ const CareerResearchPage = lazy(() => import("./CareerResearchPage"));
 const CourseOutlinePage = lazy(() => import("./CourseOutlinePage"));
 const SupportPage = lazy(() => import("./SupportPage"));
 const MessagesPage = lazy(() => import("./MessagesPage"));
+const WritingOriginalityPage = lazy(() => import("./WritingOriginalityPage"));
 const ConstitutionPage = lazy(() => import("./ConstitutionPage"));
 const ActsPage = lazy(() => import("./ActsPage"));
 const BillsPage = lazy(() => import("./BillsPage"));
@@ -181,6 +182,7 @@ const nav = [
   { id: "review", label: "Review notes", icon: ClipboardCheck },
   { id: "music", label: "Music & media", icon: Music2 },
   { id: "assignment-helper", label: "AI assignment helper", icon: Sparkles },
+  { id: "originality", label: "Writing originality", icon: Sparkles },
   { id: "units", label: "Units", icon: BookOpen },
   { id: "discussions", label: "Discussions", icon: MessageSquare },
   { id: "groups", label: "Groups", icon: Users },
@@ -207,7 +209,7 @@ const PRIMARY_NAV_IDS = new Set([
 ]);
 const ADMIN_ONLY_VIEWS = new Set(["members"]);
 const MORE_TOOL_GROUPS = [
-  { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper"] },
+  { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "originality"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
   { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities"] },
   { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
@@ -1786,6 +1788,11 @@ function App() {
           {view === "assignment-helper" && (
             <Suspense fallback={<div className="subheading">Opening assignment helper…</div>}>
               <AssignmentHelperPage assignments={visibleAssignments} learnerLevel={profile.learnerLevel} />
+            </Suspense>
+          )}
+          {view === "originality" && (
+            <Suspense fallback={<div className="subheading">Opening writing originality review…</div>}>
+              <WritingOriginalityPage />
             </Suspense>
           )}
           {view === "research" && (

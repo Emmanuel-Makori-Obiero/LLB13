@@ -120,6 +120,15 @@ function parseJsonObject(text: string): unknown | null {
   }
   return null;
 }
+function hasOriginalityReview(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const item = value as { ai_like_score?: unknown; confidence?: unknown; signals?: unknown; advice?: unknown };
+  return Number.isInteger(item.ai_like_score) && Number(item.ai_like_score) >= 0 && Number(item.ai_like_score) <= 100
+    && ["low", "medium", "high"].includes(String(item.confidence))
+    && Array.isArray(item.signals)
+    && Array.isArray(item.advice) === false
+    && typeof item.advice === "string";
+}
 export interface Attempt {
   id: string;
   status: string;
@@ -143,6 +152,7 @@ export async function callChain(
     fast?: boolean;
     feature?: string;
     validateResponse?: (text: string) => boolean;
+    excludeProviderModels?: Set<string>;
   },
   ): Promise<ChainResult> {
   const started = Date.now();
@@ -162,6 +172,10 @@ export async function callChain(
   const keyCursors = new Map<string, number>();
   for (const ent of orderedChain(opts.feature)) {
     const route = routeId(ent);
+    if (opts.excludeProviderModels?.has(`${ent.provider}:${ent.model}`)) {
+      attempts.push({ id: id(ent), status: "route_excluded" });
+      continue;
+    }
     const routeTimeout = providerCallTimeoutMs(perCall, opts.feature, ent.provider, ent.model);
     if (unavailableRoutes.has(route)) {
       attempts.push({ id: id(ent), status: "route_skipped" });
@@ -401,6 +415,10 @@ const FEATURES: Record<
   book_metadata: {
     json: true,
     task: 'Extract only metadata supported by the uploaded book text and the available-units list in the user message. Return ONLY JSON: {"title":"","author":"","type":"Textbook|Lecture notes|Case brief|Statute|Past paper|Guide","unit":"","topics":[""],"source":"","date":""}. Extract the author, lecturer, editor, or institution exactly as supported by the source; use an empty string when it is not stated. Choose unit only from the supplied available-units list. Do not invent a publisher, date, author, or topics; use empty strings or an empty array when not supported.',
+  },
+  writing_originality: {
+    json: true,
+    task: 'Review the submitted student writing as an independent writing-pattern analyst. Compare its wording, structure, transitions, specificity, sentence rhythm, repetition, hedging, abstraction, and consistency of voice with patterns commonly seen in generated text and with ordinary human drafting. Do not claim to know which AI wrote it and do not treat model familiarity as proof. Return ONLY valid JSON: {"ai_like_score":0,"confidence":"low|medium|high","signals":[""],"human_signals":[""],"highlighted_passages":[{"quote":"short exact excerpt from the submission","reason":"name the concrete pattern in this exact excerpt"}],"advice":""}. ai_like_score must be an integer from 0 to 100 and means how strongly the writing resembles patterns commonly associated with generated text, not the probability that AI was used. Use low confidence when the text is short, highly edited, formulaic, or the evidence is mixed. Identify specific passages whenever possible, explain what pattern each passage triggered, mention counter-signals when present, and give practical revision or verification feedback. Never accuse the writer, never claim certainty, and never invent facts about the writer or their process. Keep signals and advice brief, specific, and respectful. Quote only short passages actually present in the submission.',
   },
   book_recommendation: {
     task: "From the provided library sources, recommend the single most useful book or source for the student's revision question. Name the book exactly as shown in the sources, explain why it matches, identify the relevant topic or section if supported, and cite the source. If no library source is relevant, say so clearly instead of inventing a book.",
@@ -1298,6 +1316,65 @@ Deno.serve(async (req) => {
     !["quality_check", "notes", "notes_review", "notes_research", "summarize"].includes(feature);
 
   try {
+    if (feature === "writing_originality") {
+      const panelMessages: Msg[] = [
+        { role: "system", content: systemPrompt(mode, false, feature) },
+        { role: "user", content: last.content },
+      ];
+      const reviews: { value: Record<string, unknown>; provider: string; model: string }[] = [];
+      const excludedProviderModels = new Set<string>();
+      for (let panelIndex = 0; panelIndex < 3; panelIndex += 1) {
+        try {
+          const panelResult = await callChain(panelMessages, {
+            feature,
+            deadlineMs: 12_000,
+            perCallMs: 8_000,
+            temperature: 0.1,
+            json: true,
+            fast: true,
+            maxTokens: 900,
+            excludeProviderModels: excludedProviderModels,
+            validateResponse: (text) => hasOriginalityReview(parseJsonObject(text)),
+          });
+          const value = parseJsonObject(panelResult.text);
+          if (value && typeof value === "object" && hasOriginalityReview(value)) {
+            reviews.push({ value: value as Record<string, unknown>, provider: panelResult.provider, model: panelResult.model });
+            excludedProviderModels.add(`${panelResult.provider}:${panelResult.model}`);
+          }
+        } catch {
+          // One unavailable route does not prevent the other panel members.
+        }
+      }
+      if (!reviews.length) throw new Error("The originality-review providers did not return a usable review. Try again with a longer text sample.");
+      const scores = reviews.map(({ value }) => Number(value.ai_like_score));
+      const score = Math.round(scores.reduce((sum, item) => sum + item, 0) / scores.length);
+      const spread = Math.max(...scores) - Math.min(...scores);
+      const confidence = reviews.length < 3 ? "low" : spread <= 20 ? "high" : spread <= 40 ? "medium" : "low";
+      const uniqueStrings = (key: string) => [...new Set(reviews.flatMap(({ value }) => Array.isArray(value[key]) ? value[key].filter((item): item is string => typeof item === "string") : []))].slice(0, 8);
+      const highlighted = reviews.flatMap(({ value }) => Array.isArray(value.highlighted_passages) ? value.highlighted_passages : []).filter((item) => item && typeof item === "object").slice(0, 8);
+      const data = {
+        ai_like_score: Math.max(0, Math.min(100, score)),
+        confidence,
+        model_agreement: `${reviews.length} of 3 panel reviewers returned usable opinions`,
+        score_range: { lowest: Math.min(...scores), highest: Math.max(...scores) },
+        signals: uniqueStrings("signals"),
+        human_signals: uniqueStrings("human_signals"),
+        highlighted_passages: highlighted,
+        advice: String(reviews.find(({ value }) => typeof value.advice === "string")?.value.advice ?? "Review the highlighted passages and keep your drafts and sources."),
+        disclaimer: "This is an AI-like writing estimate, not proof that AI was used. Do not use it alone for discipline or grading.",
+      };
+      await admin.from("ai_usage").insert(reviews.map(({ provider, model }) => ({ user_id: u.user.id, feature, provider, model })));
+      return json({
+        answer: JSON.stringify(data),
+        data,
+        basis: "general",
+        grounded: false,
+        warnings: ["This estimate is a writing-pattern signal, not authorship proof. Review drafts, sources, and the student’s explanation before drawing conclusions."],
+        sources: [],
+        provider: "ensemble",
+        model: reviews.map(({ provider, model }) => `${provider}:${model}`).join(", "),
+      });
+    }
     let r: Awaited<ReturnType<typeof callChain>> | undefined;
     let lastProviderError: unknown;
     for (let adaptiveRetry = 0; adaptiveRetry <= 2; adaptiveRetry += 1) {

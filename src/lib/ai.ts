@@ -68,7 +68,8 @@ export type AIFeature =
   | "podcast_script"
   | "video_script"
   | "legal_process"
-  | "legal_explain";
+  | "legal_explain"
+  | "writing_originality";
 
 export const AI_MODES: { value: AIMode; label: string; hint: string }[] = [
   {
