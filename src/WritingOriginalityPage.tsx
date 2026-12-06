@@ -29,15 +29,15 @@ function readOriginality(data: unknown): OriginalityData | null {
     human_signals: Array.isArray(value.human_signals) ? value.human_signals.map(String) : [],
     highlighted_passages: Array.isArray(value.highlighted_passages) ? value.highlighted_passages.filter(Boolean) as Highlight[] : [],
     advice: String(value.advice ?? "Review the draft, sources, and revision history together."),
-    disclaimer: String(value.disclaimer ?? "This is an estimate, not proof of authorship."),
+    disclaimer: String(value.disclaimer ?? "This is only an estimate of writing style, not proof that a computer was used."),
   };
 }
 
 function scoreLabel(score: number): string {
-  if (score < 25) return "Mostly human-like signals";
-  if (score < 50) return "Mixed or uncertain signals";
-  if (score < 75) return "Possible AI assistance";
-  return "Strong AI-like signals";
+  if (score < 25) return "Mostly personal-writing signs";
+  if (score < 50) return "Mixed or uncertain signs";
+  if (score < 75) return "Possible computer assistance";
+  return "Strong computer-generated writing signs";
 }
 
 export default function WritingOriginalityPage() {
@@ -93,7 +93,7 @@ export default function WritingOriginalityPage() {
       <div>
         <span className="section-label">Writing support, not punishment</span>
         <h2>Writing Originality Review</h2>
-        <p>Upload or paste a draft and LawHub will ask several available AI models for independent writing-pattern reviews. The percentage is an AI-like writing estimate, not proof that AI was used.</p>
+        <p>Upload or paste a draft and LawHub will compare its writing style with common computer-generated writing patterns. The percentage is only an estimate, not proof that a computer wrote the work.</p>
       </div>
     </section>
 
@@ -109,14 +109,14 @@ export default function WritingOriginalityPage() {
 
       <section className="card card-pad originality-result" aria-live="polite">
         {!review && !result && !busy && <div className="originality-empty"><Sparkles size={28} /><h2>Your review will appear here.</h2><p>Upload or paste a draft, then choose Check writing.</p></div>}
-        {busy && <div className="originality-empty"><Loader2 size={30} className="originality-spin" /><h2>Reviewing with available models…</h2><p>LawHub is comparing independent model opinions. This may take a short while.</p></div>}
-        {result && !review && !busy && <div className="connection-error">The models returned an unusable review. Please try again with a longer prose sample.</div>}
+        {busy && <div className="originality-empty"><Loader2 size={30} className="originality-spin" /><h2>Reviewing your writing…</h2><p>LawHub is comparing several independent assessments. This may take a short while.</p></div>}
+        {result && !review && !busy && <div className="connection-error">The reviewers returned an incomplete review. Please try again with a longer passage.</div>}
         {review && <div className="originality-review">
-          <div className="originality-score-head"><div><span className="section-label">AI-like writing estimate</span><div className="originality-score">{review.ai_like_score}%</div><h2>{scoreLabel(review.ai_like_score)}</h2></div><span className={`originality-confidence ${review.confidence}`}>{review.confidence} confidence</span></div>
+          <div className="originality-score-head"><div><span className="section-label">Computer-generated writing estimate</span><div className="originality-score">{review.ai_like_score}%</div><h2>{scoreLabel(review.ai_like_score)}</h2></div><span className={`originality-confidence ${review.confidence}`}>{review.confidence} confidence</span></div>
           <div className="originality-meter"><span style={{ width: `${review.ai_like_score}%` }} /></div>
           <p className="originality-disclaimer">{review.disclaimer}</p>
-          {review.model_agreement && <p className="originality-agreement"><CheckCircle2 size={15} /> {review.model_agreement}{review.score_range?.lowest !== undefined && ` · Model range ${review.score_range.lowest}–${review.score_range.highest}%`}</p>}
-          <div className="originality-columns"><div><h3>Signals noticed</h3>{review.signals.length ? <ul>{review.signals.map((item) => <li key={item}>{item}</li>)}</ul> : <p>No strong AI-like signal was returned.</p>}</div><div><h3>Human-writing signals</h3>{review.human_signals.length ? <ul>{review.human_signals.map((item) => <li key={item}>{item}</li>)}</ul> : <p>No strong human-writing signal was returned.</p>}</div></div>
+          {review.model_agreement && <p className="originality-agreement"><CheckCircle2 size={15} /> {review.model_agreement}{review.score_range?.lowest !== undefined && ` · Assessments ranged from ${review.score_range.lowest}–${review.score_range.highest}%`}</p>}
+          <div className="originality-columns"><div><h3>Writing features noticed</h3>{review.signals.length ? <ul>{review.signals.map((item) => <li key={item}>{item}</li>)}</ul> : <p>No strong computer-generated writing sign was found.</p>}</div><div><h3>Signs of personal writing</h3>{review.human_signals.length ? <ul>{review.human_signals.map((item) => <li key={item}>{item}</li>)}</ul> : <p>No strong personal-writing sign was found.</p>}</div></div>
           {review.highlighted_passages.length > 0 && <div className="originality-highlights"><h3>Passages to discuss</h3>{review.highlighted_passages.map((item, index) => <blockquote key={`${item.quote}-${index}`}><p>“{item.quote}”</p><footer>{item.reason}</footer></blockquote>)}</div>}
           <div className="originality-advice"><strong>Helpful next step</strong><p>{review.advice}</p></div>
         </div>}

@@ -26,11 +26,11 @@ test("review requires enough text and shows a percentage and confidence", () => 
 });
 
 test("review clearly explains that a score is not proof and provides passage feedback", () => {
-  assert.match(page, /not proof that AI was used/);
+  assert.match(page, /not proof that a computer wrote the work/);
   assert.match(page, /Do not use this score alone to accuse, fail, or discipline/);
   assert.match(page, /Passages to discuss/);
   assert.match(page, /item\.reason/);
-  assert.match(handler, /not authorship proof/);
+  assert.match(handler, /not proof that a computer was used/);
   assert.match(handler, /Quote only short passages actually present/);
 });
 

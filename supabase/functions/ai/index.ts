@@ -1355,13 +1355,13 @@ Deno.serve(async (req) => {
       const data = {
         ai_like_score: Math.max(0, Math.min(100, score)),
         confidence,
-        model_agreement: `${reviews.length} of 3 panel reviewers returned usable opinions`,
+        model_agreement: `${reviews.length} of 3 independent assessments were usable`,
         score_range: { lowest: Math.min(...scores), highest: Math.max(...scores) },
         signals: uniqueStrings("signals"),
         human_signals: uniqueStrings("human_signals"),
         highlighted_passages: highlighted,
         advice: String(reviews.find(({ value }) => typeof value.advice === "string")?.value.advice ?? "Review the highlighted passages and keep your drafts and sources."),
-        disclaimer: "This is an AI-like writing estimate, not proof that AI was used. Do not use it alone for discipline or grading.",
+        disclaimer: "This is only an estimate of writing style, not proof that a computer was used. Do not use it alone for discipline or grading.",
       };
       await admin.from("ai_usage").insert(reviews.map(({ provider, model }) => ({ user_id: u.user.id, feature, provider, model })));
       return json({
@@ -1369,7 +1369,7 @@ Deno.serve(async (req) => {
         data,
         basis: "general",
         grounded: false,
-        warnings: ["This estimate is a writing-pattern signal, not authorship proof. Review drafts, sources, and the student’s explanation before drawing conclusions."],
+        warnings: ["This is a writing-style estimate, not proof of who wrote the work. Review drafts, sources, and the student’s explanation before drawing conclusions."],
         sources: [],
         provider: "ensemble",
         model: reviews.map(({ provider, model }) => `${provider}:${model}`).join(", "),
@@ -1544,7 +1544,9 @@ Deno.serve(async (req) => {
       attempts.some((attempt) => (attempt as { status?: unknown }).status === "invalid_response");
     return json(
       {
-        error: typeof publicMessage === "string" ? publicMessage : feature === "book_metadata"
+        error: typeof publicMessage === "string" ? publicMessage : feature === "writing_originality"
+          ? "The writing review could not be completed right now. Please try again with a longer passage."
+          : feature === "book_metadata"
           ? "Automatic book-detail extraction could not complete because the available AI providers rejected or could not process the request. Your file is still selected; enter the details manually and continue uploading."
           : requestTooLarge
           ? feature === "exam_analysis"
