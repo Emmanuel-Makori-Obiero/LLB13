@@ -7,6 +7,7 @@ import { hasBookReaderPassage, isBookReaderFeature } from "../supabase/functions
 
 const picker = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const reader = readFileSync(new URL("../src/BookReader.tsx", import.meta.url), "utf8");
+const visualReader = readFileSync(new URL("../src/PptxVisualReader.tsx", import.meta.url), "utf8");
 const client = readFileSync(new URL("../src/lib/ai.ts", import.meta.url), "utf8");
 const server = readFileSync(new URL("../supabase/functions/ai/index.ts", import.meta.url), "utf8");
 
@@ -50,13 +51,16 @@ test("recognizes PPTX and rejects legacy PPT with an explicit conversion path", 
   assert.match(reader, /Legacy \.ppt files are not supported.*Save the presentation as \.pptx/i);
 });
 
-test("Library picker accepts PPTX uploads and the reader renders slide cards on mobile", () => {
+test("Library picker accepts PPTX uploads and the reader mounts the original visual slide renderer", () => {
   assert.match(picker, /\.pptx/);
   assert.match(picker, /PowerPoint|presentation/i);
   assert.match(reader, /feature: "pptx_analysis"/);
   assert.match(reader, /Presentation slides:/);
-  assert.match(reader, /pptx-slide-card/);
-  assert.match(readFileSync(new URL("../src/book-reader.css", import.meta.url), "utf8"), /@media \(max-width: 720px\)[\s\S]*?pptx-slide-card/);
+  assert.match(reader, /PptxVisualReader/);
+  assert.match(visualReader, /PptxViewer/);
+  assert.match(visualReader, /fitMode: "contain"/);
+  assert.match(visualReader, /viewer\?\.destroy\(\)/);
+  assert.match(readFileSync(new URL("../src/book-reader.css", import.meta.url), "utf8"), /@media \(max-width: 720px\)[\s\S]*?pptx-visual-canvas/);
 });
 
 test("PPTX analysis is registered, requires its marker, and bypasses unrelated retrieval", () => {

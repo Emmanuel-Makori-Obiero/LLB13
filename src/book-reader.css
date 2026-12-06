@@ -819,7 +819,55 @@
   white-space: pre-wrap;
   line-height: 1.65;
 }
+.pptx-visual-reader {
+  position: relative;
+  width: 100%;
+  min-height: 260px;
+  overflow: auto;
+  background: #e7e2d9;
+  color: #183931;
+}
+.pptx-visual-canvas {
+  width: 100%;
+  min-height: 100%;
+  padding: 18px;
+  box-sizing: border-box;
+}
+.pptx-visual-canvas > * { max-width: 100%; }
+.pptx-visual-loading {
+  position: absolute;
+  z-index: 1;
+  inset: 12px 12px auto;
+  padding: 8px 12px;
+  border: 1px solid rgba(24, 57, 49, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.94);
+  color: #183931;
+  font-size: 0.82rem;
+  pointer-events: none;
+}
+.pptx-accessible-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.pptx-text-status {
+  margin: 0 auto;
+  max-width: 900px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255, 248, 230, 0.94);
+  color: #6d4d16;
+  font-size: 0.78rem;
+}
 @media (max-width: 720px) {
   .pptx-reader { padding: 10px; gap: 10px; }
   .pptx-slide-card { padding: 18px 16px; border-radius: 9px; }
+  .pptx-visual-canvas { padding: 8px; }
 }

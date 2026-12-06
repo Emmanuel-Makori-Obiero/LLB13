@@ -11,6 +11,7 @@
     "test:adaptation": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@aiden0z/pptx-renderer": "^1.4.0",
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@supabase/supabase-js": "^2.45.4",

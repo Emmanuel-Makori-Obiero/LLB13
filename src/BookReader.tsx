@@ -11,6 +11,7 @@ import type { Material } from "./data/types";
 import { downloadBlob, downloadPdf, downloadWord } from "./export";
 import PdfNotesReader from "./PdfNotesReader";
 import PdfNotebookReader from "./PdfNotebookReader";
+import PptxVisualReader from "./PptxVisualReader";
 import "./book-reader.css";
 import "./book-review.css";
 
@@ -373,8 +374,9 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
             <div className="book-preview-wrap" style={{ height: `${effectiveReaderHeight}px` }}><div className="empty">Legacy .ppt files are not supported in the browser. Save the presentation as .pptx and upload it again.</div></div>
           ) : isPptx ? (
             <div className="book-preview-wrap pptx-reader" style={{ height: `${effectiveReaderHeight}px` }}>
-              {pptxLoading ? <div className="empty">Opening presentation slides…</div> : pptxError ? <div className="empty">{pptxError}</div> : pptxSlides.map((slide) => <article className="pptx-slide-card" key={slide.slideNumber}><div className="pptx-slide-number">Slide {slide.slideNumber}</div><h3>{slide.title}</h3><p>{slide.text}</p></article>)}
-              {!pptxLoading && !pptxError && !pptxSlides.length && <div className="empty">No readable presentation slides were found.</div>}
+              {sourceUrl ? <PptxVisualReader sourceUrl={sourceUrl} title={material.title} height={effectiveReaderHeight} /> : <div className="empty">No presentation file is available.</div>}
+              {pptxError && <div className="pptx-text-status">Text extraction unavailable for audiobook/analysis: {pptxError}</div>}
+              {!pptxLoading && !pptxError && !pptxSlides.length && <div className="pptx-accessible-text" aria-live="polite">The visual presentation is loading. The extracted slide text remains available to audiobook and presentation analysis.</div>}
             </div>
           ) : isDocx ? (
             <div className="book-preview-wrap" style={{ height: `${effectiveReaderHeight}px` }}>
