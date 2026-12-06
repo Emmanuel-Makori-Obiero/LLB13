@@ -182,7 +182,7 @@ const nav = [
   { id: "review", label: "Review notes", icon: ClipboardCheck },
   { id: "music", label: "Music & media", icon: Music2 },
   { id: "assignment-helper", label: "AI assignment helper", icon: Sparkles },
-  { id: "originality", label: "Writing originality", icon: Sparkles },
+  { id: "assignment-review", label: "Assignment review", icon: Sparkles },
   { id: "units", label: "Units", icon: BookOpen },
   { id: "discussions", label: "Discussions", icon: MessageSquare },
   { id: "groups", label: "Groups", icon: Users },
@@ -209,7 +209,7 @@ const PRIMARY_NAV_IDS = new Set([
 ]);
 const ADMIN_ONLY_VIEWS = new Set(["members"]);
 const MORE_TOOL_GROUPS = [
-  { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "originality"] },
+  { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
   { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities"] },
   { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
@@ -1790,8 +1790,8 @@ function App() {
               <AssignmentHelperPage assignments={visibleAssignments} learnerLevel={profile.learnerLevel} />
             </Suspense>
           )}
-          {view === "originality" && (
-            <Suspense fallback={<div className="subheading">Opening writing originality review…</div>}>
+          {view === "assignment-review" && (
+            <Suspense fallback={<div className="subheading">Opening assignment review…</div>}>
               <WritingOriginalityPage />
             </Suspense>
           )}

@@ -20,6 +20,8 @@ test("frontend exposes the writing_originality AI feature and supported uploads"
 test("review requires enough text and shows a percentage and confidence", () => {
   assert.match(page, /submission\.length < 300/);
   assert.match(page, /at least 300 characters/);
+  assert.match(page, /Upload your assignment/);
+  assert.match(page, /Assess assignment/);
   assert.match(page, /review\.ai_like_score\}%/);
   assert.match(page, /review\.confidence/);
   assert.match(page, /highlighted_passages/);
@@ -34,10 +36,10 @@ test("review clearly explains that a score is not proof and provides passage fee
   assert.match(handler, /Quote only short passages actually present/);
 });
 
-test("the review is reachable from LawHub navigation and rendering", () => {
-  assert.match(app, /id: "originality", label: "Writing originality"/);
-  assert.match(app, /ids: \[[^\]]*"originality"/);
-  assert.match(app, /view === "originality"/);
+test("the review is an independent Assignment Review entry", () => {
+  assert.match(app, /id: "assignment-review", label: "Assignment review"/);
+  assert.match(app, /ids: \[[^\]]*"assignment-review"/);
+  assert.match(app, /view === "assignment-review"/);
   assert.match(app, /WritingOriginalityPage/);
 });
 

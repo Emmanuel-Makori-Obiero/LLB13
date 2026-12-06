@@ -92,27 +92,27 @@ export default function WritingOriginalityPage() {
       <div className="originality-icon"><Sparkles size={25} /></div>
       <div>
         <span className="section-label">Writing support, not punishment</span>
-        <h2>Writing Originality Review</h2>
-        <p>Upload or paste a draft and LawHub will compare its writing style with common computer-generated writing patterns. The percentage is only an estimate, not proof that a computer wrote the work.</p>
+        <h2>Assignment Review</h2>
+        <p>Upload or paste your law assignment and LawHub will assess its writing style, point out passages worth reviewing, and offer constructive advice. The percentage is only an estimate, not proof that a computer wrote the work.</p>
       </div>
     </section>
 
     <div className="originality-layout">
       <section className="card card-pad originality-form">
-        <label className="originality-upload"><span><Upload size={16} /> Upload PDF, DOCX, TXT, or Markdown</span><input type="file" accept=".pdf,.docx,.txt,.md,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => void chooseFile(event.target.files?.[0])} /></label>
+        <label className="originality-upload"><span><Upload size={16} /> Upload your assignment: PDF, DOCX, TXT, or Markdown</span><input type="file" accept=".pdf,.docx,.txt,.md,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => void chooseFile(event.target.files?.[0])} /></label>
         {fileName && <p className="originality-file"><FileText size={15} /> {fileName}</p>}
-        <label className="originality-text-label">Or paste the student writing<textarea value={text} onChange={(event) => { setText(event.target.value); setResult(null); }} placeholder="Paste at least 300 characters of prose here…" rows={16} /></label>
-        <div className="originality-actions"><span>{text.length.toLocaleString()} characters</span><button className="primary-button" type="button" onClick={() => void checkWriting()} disabled={busy || reading || text.trim().length < 300}>{busy ? <><Loader2 size={15} className="originality-spin" /> Reviewing…</> : reading ? <><Loader2 size={15} className="originality-spin" /> Reading file…</> : <><Sparkles size={15} /> Check writing</>}</button></div>
+        <label className="originality-text-label">Or paste your assignment<textarea value={text} onChange={(event) => { setText(event.target.value); setResult(null); }} placeholder="Paste at least 300 characters of your assignment here…" rows={16} /></label>
+        <div className="originality-actions"><span>{text.length.toLocaleString()} characters</span><button className="primary-button" type="button" onClick={() => void checkWriting()} disabled={busy || reading || text.trim().length < 300}>{busy ? <><Loader2 size={15} className="originality-spin" /> Assessing…</> : reading ? <><Loader2 size={15} className="originality-spin" /> Reading assignment…</> : <><Sparkles size={15} /> Assess assignment</>}</button></div>
         {error && <div className="connection-error" role="alert">{error}</div>}
         <div className="originality-safety"><ShieldAlert size={17} /><p>Do not use this score alone to accuse, fail, or discipline anyone. Compare drafts, sources, timestamps, and the writer’s explanation. Human writing can be flagged, and edited AI writing can be missed.</p></div>
       </section>
 
       <section className="card card-pad originality-result" aria-live="polite">
-        {!review && !result && !busy && <div className="originality-empty"><Sparkles size={28} /><h2>Your review will appear here.</h2><p>Upload or paste a draft, then choose Check writing.</p></div>}
-        {busy && <div className="originality-empty"><Loader2 size={30} className="originality-spin" /><h2>Reviewing your writing…</h2><p>LawHub is comparing several independent assessments. This may take a short while.</p></div>}
+        {!review && !result && !busy && <div className="originality-empty"><Sparkles size={28} /><h2>Your assessment will appear here.</h2><p>Upload or paste an assignment, then choose Assess assignment.</p></div>}
+        {busy && <div className="originality-empty"><Loader2 size={30} className="originality-spin" /><h2>Assessing your assignment…</h2><p>LawHub is comparing several independent assessments. This may take a short while.</p></div>}
         {result && !review && !busy && <div className="connection-error">The reviewers returned an incomplete review. Please try again with a longer passage.</div>}
         {review && <div className="originality-review">
-          <div className="originality-score-head"><div><span className="section-label">Computer-generated writing estimate</span><div className="originality-score">{review.ai_like_score}%</div><h2>{scoreLabel(review.ai_like_score)}</h2></div><span className={`originality-confidence ${review.confidence}`}>{review.confidence} confidence</span></div>
+          <div className="originality-score-head"><div><span className="section-label">Assignment writing estimate</span><div className="originality-score">{review.ai_like_score}%</div><h2>{scoreLabel(review.ai_like_score)}</h2></div><span className={`originality-confidence ${review.confidence}`}>{review.confidence} confidence</span></div>
           <div className="originality-meter"><span style={{ width: `${review.ai_like_score}%` }} /></div>
           <p className="originality-disclaimer">{review.disclaimer}</p>
           {review.model_agreement && <p className="originality-agreement"><CheckCircle2 size={15} /> {review.model_agreement}{review.score_range?.lowest !== undefined && ` · Assessments ranged from ${review.score_range.lowest}–${review.score_range.highest}%`}</p>}
