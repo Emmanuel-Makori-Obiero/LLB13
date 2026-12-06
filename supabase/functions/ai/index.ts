@@ -378,6 +378,9 @@ const FEATURES: Record<
   book_chat: {
     task: "Answer the student's latest follow-up about the supplied book passage and conversation. Explain directly, remain tied to the passage, and say when the passage does not contain the requested detail.",
   },
+  pptx_analysis: {
+    task: "Analyse the supplied presentation in slide order. State the main message, key points, unclear or missing parts, and a short study takeaway. Ground every claim in the supplied slides and identify slide numbers when useful.",
+  },
   summarize: {
     docWide: true,
     task: "Summarise only the supplied source section, following the student's requested level of detail. Preserve its important events or arguments, people/characters, concepts, examples, definitions, qualifications, turning points and conclusions in source order. Compress repetition rather than dropping main points. Add no facts from memory, and mark unclear source text [unclear].",
@@ -1149,7 +1152,7 @@ Deno.serve(async (req) => {
     return json({ error: "A user message is required." }, 400);
   const bookReaderPassageProvided = isBookReaderFeature(feature) && hasBookReaderPassage(feature, last.content);
   if (isBookReaderFeature(feature) && !bookReaderPassageProvided)
-    return json({ error: "Paste or select a readable book passage before asking the Book Review assistant." }, 400);
+    return json({ error: feature === "pptx_analysis" ? "Open a readable PPTX presentation before asking for slide analysis." : "Paste or select a readable book passage before asking the Book Review assistant." }, 400);
   const part =
     Number.isInteger(body.part) &&
     (body.part as number) >= 0 &&

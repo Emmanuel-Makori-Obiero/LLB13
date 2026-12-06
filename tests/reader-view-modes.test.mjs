@@ -34,7 +34,7 @@ test("stored textbook preview uses an inline URL and keeps attachment URL for ex
   assert.equal(links.label, "Download");
   assert.equal(readerPreviewUrl(material, links.sourceUrl), `${inlineUrl}#page=1&zoom=page-width`);
   assert.match(reader, /const sourceUrl = materialSourceUrl\(material\)/);
-  assert.match(reader, /className="book-review-pdf" src=\{sourceUrl\}/);
+  assert.match(reader, /<PdfNotesReader[\s\S]*?sourceUrl=\{sourceUrl\}/);
   assert.doesNotMatch(reader, /info\?\.href \|\| link/);
 });
 

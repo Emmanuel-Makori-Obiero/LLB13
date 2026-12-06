@@ -778,3 +778,46 @@
 .plain-text-reader { box-sizing: border-box; width: 100%; height: 100%; margin: 0; overflow: auto; padding: 24px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface, #fffdf8); color: var(--ink, #17352d); font: 16px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: left; }
 .book-review-content.plain-text-reader { height: 100%; min-height: 0; border: 0; }
 :root[data-theme="dark"] .plain-text-reader { --surface: #19231e; --ink: #edf4ef; }
+
+
+/* PPTX reader */
+.pptx-reader {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  overflow-y: auto;
+  padding: 18px;
+  background: #f4f0e8;
+}
+.pptx-slide-card {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px clamp(18px, 4vw, 42px);
+  border: 1px solid rgba(24, 57, 49, 0.18);
+  border-radius: 12px;
+  background: #fffdf8;
+  box-shadow: 0 8px 22px rgba(24, 57, 49, 0.08);
+}
+.pptx-slide-number {
+  margin-bottom: 10px;
+  color: #35635a;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.pptx-slide-card h3 {
+  margin: 0 0 14px;
+  color: #183931;
+  font-size: clamp(1.15rem, 2vw, 1.65rem);
+}
+.pptx-slide-card p {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+@media (max-width: 720px) {
+  .pptx-reader { padding: 10px; gap: 10px; }
+  .pptx-slide-card { padding: 18px 16px; border-radius: 9px; }
+}

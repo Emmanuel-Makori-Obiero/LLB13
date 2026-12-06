@@ -36,12 +36,22 @@ export function isDocxMaterial(material: ReaderMaterial) {
   return mimeType(material) === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || hasExtension(material, /\.docx$/i);
 }
 
+export function isPptxMaterial(material: ReaderMaterial) {
+  return mimeType(material) === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || hasExtension(material, /\.pptx$/i);
+}
+
+export function isLegacyPptMaterial(material: ReaderMaterial) {
+  return mimeType(material) === "application/vnd.ms-powerpoint" || hasExtension(material, /\.ppt$/i);
+}
+
 export function isTextMaterial(material: ReaderMaterial) {
   return mimeType(material).startsWith("text/") || hasExtension(material, /\.(?:txt|md|markdown|rtf)$/i);
 }
 
 export function isOfficeMaterial(material: ReaderMaterial) {
   return isDocxMaterial(material)
+    || isPptxMaterial(material)
+    || isLegacyPptMaterial(material)
     || /(?:application\/msword|wordprocessingml|presentationml|spreadsheetml|vnd\.ms-(?:word|powerpoint|excel))/i.test(mimeType(material))
     || hasExtension(material, /\.(?:doc|ppt|pptx|xls|xlsx)$/i);
 }

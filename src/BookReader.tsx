@@ -2,8 +2,9 @@ import { makeId } from "./lib/uuid";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowLeft, BookOpen, Check, Copy, Highlighter, List, Loader2, Maximize2, Minimize2, Minus, Pause, Play, Plus, Send, Sparkles, Square, Type, X } from "lucide-react";
 import { materialSourceUrl, readerUrl } from "./links";
-import { isDocxMaterial, isPdfMaterial, isTextMaterial } from "./lib/material-reader";
+import { isDocxMaterial, isLegacyPptMaterial, isPdfMaterial, isPptxMaterial, isTextMaterial } from "./lib/material-reader";
 import { askAI, docxToHtml, extractText, type AIResult } from "./lib/ai";
+import { extractPptxSlides, pptxSlidesToText, type PptxSlide } from "./lib/pptx";
 import { Markdown } from "./Markdown";
 import StorytellButton from "./StorytellButton";
 import type { Material } from "./data/types";
@@ -112,6 +113,9 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
   const [pdfTextLoading, setPdfTextLoading] = useState(false);
   const [pdfTextError, setPdfTextError] = useState("");
   const [pdfTextStatus, setPdfTextStatus] = useState("");
+  const [pptxSlides, setPptxSlides] = useState<PptxSlide[]>([]);
+  const [pptxLoading, setPptxLoading] = useState(false);
+  const [pptxError, setPptxError] = useState("");
   const [readerStyle, setReaderStyle] = useState<"classic" | "notebook">(() => {
     try { return localStorage.getItem(readerStyleKeyFor(material.id)) === "notebook" ? "notebook" : "classic"; } catch { return "classic"; }
   });
@@ -145,6 +149,8 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
   const sourceUrl = materialSourceUrl(material);
   const frame = readerUrl(material);
   const isDocx = isDocxMaterial(material);
+  const isPptx = isPptxMaterial(material);
+  const isLegacyPpt = isLegacyPptMaterial(material);
   const isText = isTextMaterial(material);
 
   useEffect(() => {
@@ -215,6 +221,27 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
     })();
     return () => { active = false; };
   }, [material, sourceUrl]);
+
+  useEffect(() => {
+    if (!isPptx || !sourceUrl) return;
+    let active = true;
+    setPptxSlides([]);
+    setPptxError("");
+    setPptxLoading(true);
+    void (async () => {
+      try {
+        const response = await fetch(sourceUrl);
+        if (!response.ok) throw new Error(`Could not load the PowerPoint presentation (${response.status}).`);
+        const slides = await extractPptxSlides(await response.blob());
+        if (active) setPptxSlides(slides);
+      } catch (cause) {
+        if (active) setPptxError(cause instanceof Error ? cause.message : "This PowerPoint presentation could not be read.");
+      } finally {
+        if (active) setPptxLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [isPptx, sourceUrl]);
 
   useEffect(() => {
     if (!docxHtml || !docxReaderRef.current || savedPosition <= 0) return;
@@ -291,13 +318,28 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
 
   const hasPassage = Boolean(selectedText || activeHighlight || customPrompt.trim());
   const isPdf = isPdfMaterial(material);
-  const audiobookText = docxHtml ? new DOMParser().parseFromString(docxHtml, "text/html").body.textContent || "" : isPdf ? pdfText : textContent;
+  const presentationText = pptxSlidesToText(pptxSlides);
+  const audiobookText = docxHtml ? new DOMParser().parseFromString(docxHtml, "text/html").body.textContent || "" : isPptx ? presentationText : isPdf ? pdfText : textContent;
   const previewFrame = frame ? `${frame.split("#")[0]}#page=1&zoom=${zoom}` : "";
   const effectiveReaderHeight = mobileReading ? Math.max(300, viewportHeight - 138) : readerHeight;
   const resultName = `${material.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "book-explanation"}-plain-language`;
   const downloadResultMarkdown = () => result && downloadBlob(new Blob([`# ${material.title}\n\n${result.answer}`], { type: "text/markdown" }), `${resultName}.md`);
   const downloadResultPdf = () => result && downloadPdf(`${material.title} — Plain-language explanation`, result.answer, `${resultName}.pdf`);
   const downloadResultWord = () => result && downloadWord(`${material.title} — Plain-language explanation`, result.answer, `${resultName}.docx`);
+  const analyzePresentation = async () => {
+    if (!presentationText || busy) return;
+    setBusy(true); setError(""); setResult(null);
+    try {
+      const answer = await askAI({
+        feature: "pptx_analysis",
+        mode: "general",
+        messages: [{ role: "user", content: `Presentation: ${material.title}\nPresentation slides:\n${presentationText.slice(0, 40_000)}\n\nAnalyse the presentation in slide order. Explain the main message, key points, unclear or missing parts, and a short study takeaway. Ground every claim in the supplied slides.` }],
+      });
+      setResult(answer);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The presentation analysis is unavailable right now.");
+    } finally { setBusy(false); }
+  };
 
   if (bookReviewOpen) return <BookReviewMode title={material.title} html={docxHtml} textContent={textContent} sourceUrl={sourceUrl} isPdf={isPdf} onBack={() => setBookReviewOpen(false)} onSelection={setSelectedText} />;
 
@@ -327,7 +369,14 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
       <div className="book-reader-grid">
           <section className="book-reading-pane" style={{ height: `${effectiveReaderHeight + 84}px` }}>
           <div className="book-pane-head"><div><span className="section-label">{readerStyle === "notebook" ? "Notebook preview" : "Book preview"}</span><p className="field-hint">{savedPosition > 0 ? "Resuming where you last stopped. " : "Read here without opening another tab. "}Select a passage whenever you want to study it.</p></div><div className="reader-zoom-controls" aria-label="Preview size controls"><button className="secondary-button" onClick={() => setZoom((value) => Math.max(60, value - 10))} title="Zoom out"><Minus size={13} /></button><strong>{zoom}%</strong><button className="secondary-button" onClick={() => setZoom((value) => Math.min(200, value + 10))} title="Zoom in"><Plus size={13} /></button><label className="reader-height-control">Height <input type="range" min="360" max="900" step="20" value={readerHeight} onChange={(event) => setReaderHeight(Number(event.target.value))} /> <strong>{readerHeight}px</strong></label></div><BookOpen size={18} /></div>
-          {isDocx ? (
+          {isLegacyPpt ? (
+            <div className="book-preview-wrap" style={{ height: `${effectiveReaderHeight}px` }}><div className="empty">Legacy .ppt files are not supported in the browser. Save the presentation as .pptx and upload it again.</div></div>
+          ) : isPptx ? (
+            <div className="book-preview-wrap pptx-reader" style={{ height: `${effectiveReaderHeight}px` }}>
+              {pptxLoading ? <div className="empty">Opening presentation slides…</div> : pptxError ? <div className="empty">{pptxError}</div> : pptxSlides.map((slide) => <article className="pptx-slide-card" key={slide.slideNumber}><div className="pptx-slide-number">Slide {slide.slideNumber}</div><h3>{slide.title}</h3><p>{slide.text}</p></article>)}
+              {!pptxLoading && !pptxError && !pptxSlides.length && <div className="empty">No readable presentation slides were found.</div>}
+            </div>
+          ) : isDocx ? (
             <div className="book-preview-wrap" style={{ height: `${effectiveReaderHeight}px` }}>
               {docxLoading ? <div className="empty">Converting the Word document for in-app reading…</div> : docxHtml ? <article ref={docxReaderRef} className="docx-reader" tabIndex={0} aria-label={`Reading ${material.title}`} onScroll={(event) => rememberReadingPosition(event.currentTarget.scrollTop)} onMouseUp={captureSelection} dangerouslySetInnerHTML={{ __html: docxHtml }} /> : <div className="empty">The Word document could not be rendered. Try downloading a copy instead.</div>}
               <p className="reader-hint">Word document converted for in-app reading. Select text to explain or save a highlight.</p>
@@ -352,6 +401,7 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
           <p className="field-hint">Paste a passage from the preview below, or use a saved highlight. The answer will be based on the text you provide.</p>
           <div className="book-actions">
             <button className="secondary-button" onClick={saveHighlight} disabled={!hasPassage}><Highlighter size={14} /> Save passage</button>
+            {isPptx && <button className="primary-button" onClick={() => void analyzePresentation()} disabled={!presentationText || pptxLoading || busy}><Sparkles size={14} /> {busy ? "Analysing…" : "Analyse presentation"}</button>}
             {selectedText && <button className="book-clear" onClick={() => setSelectedText("")}>Clear selection</button>}
           </div>
           {selectedText && <blockquote className="book-selection">{selectedText}</blockquote>}

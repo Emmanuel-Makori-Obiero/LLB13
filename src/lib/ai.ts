@@ -10,6 +10,7 @@ import { pdfItemsToPageText } from "./actParser";
 import { isPersonalizedStudyFeature, personalizeMessages, type LearningProfile } from "./learnerAdaptation";
 import { cooldownRetryDelayMs, shouldRetryAiRequest } from "./aiRetryPolicy";
 import { extractArticleNumbers, MAX_CONSTITUTION_ARTICLES_PER_BATCH, shouldReuseConstitutionHistory, splitArticleNumbers } from "./constitutionArticles";
+import { extractPptxSlides, isLegacyPptFilename, isPptxFilename, pptxSlidesToText } from "./pptx";
 
 function db() {
   if (!client) throw new Error("Supabase is not configured.");
@@ -23,6 +24,7 @@ export type AIFeature =
   | "explain"
   | "book_explain"
   | "book_chat"
+  | "pptx_analysis"
   | "summarize"
   | "book_summary_synthesis"
   | "book_review_synthesis"
@@ -389,29 +391,11 @@ export async function extractText(file: File, onProgress?: (completed: number, t
     if (legacyExport) return legacyExport;
     throw new Error("This .doc is a binary Word file, not an older learning hub export, so the browser cannot read it directly. For other .doc files, save or export a copy as .docx and upload that copy.");
   }
-  if (name.endsWith(".pptx")) {
-    const JSZip = (await import("jszip")).default;
-    const zip = await JSZip.loadAsync(await file.arrayBuffer());
-    const slideFiles = Object.keys(zip.files)
-      .filter((path) => /^ppt\/slides\/slide\d+\.xml$/i.test(path))
-      .sort((a, b) => Number(a.match(/slide(\d+)/i)?.[1] ?? 0) - Number(b.match(/slide(\d+)/i)?.[1] ?? 0));
-    const decoder = document.createElement("textarea");
-    const decodeXml = (value: string) => {
-      decoder.innerHTML = value;
-      return decoder.value;
-    };
-    const slides: string[] = [];
-    for (const [index, slidePath] of slideFiles.entries()) {
-      const xml = await zip.files[slidePath].async("text");
-      const words = [...xml.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/gi)]
-        .map((match) => decodeXml(match[1]).replace(/\s+/g, " ").trim())
-        .filter(Boolean);
-      if (words.length) slides.push(`Slide ${index + 1}\n${words.join(" ")}`);
-    }
-    return slides.join("\n\n");
+  if (isPptxFilename(name)) {
+    return pptxSlidesToText(await extractPptxSlides(file));
   }
-  if (name.endsWith(".ppt")) {
-    throw new Error("Legacy .ppt files are not supported in-browser. Save the slides as .pptx and upload again.");
+  if (isLegacyPptFilename(name)) {
+    throw new Error("Legacy .ppt files are not supported in-browser. Save it as .pptx and upload again.");
   }
   return await file.text(); // .txt, .md
 }
