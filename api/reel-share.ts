@@ -14,10 +14,16 @@ function publicObjectUrl(supabaseUrl: string, path: string): string {
   return `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/media/${encodedPath}`;
 }
 
-function shareHtml(origin: string, reelId: string, title: string, description: string, imageUrl: string, videoUrl?: string, previewVersion?: string) {
-  const previewQuery = previewVersion ? `?preview=${encodeURIComponent(previewVersion)}` : "";
+function shareHtml(origin: string, reelId: string, title: string, description: string, imageUrl: string, videoUrl?: string, previewVersion?: string, previewSlide?: number) {
+  const previewParams = new URLSearchParams();
+  if (previewVersion) previewParams.set("preview", previewVersion);
+  if (previewSlide) previewParams.set("slide", String(previewSlide));
+  const query = previewParams.toString();
+  const previewQuery = query ? `?${query}` : "";
   const canonical = `${origin}/share/reel/${encodeURIComponent(reelId)}${previewQuery}`;
-  const appUrl = `${origin}/reels?reel=${encodeURIComponent(reelId)}`;
+  const appParams = new URLSearchParams({ reel: reelId });
+  if (previewSlide) appParams.set("slide", String(previewSlide));
+  const appUrl = `${origin}/reels?${appParams.toString()}`;
   const videoMetadata = videoUrl
     ? `<meta property="og:video" content="${htmlEscape(videoUrl)}"><meta property="og:video:secure_url" content="${htmlEscape(videoUrl)}"><meta property="og:video:type" content="video/mp4">`
     : "";
@@ -36,6 +42,7 @@ export default async function handler(request: Request): Promise<Response> {
   let description = "Watch a law lesson on LawHub.";
   let imageUrl = new URL("/brand/llb13-law-hub-logo.png", origin).toString();
   let videoUrl: string | undefined;
+  let previewSlide: number | undefined;
 
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reelId) && supabaseUrl && anonKey) {
     try {
@@ -56,11 +63,19 @@ export default async function handler(request: Request): Promise<Response> {
       if (reel) {
         title = reel.title?.trim() || title;
         description = reel.caption?.trim() || reel.topic?.trim() || description;
-        const previewPath = reel.media_type === "carousel"
-          ? reel.carousel_image_paths?.[0]
-          : reel.media_type === "image"
-            ? reel.image_path
-            : reel.cover_path;
+        let previewPath: string | null | undefined;
+        if (reel.media_type === "carousel") {
+          const carouselPaths = reel.carousel_image_paths ?? [];
+          const requestedSlide = Number(requestUrl.searchParams.get("slide") ?? "1");
+          previewSlide = Number.isSafeInteger(requestedSlide) && requestedSlide > 0
+            ? Math.min(requestedSlide, Math.max(carouselPaths.length, 1))
+            : 1;
+          previewPath = carouselPaths[previewSlide - 1] ?? carouselPaths[0];
+        } else if (reel.media_type === "image") {
+          previewPath = reel.image_path;
+        } else {
+          previewPath = reel.cover_path;
+        }
         if (previewPath) imageUrl = publicObjectUrl(supabaseUrl, previewPath);
         if (reel.media_type === "video" && reel.video_path) {
           videoUrl = publicObjectUrl(supabaseUrl, reel.video_path);
@@ -71,7 +86,7 @@ export default async function handler(request: Request): Promise<Response> {
     }
   }
 
-  return new Response(shareHtml(origin, reelId, title, description, imageUrl, videoUrl, requestUrl.searchParams.get("preview") ?? undefined), {
+  return new Response(shareHtml(origin, reelId, title, description, imageUrl, videoUrl, requestUrl.searchParams.get("preview") ?? undefined, previewSlide), {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",

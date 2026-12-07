@@ -48,6 +48,10 @@ test("viewer supports both media types, keeps Reel-level engagement, and exposes
   assert.match(viewer, /aria-label="Next image"/);
   assert.match(viewer, /law-carousel-dots/);
   assert.match(viewer, /reel\.media_type === "video"/);
+  assert.match(viewer, /setShareImageIndex\(carouselIndexes\[reel\.id\] \?\? 0\)/);
+  assert.match(viewer, /params\.set\("slide", String\(imageIndex \+ 1\)\)/);
+  assert.match(viewer, /reelLink\(shareReel, shareImageIndex\)/);
+  assert.match(viewer, /sharedReelSlide/);
   assert.match(viewer, /toggleEngagement\("like"\)/);
   assert.match(viewer, /setCommentsOpen\(true\)/);
   assert.match(viewer, /reelLink/);
@@ -157,21 +161,26 @@ test("WhatsApp share pages use stable public Open Graph image URLs for carousels
     return Response.json({ signedURL: `/object/sign/media/law-reels/${uuid}/carousel/01-first.jpg?token=short-lived` });
   };
   try {
-    const response = await shareHandler(new Request(`https://lawhub.example/api/reel-share?id=${uuid}&preview=3`));
+    const response = await shareHandler(new Request(`https://lawhub.example/api/reel-share?id=${uuid}&preview=3&slide=2`));
     const html = await response.text();
     assert.equal(response.status, 200);
     assert.match(html, /property="og:type" content="website"/);
     assert.match(html, /property="og:image"/);
-    assert.match(html, /storage\/v1\/object\/public\/media\/law-reels\/12345678-1234-4234-8234-123456789abc\/carousel\/01-first\.jpg/);
+    assert.match(html, /storage\/v1\/object\/public\/media\/law-reels\/12345678-1234-4234-8234-123456789abc\/carousel\/02-second\.jpg/);
     assert.doesNotMatch(html, /storage\/v1\/object\/sign\/media/);
     assert.match(html, /Contract law carousel/);
     assert.match(html, /Read slide one &amp; then swipe\./);
-    assert.match(html, new RegExp(`/share/reel/${uuid}\\?preview=3`));
-    assert.match(html, new RegExp(`/reels\\?reel=${uuid}`));
+    assert.match(html, new RegExp(`/share/reel/${uuid}\\?preview=3&amp;slide=2`));
+    assert.match(html, new RegExp(`/reels\\?reel=${uuid}&amp;slide=2`));
     assert.doesNotMatch(html, /anon-key-must-not-appear-in-html/);
     assert.equal(requests.length, 1);
     assert.match(requests[0].url, /image_path/);
     assert.match(requests[0].init.headers.Authorization, /anon-key-must-not-appear-in-html/);
+
+    const firstSlideResponse = await shareHandler(new Request(`https://lawhub.example/api/reel-share?id=${uuid}&preview=3&slide=1`));
+    const firstSlideHtml = await firstSlideResponse.text();
+    assert.match(firstSlideHtml, /storage\/v1\/object\/public\/media\/law-reels\/12345678-1234-4234-8234-123456789abc\/carousel\/01-first\.jpg/);
+    assert.match(firstSlideHtml, new RegExp(`/reels\\?reel=${uuid}&amp;slide=1`));
 
     globalThis.fetch = async () => Response.json([{
       title: "Independent photo post", caption: "A standalone image.", topic: "Evidence",
