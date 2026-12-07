@@ -63,13 +63,24 @@ test("rightward phone swipes advance to the image on the right without switching
 
 test("carousel next-image arrow stays clear of the Like/Share action rail on desktop and mobile", () => {
   const styles = source("../src/law-reels.css");
-  assert.match(styles, /\.law-carousel-arrow\.next\{right:74px\}/);
-  assert.match(styles, /@media\(max-width:700px\)[\s\S]*?\.law-carousel-arrow\.next\{right:66px\}/);
+  assert.match(styles, /\.law-carousel-arrow\{[^}]*top:45%/);
+  assert.match(styles, /\.law-carousel-arrow\.next\{right:14px\}/);
+  assert.match(styles, /@media\(max-width:700px\)[\s\S]*?\.law-carousel-arrow\.next\{right:9px\}/);
   assert.match(styles, /\.law-reel-actions\{position:absolute;right:18px/);
   assert.match(styles, /\.law-reel-actions\{right:12px/);
   assert.match(styles, /\.law-share-sheet\{[^}]*display:grid/);
   assert.match(styles, /safe-area-inset-bottom/);
   assert.match(styles, /\.law-reel-single-image\{[^}]*object-fit:contain/);
+});
+
+test("mobile Reels fill the viewport without reserving the hidden dock spacer", () => {
+  const viewer = source("../src/App.tsx");
+  const styles = source("../src/law-reels.css");
+  assert.match(viewer, /mobile-dock-page mobile-dock-page-reels/);
+  assert.match(styles, /\.mobile-dock-page\.mobile-dock-page-reels\{[^}]*height:100dvh[^}]*padding:0/);
+  assert.match(styles, /\.law-reels-page\{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden/);
+  assert.match(styles, /\.law-reels-feed\{flex:1;min-height:0;height:auto/);
+  assert.match(styles, /\.law-reel\{height:100%;min-height:0/);
 });
 
 test("carousel paths use public display URLs and are removed with the post", () => {

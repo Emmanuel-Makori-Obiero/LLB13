@@ -1284,7 +1284,7 @@ function App() {
     );
   if (view === "reels")
     return (
-      <div className="mobile-dock-page">
+      <div className="mobile-dock-page mobile-dock-page-reels">
         <Suspense fallback={<div className="auth-page"><p className="subheading">Loading Law Reels…</p></div>}><LawReelsPage onBack={() => setPage("dashboard")} /></Suspense>
         <FloatingMobileDock view={view} setPage={setPage} />
       </div>
