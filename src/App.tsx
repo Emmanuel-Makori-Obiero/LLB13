@@ -924,14 +924,19 @@ function App() {
   };
   useEffect(() => {
     const onTouchStart = (event: TouchEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".law-reel-carousel")) {
+        pageTouchStartRef.current = null;
+        return;
+      }
       const touch = event.changedTouches[0];
       if (touch) pageTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
     };
     const onTouchEnd = (event: TouchEvent) => {
       const start = pageTouchStartRef.current;
       pageTouchStartRef.current = null;
-      const target = event.target as Element | null;
-      if (!start || target?.closest(".tabbar")) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!start || target?.closest(".tabbar, .law-reel-carousel")) return;
       const touch = event.changedTouches[0];
       if (!touch) return;
       const deltaX = touch.clientX - start.x;

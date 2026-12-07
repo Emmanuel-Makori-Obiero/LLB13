@@ -379,7 +379,9 @@ export type LawReel = {
   title: string;
   caption: string;
   topic: string;
-  media_type: "video" | "carousel";
+  media_type: "video" | "image" | "carousel";
+  image_path: string | null;
+  image_url?: string | null;
   video_path: string | null;
   video_url: string | null;
   cover_path: string | null;
