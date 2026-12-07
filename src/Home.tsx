@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, CheckSquare, Clock3, FileText, MessageCircle } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, CheckSquare, Clock3, FileText, Library, MessageCircle, Sparkles, Users } from "lucide-react";
 import type { Assignment, Lesson, Todo } from "./data/types";
 import ClubPosterCarousel from "./ClubPosterCarousel";
 import HomeDesktop from "./HomeDesktop";
@@ -49,6 +49,16 @@ const preferenceLabels: Record<string, string> = {
   balanced: "A balanced mix",
   challenge: "Challenge mode",
 };
+
+const mobileFeatureLinks = [
+  { id: "timetable", label: "Timetable", icon: CalendarDays },
+  { id: "reels", label: "Law Reels", icon: Sparkles },
+  { id: "library", label: "Library", icon: Library },
+  { id: "assignments", label: "Assignments", icon: FileText },
+  { id: "assistant", label: "Study assistant", icon: Sparkles },
+  { id: "groups", label: "Study groups", icon: Users },
+  { id: "more-features", label: "More features", icon: BookOpen },
+];
 
 export default function Home(props: Props) {
   const [isMobile, setIsMobile] = useState(() =>
@@ -201,6 +211,16 @@ export default function Home(props: Props) {
               <p className="home-desk-empty">No open tasks or assignments.</p>
             )}
           </article>
+        </div>
+      </section>
+
+      <section className="home-mobile-features" aria-labelledby="home-mobile-features-title">
+        <div className="home-mobile-features-head">
+          <div><span className="home-section-eyebrow">QUICK ACCESS</span><h2 id="home-mobile-features-title">More features</h2></div>
+          <button type="button" onClick={() => setPage("more-features")}>View all <ArrowRight size={15} /></button>
+        </div>
+        <div className="home-mobile-feature-list">
+          {mobileFeatureLinks.map((item) => { const Icon = item.icon; return <button type="button" key={item.id} onClick={() => setPage(item.id)}><Icon size={16} /><span>{item.label}</span><ArrowRight size={14} /></button>; })}
         </div>
       </section>
     </div>

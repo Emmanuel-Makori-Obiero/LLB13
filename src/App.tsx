@@ -144,6 +144,7 @@ import {
 } from "./lib/cloudMedia";
 
 const FeaturesGuidePage = lazy(() => import("./FeaturesGuidePage"));
+import MoreFeaturesPage from "./MoreFeaturesPage";
 const LawReelsPage = lazy(() => import("./LawReelsPage"));
 const ScannerNotesPage = lazy(() => import("./ScannerNotesPage"));
 const KenyaLawCasesPage = lazy(() => import("./KenyaLawCasesPage"));
@@ -312,6 +313,7 @@ const validViews = new Set([
   "account",
   "guide",
   "features",
+  "more-features",
   "login",
   "signup",
   "public-playlist",
@@ -421,6 +423,7 @@ function App() {
   const [surveyPreference, setSurveyPreference] = useState<LearningPreference | "">("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [pathKey, setPathKey] = useState(() => window.location.pathname);
   const [profile, setProfile] = useState<UserProfile>({
     username: "",
@@ -816,6 +819,29 @@ function App() {
     const timer = setTimeout(() => setNotice(""), 2800);
     return () => clearTimeout(timer);
   }, [notice]);
+  useEffect(() => {
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (touch) touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const start = touchStartRef.current;
+      const touch = event.changedTouches[0];
+      touchStartRef.current = null;
+      if (!start || !touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+      if (menuOpen) setMenuOpen(false);
+      else setMenuOpen(true);
+    };
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [menuOpen]);
 
   const selected = units.find((u) => u.id === selectedUnit) ?? units[0];
   const selectedA = visibleAssignments.find((a) => a.id === selectedAssignment);
@@ -831,7 +857,7 @@ function App() {
   );
   const visibleAssignmentIds = new Set(visibleAssignments.map((assignment) => assignment.id));
   const visibleTodos = todos.filter((todo) => !todo.assignment_id || visibleAssignmentIds.has(todo.assignment_id));
-  const currentPageLabel = nav.find((item) => item.id === view)?.label ?? "learning workspace";
+  const currentPageLabel = view === "more-features" ? "More features" : nav.find((item) => item.id === view)?.label ?? "learning workspace";
   const setPage = (next: string) => {
     const target = ADMIN_ONLY_VIEWS.has(next) && !isAdmin
       ? "dashboard"
@@ -1278,6 +1304,10 @@ function App() {
   }));
   const groupedMoreIds = new Set<string>(MORE_TOOL_GROUPS.flatMap((group) => [...group.ids]));
   const ungroupedMoreNav = moreNav.filter((item) => !groupedMoreIds.has(item.id));
+  const moreFeatureGroups = groupedMoreNav.map((group) => ({
+    label: group.label,
+    items: group.items.map((item) => ({ id: item.id, label: item.label, icon: item.icon })),
+  }));
   const renderMoreNav = () => (<>
     {groupedMoreNav.map((group) => group.items.length > 0 && (
       <div className="nav-group" key={group.label}>
@@ -1428,7 +1458,7 @@ function App() {
             ))}
             <button className={`nav-more-toggle ${moreOpen ? "active" : ""}`} type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
               <MoreHorizontal size={18} />
-              <span>{moreOpen ? "Hide all tools" : "All tools & features"}</span>
+              <span>{moreOpen ? "Hide all tools" : "More features"}</span>
               <ChevronRight size={14} className={moreOpen ? "nav-more-chevron open" : "nav-more-chevron"} />
             </button>
             {!moreOpen && <span className="nav-more-hint">Browse the full Law Hub</span>}
@@ -1526,6 +1556,7 @@ function App() {
               setPage={setPage}
             />
           )}
+          {view === "more-features" && <MoreFeaturesPage groups={moreFeatureGroups} onNavigate={setPage} />}
           {view === "daily-case" && (
             <Suspense fallback={<div className="subheading">Opening today's case…</div>}>
               <DailyCasePage learnerLevel={profile.learnerLevel} userId={userId} />
