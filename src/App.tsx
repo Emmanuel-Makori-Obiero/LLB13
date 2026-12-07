@@ -214,8 +214,8 @@ const PRIMARY_NAV_IDS = new Set([
 const FLOATING_DOCK_ITEMS = [
   { id: "dashboard", label: "Home", icon: LayoutDashboard, routes: ["dashboard"] },
   { id: "reels", label: "Reels", icon: Film, routes: ["reels"] },
-  { id: "daily-case", label: "Daily Case", icon: ScrollText, routes: ["daily-case"] },
   { id: "library", label: "Library", icon: Library, routes: ["library"] },
+  { id: "daily-case", label: "Daily Case", icon: ScrollText, routes: ["daily-case"] },
   { id: "more-features", label: "More Features", icon: MoreHorizontal, routes: ["more-features"] },
 ] as const;
 function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: string) => void }) {
