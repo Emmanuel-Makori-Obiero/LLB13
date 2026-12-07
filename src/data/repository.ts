@@ -42,7 +42,7 @@ import type {
   LawReel,
 } from "./types";
 import { isThemeId, type ThemeId } from "../lib/appearance";
-import { createVideoPoster, validateCarouselImages } from "../lib/lawReels";
+import { createVideoPoster, createVideoPosterFromUrl, validateCarouselImages } from "../lib/lawReels";
 
 type CreateLawReelInput = {
   title: string;
@@ -207,6 +207,7 @@ export type Group13Repository = {
   getFeaturedLawClubActivities: () => Promise<LawClubFeaturedActivity[]>;
   getLawReels: (reelId?: string) => Promise<LawReel[]>;
   adminGetLawReels: () => Promise<LawReel[]>;
+  adminGenerateLawReelCover: (reel: LawReel) => Promise<LawReel>;
   adminCreateLawReel: (input: CreateLawReelInput) => Promise<LawReel>;
   adminUpdateLawReel: (id: string, input: Pick<LawReel, "title" | "caption" | "topic" | "sort_order" | "is_published">) => Promise<LawReel>;
   adminDeleteLawReel: (reel: LawReel) => Promise<void>;
@@ -1594,6 +1595,29 @@ const supabaseRepository: Group13Repository = {
       .order("sort_order", { ascending: true }).order("created_at", { ascending: false }).limit(500);
     if (error) throw new Error(`Could not load admin law reels: ${error.message}`);
     return (data ?? []) as LawReel[];
+  },
+  adminGenerateLawReelCover: async (reel) => {
+    if (reel.media_type !== "video" || !reel.video_path) throw new Error("Only video Reels can generate a video preview image.");
+    const client = db();
+    const { data: signed, error: signError } = await client.storage.from("media").createSignedUrl(reel.video_path, 10 * 60);
+    if (signError || !signed?.signedUrl) throw new Error(`Could not open the Reel video: ${signError?.message ?? "signed URL unavailable"}`);
+    const poster = await createVideoPosterFromUrl(signed.signedUrl, reel.video_path.split("/").pop() ?? reel.id);
+    if (!poster) throw new Error("Could not extract a video frame. Upload a cover image manually or try another video format.");
+    const coverPath = `law-reels/${reel.id}/cover-generated-${makeId()}.jpg`;
+    try {
+      await uploadStorageObject("media", coverPath, poster);
+      const coverUrl = client.storage.from("media").getPublicUrl(coverPath).data.publicUrl;
+      const { data, error } = await client.from("law_reels").update({ cover_path: coverPath, cover_url: coverUrl })
+        .eq("id", reel.id).is("cover_path", null)
+        .select("id,title,caption,topic,media_type,video_path,video_url,cover_path,cover_url,carousel_image_paths,sort_order,is_published,created_by,created_at,updated_at")
+        .maybeSingle();
+      if (error) throw new Error(`Could not save the Reel preview image: ${error.message}`);
+      if (!data) throw new Error("This Reel already has a cover image. Reload the list and try sharing its link again.");
+      return data as LawReel;
+    } catch (error) {
+      await client.storage.from("media").remove([coverPath]);
+      throw error;
+    }
   },
   adminCreateLawReel: async (input) => {
     const client = db();

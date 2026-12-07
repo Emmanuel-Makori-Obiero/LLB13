@@ -9,13 +9,14 @@ const htmlEscape = (value: string) => value
   .replaceAll('"', "&quot;")
   .replaceAll("'", "&#39;");
 
-function shareHtml(origin: string, reelId: string, title: string, description: string, imageUrl: string, videoUrl?: string) {
-  const canonical = `${origin}/share/reel/${encodeURIComponent(reelId)}`;
+function shareHtml(origin: string, reelId: string, title: string, description: string, imageUrl: string, videoUrl?: string, previewVersion?: string) {
+  const previewQuery = previewVersion ? `?preview=${encodeURIComponent(previewVersion)}` : "";
+  const canonical = `${origin}/share/reel/${encodeURIComponent(reelId)}${previewQuery}`;
   const appUrl = `${origin}/reels?reel=${encodeURIComponent(reelId)}`;
   const videoMetadata = videoUrl
     ? `<meta property="og:video" content="${htmlEscape(videoUrl)}"><meta property="og:video:secure_url" content="${htmlEscape(videoUrl)}"><meta property="og:video:type" content="video/mp4">`
     : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta property="og:type" content="video.other"><meta property="og:url" content="${htmlEscape(canonical)}"><meta property="og:site_name" content="LawHub"><meta property="og:title" content="${htmlEscape(title)}"><meta property="og:description" content="${htmlEscape(description)}"><meta property="og:image" content="${htmlEscape(imageUrl)}"><meta property="og:image:secure_url" content="${htmlEscape(imageUrl)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${htmlEscape(title)}"><meta name="twitter:description" content="${htmlEscape(description)}"><meta name="twitter:image" content="${htmlEscape(imageUrl)}">${videoMetadata}<meta http-equiv="refresh" content="0;url=${htmlEscape(appUrl)}"><title>${htmlEscape(title)} · LawHub</title></head><body><p>Opening this LawHub Reel… <a href="${htmlEscape(appUrl)}">Continue</a></p><script>location.replace(${JSON.stringify(appUrl)})</script></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta property="og:type" content="website"><meta property="og:url" content="${htmlEscape(canonical)}"><meta property="og:site_name" content="LawHub"><meta property="og:title" content="${htmlEscape(title)}"><meta property="og:description" content="${htmlEscape(description)}"><meta property="og:image" content="${htmlEscape(imageUrl)}"><meta property="og:image:secure_url" content="${htmlEscape(imageUrl)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${htmlEscape(title)}"><meta name="twitter:description" content="${htmlEscape(description)}"><meta name="twitter:image" content="${htmlEscape(imageUrl)}">${videoMetadata}<meta http-equiv="refresh" content="0;url=${htmlEscape(appUrl)}"><title>${htmlEscape(title)} · LawHub</title></head><body><p>Opening this LawHub Reel… <a href="${htmlEscape(appUrl)}">Continue</a></p><script>location.replace(${JSON.stringify(appUrl)})</script></body></html>`;
 }
 
 async function signObject(supabaseUrl: string, anonKey: string, path: string): Promise<string | null> {
@@ -81,7 +82,7 @@ export default async function handler(request: Request): Promise<Response> {
     }
   }
 
-  return new Response(shareHtml(origin, reelId, title, description, imageUrl, videoUrl), {
+  return new Response(shareHtml(origin, reelId, title, description, imageUrl, videoUrl, requestUrl.searchParams.get("preview") ?? undefined), {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",

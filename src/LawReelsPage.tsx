@@ -137,7 +137,7 @@ export default function LawReelsPage({ onBack }: Props) {
     } catch (e) { setError(e instanceof Error ? e.message : "Could not upload this reel."); setNotice(""); }
     finally { setUploadBusy(false); setUploadProgress(0); }
   };
-  const reelLink = (reel: LawReel) => `${window.location.origin}/share/reel/${encodeURIComponent(reel.id)}`;
+  const reelLink = (reel: LawReel) => `${window.location.origin}/share/reel/${encodeURIComponent(reel.id)}?preview=2`;
   const copyReelLink = async (reel: LawReel) => {
     await navigator.clipboard.writeText(reelLink(reel));
     setError(""); setNotice("Reel link copied to your clipboard.");

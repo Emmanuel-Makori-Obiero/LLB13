@@ -48,6 +48,19 @@ test("storage-backed carousel paths are signed for display and removed with the 
   assert.match(migration, /video_path drop not null/);
 });
 
+test("admins can generate and save a cover for an existing video Reel without replacing its video", () => {
+  const repository = source("../src/data/repository.ts");
+  const admin = source("../src/AdminLawReels.tsx");
+  const poster = source("../src/lib/lawReels.ts");
+  assert.match(admin, /Generate preview/);
+  assert.match(repository, /adminGenerateLawReelCover/);
+  assert.match(repository, /createSignedUrl\(reel\.video_path, 10 \* 60\)/);
+  assert.match(repository, /createVideoPosterFromUrl\(signed\.signedUrl/);
+  assert.match(repository, /update\(\{ cover_path: coverPath, cover_url: coverUrl \}\)/);
+  assert.match(poster, /video\.crossOrigin = "anonymous"/);
+  assert.match(poster, /canvas\.toBlob\(resolve, "image\/jpeg"/);
+});
+
 test("WhatsApp share page has post-specific Open Graph image metadata and never emits the anon key", async () => {
   const env = process.env;
   const oldUrl = env.VITE_SUPABASE_URL;
@@ -69,13 +82,15 @@ test("WhatsApp share page has post-specific Open Graph image metadata and never 
     return Response.json({ signedURL: `/object/sign/media/law-reels/${uuid}/carousel/01-first.jpg?token=short-lived` });
   };
   try {
-    const response = await shareHandler(new Request(`https://lawhub.example/api/reel-share?id=${uuid}`));
+    const response = await shareHandler(new Request(`https://lawhub.example/api/reel-share?id=${uuid}&preview=2`));
     const html = await response.text();
     assert.equal(response.status, 200);
+    assert.match(html, /property="og:type" content="website"/);
     assert.match(html, /property="og:image"/);
     assert.match(html, /storage\/v1\/object\/sign\/media/);
     assert.match(html, /Contract law carousel/);
     assert.match(html, /Read slide one &amp; then swipe\./);
+    assert.match(html, new RegExp(`/share/reel/${uuid}\\?preview=2`));
     assert.match(html, new RegExp(`/reels\\?reel=${uuid}`));
     assert.doesNotMatch(html, /anon-key-must-not-appear-in-html/);
     assert.equal(requests.length, 2);
