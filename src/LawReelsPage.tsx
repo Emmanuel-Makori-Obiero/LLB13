@@ -39,7 +39,7 @@ export default function LawReelsPage({ onBack }: Props) {
   const [shareReel, setShareReel] = useState<LawReel | null>(null);
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const reelRefs = useRef<Record<string, HTMLElement | null>>({});
-  const swipeStart = useRef<{ x: number; y: number; reelId: string } | null>(null);
+  const swipeStart = useRef<{ x: number; y: number; reelId: string; pointerId: number } | null>(null);
   const likeHoldTimer = useRef<number | null>(null);
   const suppressLikeClick = useRef(false);
   const sharedReelId = new URLSearchParams(window.location.search).get("reel");
@@ -272,9 +272,14 @@ export default function LawReelsPage({ onBack }: Props) {
         {reel.media_type === "carousel" ? (() => {
           const images = reel.carousel_image_urls ?? [];
           const imageIndex = Math.min(carouselIndexes[reel.id] ?? 0, Math.max(0, images.length - 1));
-          return <div className="law-reel-carousel" aria-label={`Photo carousel, image ${imageIndex + 1} of ${images.length}`} onPointerDown={(event) => { swipeStart.current = { x: event.clientX, y: event.clientY, reelId: reel.id }; }} onPointerUp={(event) => {
+          return <div className="law-reel-carousel" aria-label={`Photo carousel, image ${imageIndex + 1} of ${images.length}`} onPointerDown={(event) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            if (event.target instanceof Element && event.target.closest("button")) return;
+            swipeStart.current = { x: event.clientX, y: event.clientY, reelId: reel.id, pointerId: event.pointerId };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }} onPointerUp={(event) => {
             const start = swipeStart.current; swipeStart.current = null;
-            if (!start || start.reelId !== reel.id) return;
+            if (!start || start.reelId !== reel.id || start.pointerId !== event.pointerId) return;
             const dx = event.clientX - start.x; const dy = event.clientY - start.y;
             if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25) changeCarouselImage(reel, dx > 0 ? 1 : -1);
           }} onPointerCancel={() => { swipeStart.current = null; }}>

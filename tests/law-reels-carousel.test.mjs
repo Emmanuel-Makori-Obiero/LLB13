@@ -57,6 +57,9 @@ test("rightward phone swipes advance to the image on the right without switching
   const viewer = source("../src/LawReelsPage.tsx");
   const app = source("../src/App.tsx");
   assert.match(viewer, /changeCarouselImage\(reel, dx > 0 \? 1 : -1\)/);
+  assert.match(viewer, /setPointerCapture\(event\.pointerId\)/);
+  assert.match(viewer, /start\.pointerId !== event\.pointerId/);
+  assert.match(viewer, /closest\("button"\)/);
   assert.match(app, /closest\("\.law-reel-carousel"\)/);
   assert.match(app, /closest\("\.tabbar, \.law-reel-carousel"\)/);
 });
