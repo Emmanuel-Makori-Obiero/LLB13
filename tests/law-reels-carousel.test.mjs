@@ -12,13 +12,21 @@ const image = (name = "slide.jpg", type = "image/jpeg", size = 10) => new File([
 test("carousel image validation requires 2–10 supported, nonempty files within per-file and total limits", () => {
   assert.match(validateCarouselImages([image()]), /between 2 and 10/i);
   assert.equal(validateCarouselImages([image("one.jpg"), image("two.png", "image/png")]), null);
-  assert.match(validateCarouselImages([image("one.svg", "image/svg+xml"), image("two.jpg")]), /JPEG, PNG, or WebP/i);
+  assert.match(validateCarouselImages([image("one.svg", "image/svg+xml"), image("two.jpg")]), /JPEG, PNG, WebP, HEIC, or HEIF/i);
   assert.match(validateCarouselImages([image("one.jpg", "image/jpeg", 0), image("two.jpg")]), /empty/i);
   assert.match(validateCarouselImages([image("one.jpg", "image/jpeg", MAX_CAROUSEL_IMAGE_BYTES + 1), image("two.jpg")]), /larger than 10 MB/i);
+  assert.equal(validateCarouselImages([image("photo.HEIC", "image/heic"), image("second.heif", "application/octet-stream")]), null);
+  assert.match(validateCarouselImages([image("photo.heic", "image/heic", 0), image("second.jpg")]), /empty/i);
   const tooMany = Array.from({ length: 11 }, (_, index) => image(`${index}.jpg`));
   assert.match(validateCarouselImages(tooMany), /between 2 and 10/i);
   const tooLargeTotal = Array.from({ length: 6 }, (_, index) => image(`${index}.jpg`, "image/jpeg", 9 * 1024 * 1024));
   assert.match(validateCarouselImages(tooLargeTotal), /50 MB or less/i);
+  const normalizer = source("../src/lib/lawReels.ts");
+  assert.match(normalizer, /await import\("heic2any"\)/);
+  assert.match(normalizer, /toType: "image\/jpeg"/);
+  assert.match(source("../src/data/repository.ts"), /normalizeCarouselImages\(input\.images\)/);
+  assert.match(source("../src/LawReelsPage.tsx"), /image\/heic,image\/heif,\.heic,\.heif/);
+  assert.match(source("../src/AdminLawReels.tsx"), /image\/heic,image\/heif,\.heic,\.heif/);
 });
 
 test("viewer supports both media types, keeps Reel-level engagement, and exposes horizontal carousel navigation", () => {

@@ -42,7 +42,7 @@ import type {
   LawReel,
 } from "./types";
 import { isThemeId, type ThemeId } from "../lib/appearance";
-import { createVideoPoster, createVideoPosterFromUrl, validateCarouselImages } from "../lib/lawReels";
+import { createVideoPoster, createVideoPosterFromUrl, normalizeCarouselImages } from "../lib/lawReels";
 
 type CreateLawReelInput = {
   title: string;
@@ -1644,16 +1644,15 @@ const supabaseRepository: Group13Repository = {
           coverUrl = client.storage.from("media").getPublicUrl(coverPath).data.publicUrl;
         }
       } else {
-        const validationError = validateCarouselImages(input.images);
-        if (validationError) throw new Error(validationError);
-        carouselImagePaths = input.images.map((image, index) => {
+        const carouselImages = await normalizeCarouselImages(input.images);
+        carouselImagePaths = carouselImages.map((image, index) => {
           const safeName = image.name.replace(/[^a-zA-Z0-9._-]/g, "-") || `image-${index + 1}.jpg`;
           return `law-reels/${id}/carousel/${String(index + 1).padStart(2, "0")}-${safeName}`;
         });
-        for (let index = 0; index < input.images.length; index += 1) {
+        for (let index = 0; index < carouselImages.length; index += 1) {
           const path = carouselImagePaths[index];
           uploadedPaths.push(path);
-          await uploadStorageObject("media", path, input.images[index], (percent) => input.onProgress?.(Math.round(((index + percent / 100) / input.images.length) * 100)));
+          await uploadStorageObject("media", path, carouselImages[index], (percent) => input.onProgress?.(Math.round(((index + percent / 100) / carouselImages.length) * 100)));
         }
       }
       const videoUrl = videoPath ? client.storage.from("media").getPublicUrl(videoPath).data.publicUrl : null;
