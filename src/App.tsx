@@ -216,7 +216,7 @@ const FLOATING_DOCK_ITEMS = [
   { id: "reels", label: "Reels", icon: Film, routes: ["reels"] },
   { id: "daily-case", label: "Daily Case", icon: ScrollText, routes: ["daily-case"] },
   { id: "library", label: "Library", icon: Library, routes: ["library"] },
-  { id: "features", label: "More Features", icon: MoreHorizontal, routes: ["features"] },
+  { id: "more-features", label: "More Features", icon: MoreHorizontal, routes: ["more-features"] },
 ] as const;
 function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: string) => void }) {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -423,7 +423,6 @@ function App() {
   const [surveyPreference, setSurveyPreference] = useState<LearningPreference | "">("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [pathKey, setPathKey] = useState(() => window.location.pathname);
   const [profile, setProfile] = useState<UserProfile>({
     username: "",
@@ -819,30 +818,6 @@ function App() {
     const timer = setTimeout(() => setNotice(""), 2800);
     return () => clearTimeout(timer);
   }, [notice]);
-  useEffect(() => {
-    const onTouchStart = (event: TouchEvent) => {
-      const touch = event.changedTouches[0];
-      if (touch) touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-    };
-    const onTouchEnd = (event: TouchEvent) => {
-      const start = touchStartRef.current;
-      const touch = event.changedTouches[0];
-      touchStartRef.current = null;
-      if (!start || !touch) return;
-      const dx = touch.clientX - start.x;
-      const dy = touch.clientY - start.y;
-      if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
-      if (menuOpen) setMenuOpen(false);
-      else setMenuOpen(true);
-    };
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
-    return () => {
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchend", onTouchEnd);
-    };
-  }, [menuOpen]);
-
   const selected = units.find((u) => u.id === selectedUnit) ?? units[0];
   const selectedA = visibleAssignments.find((a) => a.id === selectedAssignment);
   const filteredMaterials = useMemo(
@@ -2114,6 +2089,8 @@ const pageLabel = (view: string) =>
             ? "Unit"
             : view === "features"
               ? "More Features"
+              : view === "more-features"
+                ? "More Features"
               : (nav.find((n) => n.id === view)?.label ?? (view === "media" ? "Music & media" : "Settings"));
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
