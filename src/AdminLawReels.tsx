@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Film, Image as ImageIcon, Trash2, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Film, Image as ImageIcon, Trash2, Upload } from "lucide-react";
 import { repository } from "./data/repository";
 import type { LawReel } from "./data/types";
 import { validateCarouselImages } from "./lib/lawReels";
@@ -19,6 +19,16 @@ export default function AdminLawReels({ setNotice }: Props) {
   const [cover, setCover] = useState<File | null>(null);
   const [mediaType, setMediaType] = useState<"video" | "carousel">("video");
   const [images, setImages] = useState<File[]>([]);
+
+  const moveImage = (index: number, direction: -1 | 1) => {
+    const nextIndex = index + direction;
+    if (nextIndex < 0 || nextIndex >= images.length) return;
+    setImages((current) => {
+      const next = [...current];
+      [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+      return next;
+    });
+  };
 
   const load = () => void repository.adminGetLawReels()
     .then(setReels)
@@ -86,7 +96,7 @@ export default function AdminLawReels({ setNotice }: Props) {
       {mediaType === "video" ? <>
         <label className="upload-drop"><Upload size={20} /><span>{video ? video.name : "Choose video"}<small>MP4/WebM recommended</small></span><input type="file" accept="video/*" onChange={(event) => setVideo(event.target.files?.[0] ?? null)} /></label>
         <label className="upload-drop"><Upload size={20} /><span>{cover ? cover.name : "Optional cover image"}<small>JPG/PNG/WebP</small></span><input type="file" accept="image/*" onChange={(event) => setCover(event.target.files?.[0] ?? null)} /></label>
-      </> : <label className="upload-drop"><Upload size={20} /><span>{images.length ? `${images.length} carousel images selected` : "Choose 2–10 images in order"}<small>JPEG/PNG/WebP/HEIC/HEIF · HEIC converted to JPEG · 10 MB each · 50 MB total</small></span><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple onChange={(event) => { const files = Array.from(event.target.files ?? []); const validationError = validateCarouselImages(files); if (validationError) { setImages([]); setNotice(validationError); } else { setImages(files); setNotice(""); } event.currentTarget.value = ""; }} /></label>}
+      </> : <><label className="upload-drop"><Upload size={20} /><span>{images.length ? `${images.length} carousel images selected` : "Choose 2–10 images in order"}<small>JPEG/PNG/WebP/HEIC/HEIF · HEIC converted to JPEG · 10 MB each · 50 MB total</small></span><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple onChange={(event) => { const files = Array.from(event.target.files ?? []); const validationError = validateCarouselImages(files); if (validationError) { setImages([]); setNotice(validationError); } else { setImages(files); setNotice(""); } event.currentTarget.value = ""; }} /></label>{images.length > 0 && <div className="law-upload-arranger" aria-label="Arrange carousel images"><span className="field-hint">Display order · first image appears first</span><div className="law-upload-image-strip">{images.map((file, index) => <div className="law-upload-image-item" key={`${file.name}-${file.lastModified}`}><div className="law-upload-image-file" title={file.name}>{file.name}</div><span className="law-upload-image-number">{index + 1}</span><div className="law-upload-image-controls"><button type="button" aria-label={`Move image ${index + 1} earlier`} title="Move earlier" disabled={index === 0} onClick={() => moveImage(index, -1)}><ChevronLeft size={15} /></button><button type="button" aria-label={`Move image ${index + 1} later`} title="Move later" disabled={index === images.length - 1} onClick={() => moveImage(index, 1)}><ChevronRight size={15} /></button></div></div>)}</div></div>}</>}
       <label className="admin-inline"><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} /> Publish immediately</label>
       <button className="primary-button" type="submit" disabled={busy}><Upload size={15} />{busy ? "Uploading…" : "Upload law reel"}</button>
     </form>
