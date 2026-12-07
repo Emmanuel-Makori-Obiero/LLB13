@@ -65,24 +65,7 @@ export default function ClubPosterCarousel() {
     );
     return () => window.clearInterval(timer);
   }, [imageOpen, open, posters.length]);
-  if (!posters.length)
-    return (
-      <section
-        className="home-poster-carousel home-poster-empty"
-        aria-label="Club notices"
-      >
-        <div>
-          <div className="home-poster-kicker">
-            <Sparkles size={13} /> CLUB NOTICES
-          </div>
-          <h2>No notices published yet</h2>
-          <p>
-            Super-admin club announcements, event posters and submission notices
-            will appear here.
-          </p>
-        </div>
-      </section>
-    );
+  if (!posters.length) return null;
   const poster = posters[active % posters.length];
   const organized = organizeAnalysis(poster.ai_analysis);
   const move = (direction: number) => {

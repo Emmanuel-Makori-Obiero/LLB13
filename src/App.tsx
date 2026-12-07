@@ -209,6 +209,13 @@ const PRIMARY_NAV_IDS = new Set([
   "dashboard", "timetable", "todos", "assignments", "daily-case",
   "library", "groups", "messages", "support",
 ]);
+const FLOATING_DOCK_ITEMS = [
+  { id: "dashboard", label: "Home", icon: LayoutDashboard, routes: ["dashboard"] },
+  { id: "library", label: "Library", icon: Library, routes: ["library"] },
+  { id: "cases", label: "Cases", icon: ScrollText, routes: ["cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases"] },
+  { id: "arena", label: "Debate & games", icon: Gavel, routes: ["arena", "daily-quiz", "exam-review", "leaderboard", "growth"] },
+  { id: "assistant", label: "Study assistant", icon: Sparkles, routes: ["assistant", "guide"] },
+] as const;
 const ADMIN_ONLY_VIEWS = new Set(["members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
@@ -1282,6 +1289,17 @@ function App() {
         <div className="mobile-title">{pageLabel(view)}</div>
         <InstallButton className="install-chip" label="Get app" />
         <button
+          type="button"
+          className="mobile-menu-button"
+          aria-label="Open all tools and features"
+          aria-expanded={menuOpen}
+          aria-controls="lawhub-mobile-tools"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <Menu size={18} />
+        </button>
+        <button
+          type="button"
           className="mobile-avatar"
           aria-label="My profile"
           onClick={() => setPage("account")}
@@ -1297,6 +1315,7 @@ function App() {
         <div className="mobile-backdrop" onClick={() => setMenuOpen(false)}>
           <nav
             className="mobile-drawer"
+            id="lawhub-mobile-tools"
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -1380,32 +1399,25 @@ function App() {
           </nav>
         </div>
       )}
-      <nav className="tabbar" aria-label="Main">
-        {[
-          ["dashboard", "Home", LayoutDashboard],
-          ["timetable", "Timetable", CalendarDays],
-          ["todos", "To-do", CheckSquare],
-          ["library", "Library", Library],
-        ].map(([id, label, Icon]) => {
-          const I = Icon as typeof BookOpen;
+      <nav className="tabbar" aria-label="Main navigation">
+        {FLOATING_DOCK_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = item.routes.some((route) => route === view);
           return (
             <button
-              key={id as string}
-              className={view === id ? "active" : ""}
-              onClick={() => setPage(id as string)}
+              key={item.id}
+              type="button"
+              className={active ? "active" : ""}
+              aria-current={active ? "page" : undefined}
+              aria-label={`Open ${item.label}`}
+              title={item.label}
+              onClick={() => setPage(item.id)}
             >
-              <I size={21} />
-              <span>{label as string}</span>
+              <Icon size={19} strokeWidth={1.8} />
+              <span>{item.label}</span>
             </button>
           );
         })}
-        <button
-          className={menuOpen ? "active" : ""}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <Menu size={21} />
-          <span>More</span>
-        </button>
       </nav>
       <main className="main">
         <Topbar
@@ -1441,12 +1453,9 @@ function App() {
           {view === "dashboard" && (
             <Home
               name={displayNameForUser(profile.displayName, userEmail ?? "")}
-              learnerLevel={profile.learnerLevel}
-              learningPreference={profile.learningPreference}
               lessons={lessons}
               todos={visibleTodos}
               assignments={visibleAssignments}
-              userId={userId}
               unreadMessages={unreadDirectMessages}
               setPage={setPage}
             />
