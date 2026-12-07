@@ -3,10 +3,13 @@
 }
 
 .home-welcome-focused {
+  display: block;
   min-height: 0;
-  padding: 12px 0 4px;
-  border: 0;
-  background: transparent;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 4px 14px rgba(20, 40, 32, .045);
 }
 
 .home-welcome-focused .home-welcome-copy {
@@ -23,6 +26,35 @@
   font-size: clamp(27px, 3.4vw, 38px);
   font-weight: 500;
   letter-spacing: -.03em;
+}
+
+.home-profile-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.home-profile-meta > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--wash);
+}
+
+.home-profile-meta small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.home-profile-meta strong {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .home-study-desk {
@@ -77,8 +109,8 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   color: var(--forest);
   background: var(--soft);
 }
@@ -86,6 +118,11 @@
 .home-desk-card-icon-warm {
   color: var(--oxblood);
   background: color-mix(in srgb, var(--clay) 13%, var(--paper));
+}
+
+.home-desk-row-icon {
+  width: 29px;
+  height: 29px;
 }
 
 .home-desk-card-heading > div {
@@ -212,7 +249,7 @@
   }
 
   .home-welcome-focused {
-    padding: 10px 0 2px;
+    padding: 13px;
   }
 
   .home-welcome-focused h1 {
@@ -241,8 +278,8 @@
   }
 
   .home-desk-card-icon {
-    width: 25px;
-    height: 25px;
+    width: 31px;
+    height: 31px;
   }
 
   .home-desk-card-heading h3 {
@@ -269,8 +306,8 @@
   }
 
   .home-desk-row-icon {
-    width: 21px;
-    height: 21px;
+    width: 27px;
+    height: 27px;
   }
 
   .home-desk-row-copy strong {

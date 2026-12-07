@@ -1,14 +1,19 @@
+import { useEffect, useState } from "react";
 import { ArrowRight, CalendarDays, CheckSquare, Clock3, FileText, MessageCircle } from "lucide-react";
 import type { Assignment, Lesson, Todo } from "./data/types";
 import ClubPosterCarousel from "./ClubPosterCarousel";
+import HomeDesktop from "./HomeDesktop";
 import "./home-groups.css";
 import "./home-focused.css";
 
 type Props = {
   name: string;
+  learnerLevel: string;
+  learningPreference: string;
   lessons: Lesson[];
   todos: Todo[];
   assignments: Assignment[];
+  userId: string | null;
   unreadMessages: number;
   setPage: (id: string) => void;
 };
@@ -29,7 +34,38 @@ const shortDate = (date: string) =>
 
 const shortTime = (time?: string | null) => (time ? time.slice(0, 5) : "Today");
 
-export default function Home({ name, lessons, todos, assignments, unreadMessages, setPage }: Props) {
+const levelLabels: Record<string, string> = {
+  "llb-year-1": "First year",
+  "llb-year-2": "Second year",
+  "llb-year-3": "Third year",
+  "llb-year-4": "Fourth year",
+  masters: "Masters / LL.M.",
+  phd: "PhD / doctoral",
+  "prefer-not-to-say": "Not specified",
+};
+
+const preferenceLabels: Record<string, string> = {
+  guided: "Step-by-step support",
+  balanced: "A balanced mix",
+  challenge: "Challenge mode",
+};
+
+export default function Home(props: Props) {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches,
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const updateViewport = () => setIsMobile(media.matches);
+    updateViewport();
+    media.addEventListener("change", updateViewport);
+    return () => media.removeEventListener("change", updateViewport);
+  }, []);
+
+  if (!isMobile) return <HomeDesktop {...props} />;
+
+  const { name, learnerLevel, learningPreference, lessons, todos, assignments, unreadMessages, setPage } = props;
   const now = new Date();
   const dateKey = localDateKey(now);
   const hour = now.getHours();
@@ -63,6 +99,8 @@ export default function Home({ name, lessons, todos, assignments, unreadMessages
       destination: "assignments",
     })),
   ].slice(0, 3);
+  const levelLabel = levelLabels[learnerLevel] ?? "Year not set";
+  const preferenceLabel = preferenceLabels[learningPreference] ?? "Study preference not set";
 
   return (
     <div className="home-dashboard home-dashboard-focused">
@@ -70,6 +108,10 @@ export default function Home({ name, lessons, todos, assignments, unreadMessages
         <div className="home-welcome-copy">
           <span className="home-kicker">LAW HUB</span>
           <h1>{greeting}, {name}.</h1>
+          <div className="home-profile-meta" aria-label="Your study profile">
+            <span><small>Year</small><strong>{levelLabel}</strong></span>
+            <span><small>Study style</small><strong>{preferenceLabel}</strong></span>
+          </div>
         </div>
       </section>
 
@@ -103,7 +145,7 @@ export default function Home({ name, lessons, todos, assignments, unreadMessages
         <div className="home-desk-grid">
           <article className="home-desk-card">
             <div className="home-desk-card-heading">
-              <span className="home-desk-card-icon"><CalendarDays size={17} /></span>
+              <span className="home-desk-card-icon"><CalendarDays size={21} /></span>
               <div>
                 <h3>Timetable</h3>
                 <small>{todayLessons.length ? `${todayLessons.length} session${todayLessons.length === 1 ? "" : "s"} today` : "Today and next"}</small>
@@ -131,7 +173,7 @@ export default function Home({ name, lessons, todos, assignments, unreadMessages
 
           <article className="home-desk-card">
             <div className="home-desk-card-heading">
-              <span className="home-desk-card-icon home-desk-card-icon-warm"><Clock3 size={17} /></span>
+              <span className="home-desk-card-icon home-desk-card-icon-warm"><Clock3 size={21} /></span>
               <div>
                 <h3>Next steps</h3>
                 <small>Open tasks and assignments</small>
@@ -146,7 +188,7 @@ export default function Home({ name, lessons, todos, assignments, unreadMessages
                   const Icon = item.icon;
                   return (
                     <button type="button" className="home-desk-row" key={item.id} onClick={() => setPage(item.destination)}>
-                      <span className="home-desk-row-icon"><Icon size={15} /></span>
+                      <span className="home-desk-row-icon"><Icon size={18} /></span>
                       <span className="home-desk-row-copy">
                         <strong>{item.title}</strong>
                         <small>{item.detail}</small>
@@ -161,7 +203,6 @@ export default function Home({ name, lessons, todos, assignments, unreadMessages
           </article>
         </div>
       </section>
-
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   useState,
   type MouseEvent,
   type ReactNode,
+  type TouchEvent as ReactTouchEvent,
 } from "react";
 import {
   BookOpen,
@@ -211,11 +212,84 @@ const PRIMARY_NAV_IDS = new Set([
 ]);
 const FLOATING_DOCK_ITEMS = [
   { id: "dashboard", label: "Home", icon: LayoutDashboard, routes: ["dashboard"] },
+  { id: "reels", label: "Reels", icon: Film, routes: ["reels"] },
+  { id: "daily-case", label: "Daily Case", icon: ScrollText, routes: ["daily-case"] },
   { id: "library", label: "Library", icon: Library, routes: ["library"] },
-  { id: "cases", label: "Cases", icon: ScrollText, routes: ["cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases"] },
-  { id: "arena", label: "Debate & games", icon: Gavel, routes: ["arena", "daily-quiz", "exam-review", "leaderboard", "growth"] },
-  { id: "assistant", label: "Study assistant", icon: Sparkles, routes: ["assistant", "guide"] },
+  { id: "features", label: "More Features", icon: MoreHorizontal, routes: ["features"] },
 ] as const;
+function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: string) => void }) {
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const suppressNextClick = useRef(false);
+  const activeIndex = FLOATING_DOCK_ITEMS.findIndex((item) => item.routes.some((route) => route === view));
+  const currentIndex = activeIndex < 0 ? FLOATING_DOCK_ITEMS.length - 1 : activeIndex;
+
+  const handleTouchStart = (event: ReactTouchEvent<HTMLElement>) => {
+    if (event.touches.length !== 1) {
+      touchStart.current = null;
+      return;
+    }
+    touchStart.current = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+    };
+  };
+
+  const handleTouchEnd = (event: ReactTouchEvent<HTMLElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+
+    const nextIndex = currentIndex + (deltaX < 0 ? 1 : -1);
+    if (nextIndex < 0 || nextIndex >= FLOATING_DOCK_ITEMS.length) return;
+
+    suppressNextClick.current = true;
+    window.setTimeout(() => {
+      suppressNextClick.current = false;
+    }, 500);
+    setPage(FLOATING_DOCK_ITEMS[nextIndex].id);
+  };
+
+  return (
+    <nav
+      className="tabbar"
+      aria-label="Main navigation. Swipe left or right to change section."
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => { touchStart.current = null; }}
+      onClickCapture={(event) => {
+        if (!suppressNextClick.current) return;
+        suppressNextClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
+      {FLOATING_DOCK_ITEMS.map((item, index) => {
+        const Icon = item.icon;
+        const active = index === currentIndex;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={active ? "active" : ""}
+            aria-current={active ? "page" : undefined}
+            aria-label={`Open ${item.label}`}
+            title={item.label}
+            onClick={() => setPage(item.id)}
+          >
+            <Icon size={19} strokeWidth={1.8} />
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
 const ADMIN_ONLY_VIEWS = new Set(["members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
@@ -1092,34 +1166,42 @@ function App() {
 
   if (view === "features")
     return (
-      <>
+      <div className="mobile-dock-page">
         <Suspense fallback={<div className="auth-page"><p className="subheading">Loading the feature guide…</p></div>}>
           <FeaturesGuidePage />
         </Suspense>
         {userEmail && <FloatingLawyerAgent historyKey={userEmail} currentPage="All platform features" onOpenDictionary={() => setPage("dictionary")} />}
-      </>
+        <FloatingMobileDock view={view} setPage={setPage} />
+      </div>
     );
   if (view === "reels")
-    return <Suspense fallback={<div className="auth-page"><p className="subheading">Loading Law Reels…</p></div>}><LawReelsPage onBack={() => setPage("dashboard")} /></Suspense>;
+    return (
+      <div className="mobile-dock-page">
+        <Suspense fallback={<div className="auth-page"><p className="subheading">Loading Law Reels…</p></div>}><LawReelsPage onBack={() => setPage("dashboard")} /></Suspense>
+        <FloatingMobileDock view={view} setPage={setPage} />
+      </div>
+    );
   if (view === "cases")
     return (
-      <>
+      <div className="mobile-dock-page">
         <Suspense fallback={<div className="auth-page"><p className="subheading">Loading Kenya Law…</p></div>}>
           <KenyaLawCasesPage />
         </Suspense>
         {userEmail && <FloatingLawyerAgent historyKey={userEmail} currentPage="Kenya Law case finder" onOpenDictionary={() => setPage("dictionary")} />}
         {musicQueue.length > 0 && <GlobalMusicPlayer queue={musicQueue} index={musicIndex} playing={musicPlaying} onPlaying={setMusicPlaying} onToggle={() => setMusicPlaying((current) => !current)} onStep={stepMusic} onSelect={(nextIndex) => { setMusicIndex(nextIndex); setMusicPlaying(true); }} onAddQueue={addMusicToQueue} onEnded={() => stepMusic(1)} />}
-      </>
+        <FloatingMobileDock view={view} setPage={setPage} />
+      </div>
     );
   if (view === "scheduled-cases")
     return (
-      <>
+      <div className="mobile-dock-page">
         <Suspense fallback={<div className="auth-page"><p className="subheading">Loading scheduled court cases…</p></div>}>
           <ScheduledCourtCasesPage />
         </Suspense>
         {userEmail && <FloatingLawyerAgent historyKey={userEmail} currentPage="Scheduled court cases" onOpenDictionary={() => setPage("dictionary")} />}
         {musicQueue.length > 0 && <GlobalMusicPlayer queue={musicQueue} index={musicIndex} playing={musicPlaying} onPlaying={setMusicPlaying} onToggle={() => setMusicPlaying((current) => !current)} onStep={stepMusic} onSelect={(nextIndex) => { setMusicIndex(nextIndex); setMusicPlaying(true); }} onAddQueue={addMusicToQueue} onEnded={() => stepMusic(1)} />}
-      </>
+        <FloatingMobileDock view={view} setPage={setPage} />
+      </div>
     );
   if (view === "public-playlist") return <PublicPlaylistPage />;
   if (view === "club-public")
@@ -1399,26 +1481,7 @@ function App() {
           </nav>
         </div>
       )}
-      <nav className="tabbar" aria-label="Main navigation">
-        {FLOATING_DOCK_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = item.routes.some((route) => route === view);
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={active ? "active" : ""}
-              aria-current={active ? "page" : undefined}
-              aria-label={`Open ${item.label}`}
-              title={item.label}
-              onClick={() => setPage(item.id)}
-            >
-              <Icon size={19} strokeWidth={1.8} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <FloatingMobileDock view={view} setPage={setPage} />
       <main className="main">
         <Topbar
           view={view}
@@ -1453,9 +1516,12 @@ function App() {
           {view === "dashboard" && (
             <Home
               name={displayNameForUser(profile.displayName, userEmail ?? "")}
+              learnerLevel={profile.learnerLevel}
+              learningPreference={profile.learningPreference}
               lessons={lessons}
               todos={visibleTodos}
               assignments={visibleAssignments}
+              userId={userId}
               unreadMessages={unreadDirectMessages}
               setPage={setPage}
             />
@@ -2015,7 +2081,9 @@ const pageLabel = (view: string) =>
           ? "Reading"
           : view === "unit"
             ? "Unit"
-            : (nav.find((n) => n.id === view)?.label ?? (view === "media" ? "Music & media" : "Settings"));
+            : view === "features"
+              ? "More Features"
+              : (nav.find((n) => n.id === view)?.label ?? (view === "media" ? "Music & media" : "Settings"));
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="brand">
