@@ -1242,8 +1242,10 @@ function App() {
   if (view === "privacy" || view === "terms" || view === "contact") return <LegalPage kind={view as LegalPageKind} onBack={() => setPage("dashboard")} />;
   if (authLoading)
     return (
-      <div className="auth-page">
-        <p className="subheading">Checking your secure session…</p>
+      <div className="app-loading-screen">
+        <Brand compact />
+        <div className="app-loading-spinner" aria-hidden="true" />
+        <p>Opening your LawHub workspace…</p>
       </div>
     );
   if (recovering && userEmail)
@@ -2296,10 +2298,11 @@ function Topbar({
         <span className="signed-in-as" title={email}>
           {name || email}
         </span>
-        <button className="icon-button" title="Sign out" onClick={onSignOut}>
+        <button className="icon-button topbar-logout-button" title="Logout" aria-label="Logout" onClick={onSignOut}>
           <LogOut size={15} />
+          <span className="topbar-logout-label">Logout</span>
         </button>
-        <Avatar initials={initials} tone="#163A34" image={image} />
+        <span className="topbar-profile-avatar"><Avatar initials={initials} tone="#163A34" image={image} /></span>
       </div>
     </header>
   );

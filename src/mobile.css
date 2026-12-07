@@ -49,7 +49,9 @@
   html, body, #root { margin:0; padding:0; }
   .app-shell { display:block; width:100%; max-width:100%; }
   .sidebar { display: none; }
-  .mobile-nav { display:flex; position:relative; top:0; width:100%; max-width:100%; height:58px; gap:10px; align-items:center; }
+  .mobile-nav { display:flex; position:relative; top:0; width:100%; max-width:100%; height:64px; gap:10px; align-items:center; padding:6px 12px 4px 10px; box-sizing:border-box; }
+  .mobile-nav .brand { flex:0 0 auto; gap:8px; padding:0; transform:translateY(4px); }
+  .mobile-nav .brand-mark { width:40px; height:40px; padding:6px; border:1px solid rgba(255,255,255,.42); border-radius:11px; background:var(--paper); box-shadow:0 5px 14px rgba(0,0,0,.2); object-fit:contain; }
   .mobile-title { display:block; flex:1; font-weight:600; font-size:15px; }
   .mobile-avatar { display:block; background:none; border:0; padding:0; }
   .mobile-menu-button { display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px; border:1px solid rgba(255,255,255,.32); border-radius:10px; background:rgba(255,255,255,.08); color:var(--paper); }
@@ -73,6 +75,8 @@
   .tt-time { min-width:78px; }
   .form-card { width:calc(100vw - 24px); max-height:90vh; overflow-y:auto; }
   .top-actions .install-button, .top-actions .signed-in-as { display:none; }
+  .topbar-profile-avatar { display:none; }
+  .topbar-logout-label { display:inline; }
   .topbar { width:100%; height:56px; min-height:56px; margin:0; }
   .content { min-width:0; overflow:hidden; }
   .page-heading { gap:12px; }

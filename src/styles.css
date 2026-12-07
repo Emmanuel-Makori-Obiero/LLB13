@@ -317,6 +317,58 @@ button {
 .top-actions {
   gap: 10px;
 }
+.topbar-logout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.topbar-logout-label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.app-loading-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  box-sizing: border-box;
+  background: var(--paper);
+  color: var(--muted);
+  text-align: center;
+}
+.app-loading-screen .brand {
+  padding: 0;
+}
+.app-loading-screen .brand-mark {
+  width: 64px;
+  height: 64px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--white);
+  box-shadow: 0 10px 28px rgba(14,25,20,.12);
+}
+.app-loading-screen p {
+  margin: 0;
+  font-size: 13px;
+}
+.app-loading-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-top-color: var(--forest);
+  border-radius: 50%;
+  animation: lawhub-spin .8s linear infinite;
+}
+@keyframes lawhub-spin {
+  to { transform: rotate(360deg); }
+}
 .content {
   max-width: 1440px;
   padding: 35px 44px 60px;
