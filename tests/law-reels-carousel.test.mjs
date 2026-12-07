@@ -27,6 +27,10 @@ test("carousel image validation requires 2–10 supported, nonempty files within
   assert.match(source("../src/data/repository.ts"), /normalizeCarouselImages\(input\.images\)/);
   assert.match(source("../src/LawReelsPage.tsx"), /image\/heic,image\/heif,\.heic,\.heif/);
   assert.match(source("../src/AdminLawReels.tsx"), /image\/heic,image\/heif,\.heic,\.heif/);
+  const viewer = source("../src/LawReelsPage.tsx");
+  const carouselPicker = viewer.match(/Carousel images<input type="file"[^>]+>/)?.[0] ?? "";
+  assert.doesNotMatch(carouselPicker, /\brequired\b/);
+  assert.match(viewer, /validateCarouselImages\(uploadImages\)/);
 });
 
 test("viewer supports both media types, keeps Reel-level engagement, and exposes horizontal carousel navigation", () => {
