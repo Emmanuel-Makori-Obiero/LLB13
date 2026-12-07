@@ -43,7 +43,7 @@ test("viewer supports both media types, keeps Reel-level engagement, and exposes
   assert.match(viewer, /reel\.media_type === "image" \? <img className="law-reel-single-image"/);
   assert.match(viewer, /reel\.image_url/);
   assert.match(viewer, /onPointerUp/);
-  assert.match(viewer, /changeCarouselImage\(reel, dx > 0 \? 1 : -1\)/);
+  assert.match(viewer, /changeCarouselImage\(reel, dx < 0 \? 1 : -1\)/);
   assert.match(viewer, /aria-label="Previous image"/);
   assert.match(viewer, /aria-label="Next image"/);
   assert.match(viewer, /law-carousel-dots/);
@@ -53,10 +53,10 @@ test("viewer supports both media types, keeps Reel-level engagement, and exposes
   assert.match(viewer, /reelLink/);
 });
 
-test("rightward phone swipes advance to the image on the right without switching app features", () => {
+test("Instagram-style left swipes advance and right swipes go back without switching app features", () => {
   const viewer = source("../src/LawReelsPage.tsx");
   const app = source("../src/App.tsx");
-  assert.match(viewer, /changeCarouselImage\(reel, dx > 0 \? 1 : -1\)/);
+  assert.match(viewer, /changeCarouselImage\(reel, dx < 0 \? 1 : -1\)/);
   assert.match(viewer, /setPointerCapture\(event\.pointerId\)/);
   assert.match(viewer, /start\.pointerId !== event\.pointerId/);
   assert.match(viewer, /closest\("button"\)/);

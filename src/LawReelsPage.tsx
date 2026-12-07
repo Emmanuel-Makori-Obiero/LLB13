@@ -281,7 +281,7 @@ export default function LawReelsPage({ onBack }: Props) {
             const start = swipeStart.current; swipeStart.current = null;
             if (!start || start.reelId !== reel.id || start.pointerId !== event.pointerId) return;
             const dx = event.clientX - start.x; const dy = event.clientY - start.y;
-            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25) changeCarouselImage(reel, dx > 0 ? 1 : -1);
+            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25) changeCarouselImage(reel, dx < 0 ? 1 : -1);
           }} onPointerCancel={() => { swipeStart.current = null; }}>
             {images[imageIndex] ? <img className="law-reel-carousel-image" src={images[imageIndex]} alt={`${reel.title || "Law Reel"}, image ${imageIndex + 1} of ${images.length}`} draggable={false} /> : <div className="law-reel-media-error">Carousel images could not be loaded.</div>}
             {images.length > 1 && <>
