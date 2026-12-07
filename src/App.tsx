@@ -30,6 +30,8 @@ import {
   Gavel,
   GraduationCap,
   Grip,
+  Hand,
+  ArrowLeftRight,
   LayoutDashboard,
   Workflow,
   Library,
@@ -221,8 +223,70 @@ const FLOATING_DOCK_ITEMS = [
 function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: string) => void }) {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressNextClick = useRef(false);
+  const hideTimer = useRef<number | null>(null);
+  const swipeHintSeen = useRef(false);
+  const [dockVisible, setDockVisible] = useState(() => {
+    try {
+      return window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen";
+    } catch {
+      return true;
+    }
+  });
+  const [showSwipeHint, setShowSwipeHint] = useState(() => {
+    try {
+      return window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen";
+    } catch {
+      return true;
+    }
+  });
   const activeIndex = FLOATING_DOCK_ITEMS.findIndex((item) => item.routes.some((route) => route === view));
   const currentIndex = activeIndex < 0 ? FLOATING_DOCK_ITEMS.length - 1 : activeIndex;
+
+  const revealDock = () => {
+    setDockVisible(true);
+    if (!swipeHintSeen.current) {
+      swipeHintSeen.current = true;
+      setShowSwipeHint(true);
+      try {
+        window.localStorage.setItem("lawhub-mobile-dock-swipe-hint", "seen");
+      } catch {
+        // Private browsing may block local storage; the hint can still show this visit.
+      }
+    }
+    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => {
+      setDockVisible(false);
+      setShowSwipeHint(false);
+    }, 3500);
+  };
+
+  useEffect(() => {
+    let firstVisit = false;
+    try {
+      firstVisit = window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen";
+      swipeHintSeen.current = !firstVisit;
+    } catch {
+      firstVisit = true;
+      swipeHintSeen.current = false;
+    }
+    if (firstVisit) {
+      hideTimer.current = window.setTimeout(() => {
+        setDockVisible(false);
+        setShowSwipeHint(false);
+        try {
+          window.localStorage.setItem("lawhub-mobile-dock-swipe-hint", "seen");
+        } catch {
+          // Private browsing may block local storage.
+        }
+      }, 3500);
+    }
+    const handlePointerDown = () => revealDock();
+    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+    };
+  }, []);
 
   const handleTouchStart = (event: ReactTouchEvent<HTMLElement>) => {
     if (event.touches.length !== 1) {
@@ -257,11 +321,20 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
   };
 
   return (
-    <nav
-      className="tabbar"
+    <>
+      {showSwipeHint && (
+        <div className="dock-swipe-hint" role="status">
+          <Hand size={17} aria-hidden="true" />
+          <span>Swipe for the next feature</span>
+          <ArrowLeftRight size={17} aria-hidden="true" />
+        </div>
+      )}
+      <nav
+      className={`tabbar ${dockVisible ? "is-visible" : "is-hidden"}`}
       aria-label="Main navigation. Swipe left or right to change section."
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      onPointerDown={revealDock}
       onTouchCancel={() => { touchStart.current = null; }}
       onClickCapture={(event) => {
         if (!suppressNextClick.current) return;
@@ -269,7 +342,7 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
         event.preventDefault();
         event.stopPropagation();
       }}
-    >
+      >
       {FLOATING_DOCK_ITEMS.map((item, index) => {
         const Icon = item.icon;
         const active = index === currentIndex;
@@ -288,7 +361,8 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
           </button>
         );
       })}
-    </nav>
+      </nav>
+    </>
   );
 }
 const ADMIN_ONLY_VIEWS = new Set(["admin", "settings", "members"]);
