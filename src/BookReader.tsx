@@ -30,7 +30,7 @@ const keyFor = (id: string) => `llb13-highlights:${id}`;
 const readerStyleKeyFor = (id: string) => `llb13-reader-style:${id}`;
 const readerPositionKeyFor = (id: string) => `llb13-reader-position:${id}`;
 
-function BrowserAudiobook({ title, text, disabledReason, loading = false }: { title: string; text: string; disabledReason?: string; loading?: boolean }) {
+function BrowserAudiobook({ title, text, disabledReason, loading = false, onPrepare }: { title: string; text: string; disabledReason?: string; loading?: boolean; onPrepare?: () => void }) {
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState(false);
   const [rate, setRate] = useState(1);
@@ -86,7 +86,8 @@ function BrowserAudiobook({ title, text, disabledReason, loading = false }: { ti
   const resume = () => { window.speechSynthesis.resume(); setPaused(false); };
   const stop = () => { window.speechSynthesis.cancel(); playingRef.current = false; setPlaying(false); setPaused(false); indexRef.current = 0; };
 
-  return <div className="browser-audiobook" aria-label={`Audiobook controls for ${title}`}><div className="browser-audiobook-head"><div><span className="section-label">Audiobook mode</span><strong>Listen with your browser voice</strong></div><BookOpen size={16} /></div><p>{disabledReason || (rate < 0.8 ? "Extra-slow mode adds pauses between short phrases because some Android voices ignore rates below 0.8×." : "Uses your phone or computer’s built-in speech voice. No AI audio or tokens are used. It can continue while you switch apps; use the media controls or Stop to end it.")}</p><div className="browser-audiobook-controls"><button className="secondary-button" type="button" onClick={playing ? (paused ? resume : pause) : start} disabled={!cleanText || loading}>{loading ? <><Loader2 size={13} className="browser-audiobook-spin" /> Preparing audio…</> : playing ? (paused ? <><Play size={13} /> Resume</> : <><Pause size={13} /> Pause</>) : <><Play size={13} /> Play audiobook</>}</button><button className="secondary-button" type="button" onClick={stop} disabled={!playing}><Square size={12} /> Stop</button><label className="browser-audiobook-speed">Speed <input aria-label="Audiobook speed" type="range" min="0.2" max="1.5" step="0.1" value={rate} onChange={(event) => setRate(Number(event.target.value))} /><strong>{rate.toFixed(1)}×</strong></label></div></div>;
+  const startOrPrepare = () => { if (!cleanText && onPrepare) onPrepare(); else start(); };
+  return <div className="browser-audiobook" aria-label={`Audiobook controls for ${title}`}><div className="browser-audiobook-head"><div><span className="section-label">Audiobook mode</span><strong>Listen with your browser voice</strong></div><BookOpen size={16} /></div><p>{disabledReason || (rate < 0.8 ? "Extra-slow mode adds pauses between short phrases because some Android voices ignore rates below 0.8×." : "Uses your phone or computer’s built-in speech voice. No AI audio or tokens are used. It can continue while you switch apps; use the media controls or Stop to end it.")}</p><div className="browser-audiobook-controls"><button className="secondary-button" type="button" onClick={playing ? (paused ? resume : pause) : startOrPrepare} disabled={loading || (!cleanText && !onPrepare)}>{loading ? <><Loader2 size={13} className="browser-audiobook-spin" /> Preparing audio…</> : playing ? (paused ? <><Play size={13} /> Resume</> : <><Pause size={13} /> Pause</>) : <><Play size={13} /> {cleanText ? "Play audiobook" : "Prepare audiobook"}</>}</button><button className="secondary-button" type="button" onClick={stop} disabled={!playing}><Square size={12} /> Stop</button><label className="browser-audiobook-speed">Speed <input aria-label="Audiobook speed" type="range" min="0.2" max="1.5" step="0.1" value={rate} onChange={(event) => setRate(Number(event.target.value))} /><strong>{rate.toFixed(1)}×</strong></label></div></div>;
 }
 
 export default function BookReader({ material, onClose, initialMode = "preview" }: Props) {
@@ -114,6 +115,7 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
   const [pdfTextLoading, setPdfTextLoading] = useState(false);
   const [pdfTextError, setPdfTextError] = useState("");
   const [pdfTextStatus, setPdfTextStatus] = useState("");
+  const [pdfTextRequested, setPdfTextRequested] = useState(false);
   const [pptxSlides, setPptxSlides] = useState<PptxSlide[]>([]);
   const [pptxLoading, setPptxLoading] = useState(false);
   const [pptxError, setPptxError] = useState("");
@@ -197,7 +199,7 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
   }, [isText, sourceUrl]);
 
   useEffect(() => {
-    if (!isPdfMaterial(material) || !sourceUrl) return;
+    if (!isPdfMaterial(material) || !sourceUrl || !pdfTextRequested) return;
     let active = true;
     setPdfText("");
     setPdfTextError("");
@@ -221,7 +223,7 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
       }
     })();
     return () => { active = false; };
-  }, [material, sourceUrl]);
+  }, [material, sourceUrl, pdfTextRequested]);
 
   useEffect(() => {
     if (!isPptx || !sourceUrl) return;
@@ -254,9 +256,12 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
     localStorage.setItem(keyFor(material.id), JSON.stringify(next));
   };
 
+  const lastRememberedPosition = useRef(savedPosition);
   const rememberReadingPosition = (position: number) => {
     const next = Math.max(0, Math.round(position));
     if (next < 4) return;
+    if (Math.abs(next - lastRememberedPosition.current) < 32) return;
+    lastRememberedPosition.current = next;
     setSavedPosition(next);
     localStorage.setItem(readerPositionKeyFor(material.id), String(next));
   };
@@ -364,7 +369,7 @@ export default function BookReader({ material, onClose, initialMode = "preview" 
           </button>
           {sourceUrl && <a className="primary-button reader-source-link" href={sourceUrl} target="_blank" rel="noreferrer">Open source</a>}
         </div>
-        <BrowserAudiobook title={material.title} text={audiobookText || selectedText} loading={pdfTextLoading && !audiobookText && !selectedText} disabledReason={audiobookText || selectedText ? undefined : pdfTextError || (isPdf ? (pdfTextStatus || "Preparing this PDF for audiobook playback…") : "This book has no readable text loaded yet.")} />
+        <BrowserAudiobook title={material.title} text={audiobookText || selectedText} loading={pdfTextLoading && !audiobookText && !selectedText} onPrepare={isPdf && !pdfTextRequested ? () => { setPdfTextError(""); setPdfTextStatus("Opening PDF text layer…"); setPdfTextRequested(true); } : undefined} disabledReason={audiobookText || selectedText ? undefined : pdfTextError || (isPdf && pdfTextRequested ? (pdfTextStatus || "Preparing this PDF for audiobook playback…") : isPdf ? "Prepare the PDF text only when you want audiobook playback." : "This book has no readable text loaded yet.")} />
       </div>
 
       <div className="book-reader-grid">

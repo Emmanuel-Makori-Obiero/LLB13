@@ -7,13 +7,16 @@ import { failoverKeyCandidates, newestKeySlotsFirst, selectFastFailoverKey } fro
 test("the AI provider chain uses current high-availability fallback model IDs", () => {
   const ids = DEFAULT_CHAIN.map(({ provider, model }) => `${provider}:${model}`);
   assert.equal(ids[0], "gemini:gemini-3.8-flash");
-  assert.equal(ids[1], "groq:openai/gpt-oss-20b");
+  assert.ok(ids.indexOf("gemini:gemini-3.1-flash-lite") < ids.indexOf("groq:openai/gpt-oss-20b"));
+  assert.equal(ids[4], "groq:openai/gpt-oss-20b");
+  assert.equal(ids[5], "groq:openai/gpt-oss-120b");
+  assert.equal(ids[6], "openrouter:openrouter/free");
   assert.ok(!DEFAULT_CHAIN.some(({ provider }) => ["mistral", "cerebras"].includes(provider.toLowerCase())));
   for (const expected of [
     "gemini:gemini-3.8-flash",
     "groq:openai/gpt-oss-20b",
-    "openrouter:openrouter/free",
     "groq:openai/gpt-oss-120b",
+    "openrouter:openrouter/free",
     "gemini:gemini-3.5-flash-lite",
   ]) assert.ok(ids.includes(expected), `missing ${expected}`);
   for (const retired of [
@@ -26,7 +29,8 @@ test("the AI provider chain uses current high-availability fallback model IDs", 
     "openrouter:openai/gpt-oss-120b:free",
     "openrouter:qwen/qwen3-32b:free",
   ]) assert.ok(!ids.includes(retired), `retired/invalid ID remains: ${retired}`);
-  assert.equal(ids.indexOf("openrouter:openrouter/free") < ids.indexOf("groq:openai/gpt-oss-120b"), true, "dynamic free fallback should run before slower deep fallbacks");
+  assert.equal(ids.indexOf("groq:openai/gpt-oss-20b") < ids.indexOf("groq:openai/gpt-oss-120b"), true);
+  assert.equal(ids.indexOf("groq:openai/gpt-oss-120b") < ids.indexOf("openrouter:openrouter/free"), true, "OpenRouter is the final ordinary-text fallback");
   const identities = DEFAULT_CHAIN.map(({ provider, baseUrl, model, keyEnv }) =>
     `${provider}:${baseUrl}:${model}:${keyEnv}`,
   );
@@ -102,6 +106,16 @@ test("the Edge Function wires key-slot failover into the provider request loop",
   assert.match(handler, /transientKeyRetries < 1/);
   assert.match(handler, /if \(retryWithNextKey\) continue;/);
   assert.match(handler, /invalidKeyUntil\.set\(credentialId/);
+  assert.match(handler, /res\.status === 401 \|\| res\.status === 403/);
+  assert.match(handler, /"X-Title": "LawHub"/);
+  assert.match(handler, /"HTTP-Referer": "https:\/\/lawhub\.co\.ke"/);
+  assert.doesNotMatch(handler, /"X-Title": "Group 13 Hub"/);
+});
+
+test("provider failure responses are generic and never expose route or key diagnostics", () => {
+  const handler = readFileSync(new URL("../supabase/functions/ai/index.ts", import.meta.url), "utf8");
+  assert.match(handler, /The configured AI providers are temporarily unavailable\. Please retry shortly\./);
+  assert.doesNotMatch(handler, /Check provider keys, model IDs, and quota/);
 });
 
 test("a failed provider route advances to the next configured model/provider", () => {
@@ -138,7 +152,7 @@ test("course outline prioritizes direct provider routes before slow free routers
   const ordered = orderCourseOutlineRoutes(DEFAULT_CHAIN);
   const ids = ordered.map(({ provider, model }) => `${provider}:${model}`);
   assert.ok(ids.indexOf("groq:openai/gpt-oss-120b") < ids.indexOf("openrouter:openrouter/free"));
-  assert.ok(ids.indexOf("gemini:gemini-3.1-flash-lite") < ids.indexOf("openrouter:google/gemma-4-31b-it:free"));
+  assert.ok(ids.indexOf("gemini:gemini-3.1-flash-lite") < ids.indexOf("openrouter:openrouter/free"));
 
   const preferred = orderCourseOutlineRoutes(DEFAULT_CHAIN, "openrouter:openrouter/free:OPENROUTER_API_KEY");
   assert.equal(preferred[0].model, "openrouter/free", "a previously successful planner route remains preferred");

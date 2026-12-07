@@ -239,7 +239,14 @@ export async function callChain(
         try {
           const res = await fetch(`${ent.baseUrl}/chat/completions`, {
             method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, ...(ent.provider === "openrouter" ? { "X-Title": "Group 13 Hub" } : {}) },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${key}`,
+              ...(ent.provider === "openrouter" ? {
+                "X-Title": "LawHub",
+                "HTTP-Referer": "https://lawhub.co.ke",
+              } : {}),
+            },
             body: JSON.stringify(body),
             signal: AbortSignal.timeout(Math.min(routeTimeout, Math.max(5_000, deadline - (Date.now() - started)))),
           });
@@ -281,7 +288,7 @@ export async function callChain(
             (!transientFailure || transientKeyRetries < 1);
           if (retryWithNextKey && transientFailure) transientKeyRetries += 1;
           cooldownUntil.set(eid, Date.now() + cool);
-          if (res.status === 401) invalidKeyUntil.set(credentialId, Date.now() + cool);
+          if (res.status === 401 || res.status === 403) invalidKeyUntil.set(credentialId, Date.now() + cool);
           if (!retryWithNextKey) {
             unavailableRoutes.add(route);
             routeCooldownUntil.set(route, Date.now() + cool);
@@ -1576,7 +1583,7 @@ Deno.serve(async (req) => {
             ? "The course-outline providers are temporarily unavailable or rate-limited. The PDF was not changed and no unsupported checklist items were generated. Retry after the displayed cooldown; if the PDF is large, split it into the class-sequence pages and the reference-material pages."
           : invalidCardResponse
             ? "The providers did not return a usable Legal what-if card structure. Invalid card replies were skipped and the other models were tried; switch to Normal explanation or retry Cards later."
-          : "Each failed API-key slot and provider route was skipped and the same request was sent to the next available alternative, but none returned a result. Check provider keys, model IDs, and quota, then retry.",
+          : "The configured AI providers are temporarily unavailable. Please retry shortly.",
         attempts: attempts ?? [],
         retry_after_seconds: Math.ceil(Number((err as { retryAfterMs?: number }).retryAfterMs ?? 0) / 1000),
       },

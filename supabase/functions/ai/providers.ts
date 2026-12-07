@@ -110,16 +110,15 @@ const e = (
   maxTokens?: number,
 ): Entry => ({ provider: p, baseUrl: BASE[p][0], keyEnv: BASE[p][1], model, reasoning, noSystem, maxTokens });
 
-// Prefer stable/current IDs and spread early attempts across independent providers.
-// The OpenRouter free router selects from models it currently marks available,
-// avoiding hard-coded free slugs that quickly become stale.
+// Prefer configured Gemini routes first, then the direct Groq fallbacks, then
+// OpenRouter's dynamic free router. The router selects from models it currently
+// marks available, avoiding hard-coded free slugs that quickly become stale.
 export const DEFAULT_CHAIN: Entry[] = [
   e("gemini", "gemini-3.8-flash", "effort", false, 16000),
-  e("groq", "openai/gpt-oss-20b", "effort", false, 8192),
-  e("openrouter", "openrouter/free", "openrouter", false, 8192),
-  e("groq", "openai/gpt-oss-120b", "effort", false, 12000),
-  e("openrouter", "google/gemma-4-31b-it:free", "openrouter", true, 8192),
   e("gemini", "gemini-3.6-flash", "effort", false, 16000),
   e("gemini", "gemini-3.5-flash-lite", "effort", false, 10000),
   e("gemini", "gemini-3.1-flash-lite", "effort", false, 8192),
+  e("groq", "openai/gpt-oss-20b", "effort", false, 8192),
+  e("groq", "openai/gpt-oss-120b", "effort", false, 12000),
+  e("openrouter", "openrouter/free", "openrouter", false, 8192),
 ];

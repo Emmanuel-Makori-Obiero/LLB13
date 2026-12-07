@@ -1708,9 +1708,13 @@ const supabaseRepository: Group13Repository = {
 
 async function uploadStorageObject(bucket: string, path: string, file: File, onProgress?: (percent: number) => void) {
   if (!supabase || !supabaseUrl) throw new Error("Supabase is not configured.");
+  // Library object paths include the material ID and are never overwritten.
+  // A long cache lifetime lets PDF range requests and reopen actions reuse the
+  // browser/CDN cache instead of repeatedly consuming project egress.
+  const cacheControl = bucket === "materials" ? "31536000" : "3600";
   const resumableThreshold = 6 * 1024 * 1024;
   if (file.size <= resumableThreshold) {
-    const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: false });
+    const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: false, cacheControl });
     if (error) throw new Error(`Could not upload material: ${error.message}`);
     onProgress?.(100);
     return;
@@ -1730,7 +1734,7 @@ async function uploadStorageObject(bucket: string, path: string, file: File, onP
         uploadDataDuringCreation: true,
         removeFingerprintOnSuccess: true,
         chunkSize: resumableThreshold,
-        metadata: { bucketName: bucket, objectName: path, contentType: file.type || "application/octet-stream", cacheControl: "3600" },
+        metadata: { bucketName: bucket, objectName: path, contentType: file.type || "application/octet-stream", cacheControl },
         onError: (error) => reject(error),
         onProgress: (uploaded, total) => onProgress?.(total ? Math.min(100, (uploaded / total) * 100) : 0),
         onSuccess: () => resolve(),
@@ -1759,6 +1763,7 @@ function uploadStorageObjectDirect(bucket: string, path: string, file: File, acc
     request.setRequestHeader("apikey", supabaseAnonKey);
     request.setRequestHeader("x-upsert", "false");
     request.setRequestHeader("content-type", file.type || "application/octet-stream");
+    request.setRequestHeader("cache-control", bucket === "materials" ? "31536000" : "3600");
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(Math.min(100, (event.loaded / event.total) * 100));
     };
