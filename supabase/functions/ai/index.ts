@@ -1396,9 +1396,15 @@ Deno.serve(async (req) => {
           // Book metadata is an assistive upload step, not a long research job.
           // Stop the provider fan-out after a bounded window so the form can
           // return to the user with a safe local fallback.
-          deadlineMs: feature === "book_metadata" ? 25_000 : undefined,
+          deadlineMs: feature === "book_metadata" ? 25_000 : feature === "chat" ? 45_000 : undefined,
+          perCallMs: feature === "chat" ? 7_000 : undefined,
           temperature: strict ? 0.1 : 0.3,
           json: FEATURES[feature].json,
+          // A 503 or timeout usually affects the model route, not just one
+          // API key. Move ordinary chat to the next route quickly instead of
+          // spending the whole deadline replaying the same request on every
+          // configured key. Other features retain full key failover.
+          oneKeyPerRoute: feature === "chat",
           // Metadata is a small extraction task. Disable reasoning and cap the
           // response so a slow provider cannot spend the whole fallback budget.
           fast: feature === "study_plan" || feature === "book_metadata",
