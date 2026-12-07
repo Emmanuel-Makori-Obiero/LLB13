@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { BookOpen, Bot, ChevronRight, Download, FileText, History, Image as ImageIcon, Loader2, Paperclip, Plus, Send, Trash2, Volume2, X } from "lucide-react";
-import { askAI, uploadMaterial, type AIMessage, type AIResult } from "./lib/ai";
+import { askAI, listMyMaterials, uploadMaterial, type AIMessage, type AIResult } from "./lib/ai";
 import { analyzeImage, generateImage } from "./lib/cloudMedia";
 import { downloadPdf, downloadWord } from "./export";
 import { findLegalTerm, searchLegalDictionary } from "./legalDictionary";
@@ -270,14 +270,33 @@ export default function FloatingLawyerAgent({ currentPage, onOpenDictionary, onN
       return;
     }
     const wantsReading = /\b(book|books|read|reading|textbook|recommended reading|library|source)\b/i.test(question);
-    setBusyLabel(wantsReading ? "Checking verified LawHub Library sources…" : "Preparing a focused answer…");
+    setBusyLabel(wantsReading ? "Checking your indexed LawHub Library…" : "Preparing a focused answer…");
     setBusy(true);
     try {
       const related = searchLegalDictionary(question).slice(0, 4).map((entry) => `${entry.term}: ${entry.definition}`).join("\n");
       const prior: AIMessage[] = messages.slice(-20).map((message) => ({ role: message.role, content: message.text.slice(0, 2200) }));
       const hasDocument = currentAttachment?.mime === "document";
       const platformOrientation = /new to law hub|new to the app|help me navigate|where do i start|how do i use this platform/i.test(question);
-      const result = await askAI({ feature: "chat", mode: hasDocument ? "materials" : wantsReading ? "auto" : "general", messages: [...prior, { role: "user", content: `You are the Law Hub Lawyer Agent, a careful Kenyan law study companion. The student is currently on the “${currentPage}” page. Continue the conversation using its earlier context. Use plain language, define legal terms, distinguish general principles from Kenyan law, and never invent a case, statute, section, quote, or current legal position. If authority is needed but not provided, say “verify the authority”. This is study support, not legal advice.
+      let recommendationDocIds: string[] | undefined;
+      let libraryLookupAvailable = false;
+      if (wantsReading && !hasDocument) {
+        try {
+          const libraryDocs = (await listMyMaterials()).filter((document) => document.scope === "library");
+          libraryLookupAvailable = true;
+          const terms = question.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+          const ranked = libraryDocs
+            .map((document, index) => {
+              const haystack = `${document.title} ${document.author ?? ""} ${document.citation ?? ""}`.toLowerCase();
+              const score = terms.reduce((total, term) => total + (haystack.includes(term) ? 1 : 0), 0);
+              return { document, score, index };
+            })
+            .sort((a, b) => b.score - a.score || a.index - b.index);
+          recommendationDocIds = ranked.slice(0, 20).map(({ document }) => document.id);
+        } catch {
+          // A recommendation can still use automatic retrieval if the metadata listing is unavailable.
+        }
+      }
+      const result = await askAI({ feature: "chat", mode: hasDocument ? "materials" : wantsReading ? (libraryLookupAvailable ? "library" : "auto") : "general", messages: [...prior, { role: "user", content: `You are the Law Hub Lawyer Agent, a careful Kenyan law study companion. The student is currently on the “${currentPage}” page. Continue the conversation using its earlier context. Use plain language, define legal terms, distinguish general principles from Kenyan law, and never invent a case, statute, section, quote, or current legal position. If authority is needed but not provided, say “verify the authority”. This is study support, not legal advice.
 
 IMPORTANT ROLE-SEPARATION RULE: act as a platform guide only when the student explicitly asks where to find, open, navigate, or use a LawHub feature. In that mode, give numbered instructions using exact visible page and button names. For substantive questions about law, cases, statutes, committees, procedures, coursework, assignments, research, academic topics, legal concepts, or current legal issues, answer the subject directly. Do not add instructions to open the Library, Daily Case, Study assistant, or another LawHub feature unless the student explicitly asks for navigation or requests a source. Never mix platform guidance into a substantive answer. If a request could be either, answer the substantive question first and ask a clarification only if necessary. Never claim an unavailable feature exists.
 
@@ -286,7 +305,7 @@ ${related || "none"}
 
 When the student explicitly asks for books, reading, textbooks, or Library sources, treat recommendations as an additional section after the answer. Prefer only source items actually returned in the source context and reproduce their title, author, and citation exactly as supplied. Label them **Verified reading from returned LawHub sources**. Do not recommend an external book unless its complete bibliographic details are present in the supplied sources; otherwise say that you cannot verify an external recommendation. Never invent a title, author, edition, publisher, ISBN, citation, or Library item. If no matching source item is returned, say **No matching Library item was verified for this question** rather than guessing. Keep the substantive answer separate from reading recommendations.
 
-Student question: ${question}` }], docIds: hasDocument ? [currentAttachment.data] : undefined });
+Student question: ${question}` }], docIds: hasDocument ? [currentAttachment.data] : recommendationDocIds });
       const verifiedLibrarySources = wantsReading
         ? (result.sources ?? []).filter((source) => source.title).slice(0, 5)
         : [];
