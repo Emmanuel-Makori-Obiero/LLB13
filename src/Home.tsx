@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CalendarDays, CheckSquare, Clock3, FileText, Libr
 import type { Assignment, Lesson, Todo } from "./data/types";
 import ClubPosterCarousel from "./ClubPosterCarousel";
 import HomeDesktop from "./HomeDesktop";
+import HomeFeatureSearch from "./HomeFeatureSearch";
 import "./home-groups.css";
 import "./home-focused.css";
 
@@ -118,6 +119,7 @@ export default function Home(props: Props) {
         <div className="home-welcome-copy">
           <span className="home-kicker">LAW HUB</span>
           <h1>{greeting}, {name}.</h1>
+          <HomeFeatureSearch setPage={setPage} />
           <div className="home-profile-meta" aria-label="Your study profile">
             <span><small>Year</small><strong>{levelLabel}</strong></span>
             <span><small>Study style</small><strong>{preferenceLabel}</strong></span>
