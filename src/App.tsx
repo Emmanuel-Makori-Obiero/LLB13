@@ -291,7 +291,7 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
     </nav>
   );
 }
-const ADMIN_ONLY_VIEWS = new Set(["members"]);
+const ADMIN_ONLY_VIEWS = new Set(["admin", "settings", "members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
@@ -423,6 +423,7 @@ function App() {
   const [surveyPreference, setSurveyPreference] = useState<LearningPreference | "">("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const pageTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [pathKey, setPathKey] = useState(() => window.location.pathname);
   const [profile, setProfile] = useState<UserProfile>({
     username: "",
@@ -847,6 +848,33 @@ function App() {
     setSearch("");
     if (target !== "transcribe") setTranscribeUnit(undefined);
   };
+  useEffect(() => {
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (touch) pageTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const start = pageTouchStartRef.current;
+      pageTouchStartRef.current = null;
+      const target = event.target as Element | null;
+      if (!start || target?.closest(".tabbar")) return;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      const deltaX = touch.clientX - start.x;
+      const deltaY = touch.clientY - start.y;
+      if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+      const activeIndex = FLOATING_DOCK_ITEMS.findIndex((item) => item.routes.some((route) => route === view));
+      const currentIndex = activeIndex < 0 ? FLOATING_DOCK_ITEMS.length - 1 : activeIndex;
+      const nextIndex = currentIndex + (deltaX < 0 ? 1 : -1);
+      if (nextIndex >= 0 && nextIndex < FLOATING_DOCK_ITEMS.length) setPage(FLOATING_DOCK_ITEMS[nextIndex].id);
+    };
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
+    };
+  }, [view]);
   const openNotesReview = (text: string, title: string) => {
     setNotesReviewSeed({ text, title, nonce: Date.now() });
     setPage("review");
@@ -1279,10 +1307,19 @@ function App() {
   }));
   const groupedMoreIds = new Set<string>(MORE_TOOL_GROUPS.flatMap((group) => [...group.ids]));
   const ungroupedMoreNav = moreNav.filter((item) => !groupedMoreIds.has(item.id));
-  const moreFeatureGroups = groupedMoreNav.map((group) => ({
-    label: group.label,
-    items: group.items.map((item) => ({ id: item.id, label: item.label, icon: item.icon })),
-  }));
+  const moreFeatureGroups = [
+    {
+      label: "Start here",
+      items: primaryNav.map((item) => ({ id: item.id, label: item.label, icon: item.icon })),
+    },
+    ...groupedMoreNav.map((group) => ({
+      label: group.label,
+      items: group.items.map((item) => ({ id: item.id, label: item.label, icon: item.icon })),
+    })),
+    ...(ungroupedMoreNav.length
+      ? [{ label: "Other", items: ungroupedMoreNav.map((item) => ({ id: item.id, label: item.label, icon: item.icon })) }]
+      : []),
+  ];
   const renderMoreNav = () => (<>
     {groupedMoreNav.map((group) => group.items.length > 0 && (
       <div className="nav-group" key={group.label}>
