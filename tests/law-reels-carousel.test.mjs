@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { File } from "node:buffer";
+import { validateCarouselImages, MAX_CAROUSEL_IMAGE_BYTES } from "../src/lib/lawReels.ts";
+import shareHandler from "../api/reel-share.ts";
+
+const source = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const uuid = "12345678-1234-4234-8234-123456789abc";
+const image = (name = "slide.jpg", type = "image/jpeg", size = 10) => new File([new Uint8Array(size)], name, { type });
+
+test("carousel image validation requires 2–10 supported, nonempty files within per-file and total limits", () => {
+  assert.match(validateCarouselImages([image()]), /between 2 and 10/i);
+  assert.equal(validateCarouselImages([image("one.jpg"), image("two.png", "image/png")]), null);
+  assert.match(validateCarouselImages([image("one.svg", "image/svg+xml"), image("two.jpg")]), /JPEG, PNG, or WebP/i);
+  assert.match(validateCarouselImages([image("one.jpg", "image/jpeg", 0), image("two.jpg")]), /empty/i);
+  assert.match(validateCarouselImages([image("one.jpg", "image/jpeg", MAX_CAROUSEL_IMAGE_BYTES + 1), image("two.jpg")]), /larger than 10 MB/i);
+  const tooMany = Array.from({ length: 11 }, (_, index) => image(`${index}.jpg`));
+  assert.match(validateCarouselImages(tooMany), /between 2 and 10/i);
+  const tooLargeTotal = Array.from({ length: 6 }, (_, index) => image(`${index}.jpg`, "image/jpeg", 9 * 1024 * 1024));
+  assert.match(validateCarouselImages(tooLargeTotal), /50 MB or less/i);
+});
+
+test("viewer supports both media types, keeps Reel-level engagement, and exposes horizontal carousel navigation", () => {
+  const viewer = source("../src/LawReelsPage.tsx");
+  assert.match(viewer, /reel\.media_type === "carousel"/);
+  assert.match(viewer, /onPointerUp/);
+  assert.match(viewer, /changeCarouselImage\(reel, dx < 0 \? 1 : -1\)/);
+  assert.match(viewer, /aria-label="Previous image"/);
+  assert.match(viewer, /aria-label="Next image"/);
+  assert.match(viewer, /law-carousel-dots/);
+  assert.match(viewer, /reel\.media_type === "video"/);
+  assert.match(viewer, /toggleEngagement\("like"\)/);
+  assert.match(viewer, /setCommentsOpen\(true\)/);
+  assert.match(viewer, /reelLink/);
+});
+
+test("storage-backed carousel paths are signed for display and removed with the post", () => {
+  const repository = source("../src/data/repository.ts");
+  const migration = source("../supabase/migrations/20261207160920_law_reel_carousels.sql");
+  assert.match(repository, /createSignedUrl\(path, 60 \* 60\)/);
+  assert.match(repository, /carousel_image_paths/);
+  assert.match(repository, /\.remove\(paths\)/);
+  assert.match(migration, /name = any\(r\.carousel_image_paths\)/);
+  assert.match(migration, /image\/jpeg', 'image\/png', 'image\/webp/);
+  assert.match(migration, /10485760/);
+  assert.match(migration, /cardinality\(p_paths\) between 2 and 10/);
+  assert.match(migration, /video_path drop not null/);
+});
+
+test("WhatsApp share page has post-specific Open Graph image metadata and never emits the anon key", async () => {
+  const env = process.env;
+  const oldUrl = env.VITE_SUPABASE_URL;
+  const oldKey = env.VITE_SUPABASE_ANON_KEY;
+  const oldFetch = globalThis.fetch;
+  env.VITE_SUPABASE_URL = "https://example-project.supabase.co";
+  env.VITE_SUPABASE_ANON_KEY = "anon-key-must-not-appear-in-html";
+  const requests = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url.includes("/rest/v1/law_reels?")) return Response.json([{
+      title: "Contract law carousel",
+      caption: "Read slide one & then swipe.",
+      topic: "Contract",
+      media_type: "carousel",
+      carousel_image_paths: [`law-reels/${uuid}/carousel/01-first.jpg`, `law-reels/${uuid}/carousel/02-second.jpg`],
+    }]);
+    return Response.json({ signedURL: `/object/sign/media/law-reels/${uuid}/carousel/01-first.jpg?token=short-lived` });
+  };
+  try {
+    const response = await shareHandler(new Request(`https://lawhub.example/api/reel-share?id=${uuid}`));
+    const html = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(html, /property="og:image"/);
+    assert.match(html, /storage\/v1\/object\/sign\/media/);
+    assert.match(html, /Contract law carousel/);
+    assert.match(html, /Read slide one &amp; then swipe\./);
+    assert.match(html, new RegExp(`/reels\\?reel=${uuid}`));
+    assert.doesNotMatch(html, /anon-key-must-not-appear-in-html/);
+    assert.equal(requests.length, 2);
+    assert.match(requests[1].url, /carousel\/01-first\.jpg/);
+    assert.match(requests[1].init.headers.Authorization, /anon-key-must-not-appear-in-html/);
+  } finally {
+    globalThis.fetch = oldFetch;
+    if (oldUrl === undefined) delete env.VITE_SUPABASE_URL; else env.VITE_SUPABASE_URL = oldUrl;
+    if (oldKey === undefined) delete env.VITE_SUPABASE_ANON_KEY; else env.VITE_SUPABASE_ANON_KEY = oldKey;
+  }
+});
+
+test("Vercel handles Reel share URLs before the single-page app fallback", () => {
+  const vercel = JSON.parse(source("../vercel.json"));
+  assert.equal(vercel.rewrites[0].source, "/share/reel/:id");
+  assert.match(vercel.rewrites[0].destination, /api\/reel-share/);
+  assert.equal(vercel.rewrites.at(-1).destination, "/index.html");
+});

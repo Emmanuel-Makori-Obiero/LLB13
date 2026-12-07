@@ -42,6 +42,19 @@ import type {
   LawReel,
 } from "./types";
 import { isThemeId, type ThemeId } from "../lib/appearance";
+import { createVideoPoster, validateCarouselImages } from "../lib/lawReels";
+
+type CreateLawReelInput = {
+  title: string;
+  caption: string;
+  topic: string;
+  sortOrder: number;
+  isPublished: boolean;
+  onProgress?: (percent: number) => void;
+} & (
+  | { mediaType: "video"; video: File; cover?: File | null }
+  | { mediaType: "carousel"; images: File[] }
+);
 
 export type LibraryUploadPhase = "reading" | "checking" | "uploading" | "saving" | "indexing" | "complete" | "blocked" | "error";
 
@@ -194,7 +207,7 @@ export type Group13Repository = {
   getFeaturedLawClubActivities: () => Promise<LawClubFeaturedActivity[]>;
   getLawReels: (reelId?: string) => Promise<LawReel[]>;
   adminGetLawReels: () => Promise<LawReel[]>;
-  adminCreateLawReel: (input: { title: string; caption: string; topic: string; sortOrder: number; isPublished: boolean; video: File; cover?: File | null; onProgress?: (percent: number) => void }) => Promise<LawReel>;
+  adminCreateLawReel: (input: CreateLawReelInput) => Promise<LawReel>;
   adminUpdateLawReel: (id: string, input: Pick<LawReel, "title" | "caption" | "topic" | "sort_order" | "is_published">) => Promise<LawReel>;
   adminDeleteLawReel: (reel: LawReel) => Promise<void>;
   getDailyCase: () => Promise<DailyCase | null>;
@@ -1549,57 +1562,87 @@ const supabaseRepository: Group13Repository = {
   getLawReels: async (reelId?: string) => {
     const client = db();
     let query = client.from("law_reels")
-      .select("id,title,caption,topic,video_path,video_url,cover_path,cover_url,sort_order,is_published,created_by,created_at,updated_at")
+      .select("id,title,caption,topic,media_type,video_path,video_url,cover_path,cover_url,carousel_image_paths,sort_order,is_published,created_by,created_at,updated_at")
       .eq("is_published", true);
     if (reelId) query = query.eq("id", reelId);
     const { data, error } = await query.order("sort_order", { ascending: true }).order("created_at", { ascending: false }).limit(500);
     if (error) throw new Error(`Could not load law reels: ${error.message}`);
     return Promise.all(((data ?? []) as LawReel[]).map(async (reel) => {
-      const video = await client.storage.from("media").createSignedUrl(reel.video_path, 60 * 60);
-      if (video.error) throw new Error(`Could not open law reel video: ${video.error.message}`);
+      let videoUrl: string | null = null;
+      if (reel.video_path) {
+        const video = await client.storage.from("media").createSignedUrl(reel.video_path, 60 * 60);
+        if (video.error) throw new Error(`Could not open law reel video: ${video.error.message}`);
+        videoUrl = video.data.signedUrl;
+      }
       let coverUrl = reel.cover_url;
       if (reel.cover_path) {
         const cover = await client.storage.from("media").createSignedUrl(reel.cover_path, 60 * 60);
         if (cover.error) throw new Error(`Could not open law reel cover: ${cover.error.message}`);
         coverUrl = cover.data.signedUrl;
       }
-      return { ...reel, video_url: video.data.signedUrl, cover_url: coverUrl };
+      const imageUrls = await Promise.all((reel.carousel_image_paths ?? []).map(async (path) => {
+        const image = await client.storage.from("media").createSignedUrl(path, 60 * 60);
+        if (image.error) throw new Error(`Could not open law reel carousel image: ${image.error.message}`);
+        return image.data.signedUrl;
+      }));
+      return { ...reel, video_url: videoUrl, cover_url: coverUrl, carousel_image_urls: imageUrls };
     }));
   },
   adminGetLawReels: async () => {
     const { data, error } = await db().from("law_reels")
-      .select("id,title,caption,topic,video_path,video_url,cover_path,cover_url,sort_order,is_published,created_by,created_at,updated_at")
+      .select("id,title,caption,topic,media_type,video_path,video_url,cover_path,cover_url,carousel_image_paths,sort_order,is_published,created_by,created_at,updated_at")
       .order("sort_order", { ascending: true }).order("created_at", { ascending: false }).limit(500);
     if (error) throw new Error(`Could not load admin law reels: ${error.message}`);
     return (data ?? []) as LawReel[];
   },
-  adminCreateLawReel: async ({ title, caption, topic, sortOrder, isPublished, video, cover, onProgress }) => {
+  adminCreateLawReel: async (input) => {
     const client = db();
     const { data: { user } } = await client.auth.getUser();
-    if (!user) throw new Error("Sign in as an administrator before uploading videos.");
+    if (!user) throw new Error("Sign in before uploading a law reel.");
     const id = makeId();
-    const safeName = video.name.replace(/[^a-zA-Z0-9._-]/g, "-") || "law-reel.mp4";
-    const videoPath = `law-reels/${id}/${safeName}`;
-    await uploadStorageObject("media", videoPath, video, (percent) => onProgress?.(Math.round(percent * (cover ? 0.9 : 1))));
+    const uploadedPaths: string[] = [];
+    let videoPath: string | null = null;
     let coverPath: string | null = null;
+    let carouselImagePaths: string[] = [];
     try {
       let coverUrl: string | null = null;
-      if (cover) {
-        const coverName = cover.name.replace(/[^a-zA-Z0-9._-]/g, "-") || "cover.jpg";
-        coverPath = `law-reels/${id}/cover-${coverName}`;
-        await uploadStorageObject("media", coverPath, cover, (percent) => onProgress?.(90 + Math.round(percent * 0.1)));
-        coverUrl = client.storage.from("media").getPublicUrl(coverPath).data.publicUrl;
+      if (input.mediaType === "video") {
+        const safeName = input.video.name.replace(/[^a-zA-Z0-9._-]/g, "-") || "law-reel.mp4";
+        const cover = input.cover ?? await createVideoPoster(input.video);
+        videoPath = `law-reels/${id}/${safeName}`;
+        uploadedPaths.push(videoPath);
+        await uploadStorageObject("media", videoPath, input.video, (percent) => input.onProgress?.(Math.round(percent * (cover ? 0.9 : 1))));
+        if (cover) {
+          const coverName = cover.name.replace(/[^a-zA-Z0-9._-]/g, "-") || "cover.jpg";
+          coverPath = `law-reels/${id}/cover-${coverName}`;
+          uploadedPaths.push(coverPath);
+          await uploadStorageObject("media", coverPath, cover, (percent) => input.onProgress?.(90 + Math.round(percent * 0.1)));
+          coverUrl = client.storage.from("media").getPublicUrl(coverPath).data.publicUrl;
+        }
+      } else {
+        const validationError = validateCarouselImages(input.images);
+        if (validationError) throw new Error(validationError);
+        carouselImagePaths = input.images.map((image, index) => {
+          const safeName = image.name.replace(/[^a-zA-Z0-9._-]/g, "-") || `image-${index + 1}.jpg`;
+          return `law-reels/${id}/carousel/${String(index + 1).padStart(2, "0")}-${safeName}`;
+        });
+        for (let index = 0; index < input.images.length; index += 1) {
+          const path = carouselImagePaths[index];
+          uploadedPaths.push(path);
+          await uploadStorageObject("media", path, input.images[index], (percent) => input.onProgress?.(Math.round(((index + percent / 100) / input.images.length) * 100)));
+        }
       }
-      const videoUrl = client.storage.from("media").getPublicUrl(videoPath).data.publicUrl;
+      const videoUrl = videoPath ? client.storage.from("media").getPublicUrl(videoPath).data.publicUrl : null;
       const { data, error } = await client.from("law_reels").insert({
-        id, title: title.trim() || "Untitled law reel", caption: caption.trim(), topic: topic.trim() || "General",
-        video_path: videoPath, video_url: videoUrl, cover_path: coverPath, cover_url: coverUrl,
-        sort_order: sortOrder, is_published: isPublished, created_by: user.id,
-      }).select("id,title,caption,topic,video_path,video_url,cover_path,cover_url,sort_order,is_published,created_by,created_at,updated_at").single();
+        id, title: input.title.trim() || "Untitled law reel", caption: input.caption.trim(), topic: input.topic.trim() || "General",
+        media_type: input.mediaType, video_path: videoPath, video_url: videoUrl, cover_path: coverPath, cover_url: coverUrl,
+        carousel_image_paths: carouselImagePaths,
+        sort_order: input.sortOrder, is_published: input.isPublished, created_by: user.id,
+      }).select("id,title,caption,topic,media_type,video_path,video_url,cover_path,cover_url,carousel_image_paths,sort_order,is_published,created_by,created_at,updated_at").single();
       if (error) throw new Error(`Could not save law reel: ${error.message}`);
       return data as LawReel;
     } catch (error) {
-      await client.storage.from("media").remove([videoPath, ...(coverPath ? [coverPath] : [])]);
+      if (uploadedPaths.length) await client.storage.from("media").remove(uploadedPaths);
       throw error;
     }
   },
@@ -1607,13 +1650,13 @@ const supabaseRepository: Group13Repository = {
     const { data, error } = await db().from("law_reels").update({
       title: input.title.trim(), caption: input.caption.trim(), topic: input.topic.trim() || "General",
       sort_order: input.sort_order, is_published: input.is_published,
-    }).eq("id", id).select("id,title,caption,topic,video_path,video_url,cover_path,cover_url,sort_order,is_published,created_by,created_at,updated_at").single();
+    }).eq("id", id).select("id,title,caption,topic,media_type,video_path,video_url,cover_path,cover_url,carousel_image_paths,sort_order,is_published,created_by,created_at,updated_at").single();
     if (error) throw new Error(`Could not update law reel: ${error.message}`);
     return data as LawReel;
   },
   adminDeleteLawReel: async (reel) => {
     const client = db();
-    const paths = [reel.video_path, ...(reel.cover_path ? [reel.cover_path] : [])];
+    const paths = [...(reel.video_path ? [reel.video_path] : []), ...(reel.cover_path ? [reel.cover_path] : []), ...(reel.carousel_image_paths ?? [])];
     const removed = await client.storage.from("media").remove(paths);
     if (removed.error) throw new Error(`Could not delete law reel file: ${removed.error.message}`);
     const { error } = await client.from("law_reels").delete().eq("id", reel.id);
