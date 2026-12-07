@@ -11,6 +11,46 @@ function isHeicImage(file: File): boolean {
   return HEIC_EXTENSIONS.test(file.name) || ["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"].includes(file.type.toLowerCase());
 }
 
+async function decodeImageAsJpeg(file: File): Promise<Blob> {
+  if (typeof createImageBitmap === "function") {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Could not create an image canvas.");
+      context.drawImage(bitmap, 0, 0);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      if (!blob?.size) throw new Error("The browser returned an empty image.");
+      return blob;
+    } finally {
+      bitmap.close();
+    }
+  }
+  if (typeof URL.createObjectURL !== "function") throw new Error("This browser cannot decode HEIC images.");
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const element = new Image();
+      element.onload = () => resolve(element);
+      element.onerror = () => reject(new Error("The browser could not decode this HEIC image."));
+      element.src = objectUrl;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not create an image canvas.");
+    context.drawImage(image, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    if (!blob?.size) throw new Error("The browser returned an empty image.");
+    return blob;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function validateCarouselImages(files: readonly File[]): string | null {
   if (files.length < MIN_CAROUSEL_IMAGES || files.length > MAX_CAROUSEL_IMAGES) {
     return `Choose between ${MIN_CAROUSEL_IMAGES} and ${MAX_CAROUSEL_IMAGES} images for a carousel.`;
@@ -41,9 +81,20 @@ export async function normalizeCarouselImages(files: readonly File[]): Promise<F
       continue;
     }
     try {
-      const { default: convertHeic } = await import("heic2any");
-      const result = await convertHeic({ blob: file, toType: "image/jpeg", quality: 0.9 });
-      const jpeg = Array.isArray(result) ? result[0] : result;
+      let jpeg: Blob;
+      try {
+        try {
+          const { heicTo } = await import("heic-to");
+          jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.92 }) as Blob;
+        } catch {
+          const { default: convertHeic } = await import("heic2any");
+          const result = await convertHeic({ blob: file, toType: "image/jpeg", quality: 0.9 });
+          jpeg = (Array.isArray(result) ? result[0] : result) as Blob;
+        }
+        if (!(jpeg instanceof Blob) || !jpeg.size) throw new Error("The converter returned an empty image.");
+      } catch {
+        jpeg = await decodeImageAsJpeg(file);
+      }
       if (!(jpeg instanceof Blob) || !jpeg.size) throw new Error("The converted image was empty.");
       const baseName = file.name.replace(/\.(?:heic|heif)$/i, "").replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 80) || "carousel-image";
       normalized.push(new File([jpeg], `${baseName}.jpg`, { type: "image/jpeg" }));

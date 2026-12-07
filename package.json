@@ -16,6 +16,7 @@
     "@ffmpeg/util": "^0.12.2",
     "@supabase/supabase-js": "^2.45.4",
     "@vitejs/plugin-react": "^6.1.1",
+    "heic-to": "^1.6.7",
     "heic2any": "^0.0.4",
     "jszip": "^3.10.2",
     "libarchive.js": "^2.0.2",
