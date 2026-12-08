@@ -139,22 +139,25 @@ export default function KahootPage({ userId, displayName = "Player", selectedMat
   const answer = async (index: number) => { if (!roomId || !current || !me || myAnswer || remaining <= 0) return; setSelected(index); setBusy(true); try { await invoke("submit_kahoot_answer", { p_room_id: roomId, p_question_id: current.id, p_selected_index: index }); await refresh(roomId); } catch (error) { const message = errorText(error, "Your answer could not be recorded."); setNotice(message === "This answer is not open" ? "This question is no longer accepting answers. Wait for the host to open the current question." : message); } finally { setBusy(false); } };
   const updateQuestion = (index: number, patch: Partial<DraftQuestion>) => setQuestions((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item));
   const generateWithAI = async () => {
-    if (!title.trim() && !topic.trim()) { setNotice("Add a round title or topic so the AI knows what to test."); return; }
     setAiBusy(true); setNotice("");
     try {
       let docIds: string[] | undefined;
       let grounding = "No readable Library material was selected, so create general Kenyan-law practice questions without invented citations or quotations.";
       if (useSource && selectedMaterialId) {
-        const documents = await listMyMaterials();
-        const document = documents.find((item) => item.scope === "library" && String(item.material_id || "") === selectedMaterialId);
-        if (document) { docIds = [document.id]; grounding = `Use only the readable selected Library material: ${selectedMaterialTitle || document.title}. Do not add claims, authorities, quotations or book content that is not supported by it.`; }
-        else grounding = "The selected Library material has no readable indexed document, so create general Kenyan-law practice questions and do not pretend to have read it.";
+        try {
+          const documents = await listMyMaterials();
+          const document = documents.find((item) => item.scope === "library" && String(item.material_id || "") === selectedMaterialId);
+          if (document) { docIds = [document.id]; grounding = `Use only the readable selected Library material: ${selectedMaterialTitle || document.title}. Do not add claims, authorities, quotations or book content that is not supported by it.`; }
+          else grounding = "The selected Library material has no readable indexed document, so create general Kenyan-law practice questions and do not pretend to have read it.";
+        } catch {
+          grounding = "The selected Library material could not be verified as readable, so create general Kenyan-law practice questions and do not pretend to have read it.";
+        }
       }
       const result = await askAI({
         feature: "kahoot",
         mode: docIds?.length ? "library" : "general",
         docIds,
-        messages: [{ role: "user", content: `Create exactly ${questionCount} multiple-choice questions for a Kenyan law study competition. Topic: ${topic.trim() || title.trim()}. ${grounding} Keep every question legally careful and suitable for revision, not legal advice. Each item must have exactly four distinct answer choices, one correct answer, a short explanation, and time_seconds of 20. Return JSON only in this shape: {"title":"","questions":[{"question":"","options":["","","",""],"answerIndex":0,"explanation":""}]}. Do not use markdown fences.` }],
+        messages: [{ role: "user", content: `Create exactly ${questionCount} multiple-choice questions for a Kenyan law study competition. Topic: ${topic.trim() || title.trim() || "general legal practice"}. ${grounding} Keep every question legally careful and suitable for revision, not legal advice. Each item must have exactly four distinct answer choices, one correct answer, a short explanation, and time_seconds of 20. Return JSON only in this shape: {"title":"","questions":[{"question":"","options":["","","",""],"answerIndex":0,"explanation":""}]}. Do not use markdown fences.` }],
       });
       const raw = result.data ?? result.answer;
       const parsed = typeof raw === "string" ? JSON.parse(raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim()) : raw;
@@ -167,7 +170,8 @@ export default function KahootPage({ userId, displayName = "Player", selectedMat
       }).filter((item) => item.prompt && item.choices.length === 4 && new Set(item.choices.map((choice) => choice.trim().toLowerCase())).size === 4 && item.choices.every(Boolean));
       if (generated.length !== questionCount) throw new Error(`The AI returned ${generated.length} complete questions instead of ${questionCount}. Please try again.`);
       const generatedTitle = parsed && typeof parsed === "object" && typeof (parsed as { title?: unknown }).title === "string" ? (parsed as { title: string }).title.trim() : "";
-      if (generatedTitle) setTitle(generatedTitle);
+      const finalTitle = generatedTitle || title.trim() || `General legal practice · ${questionCount} questions`;
+      setTitle(finalTitle);
       setQuestions(generated);
       setNotice(`${generated.length} AI questions added${docIds ? " from the selected Library material" : " as general practice"}. Review and edit every question before opening the room.`);
     } catch (error) { setNotice(errorText(error, "AI question generation could not complete. You can still write the questions manually.")); }
