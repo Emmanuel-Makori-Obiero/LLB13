@@ -48,6 +48,7 @@ export type AIFeature =
   | "moot_guide"
   | "arena_training"
   | "choices_game"
+  | "kahoot"
   | "kmun"
   | "kmun_guide"
   | "quiz"
