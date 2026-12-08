@@ -861,7 +861,7 @@ Return only these six Markdown sections, with substantive content under each:
     </section>}
 
     {tab === "choices" && <section className="game-room"><div className="card card-pad game-card"><div className="game-kicker"><Gavel size={14} /> Branching scenario</div><h2>Choices</h2><p><strong>How to play:</strong> read the fictional facts, choose a path, then compare the consequence with another legal strategy. Authority claims remain limited to the stated record.</p><button className="primary-button" onClick={() => void generateChoices()} disabled={!source || choiceBusy}>{choiceBusy ? "Setting the scenario…" : choiceNode ? "Try another scenario" : "Start Choices"}</button></div>{choiceNode && <div className="card card-pad choice-card"><div className="section-label">{choiceNode.title}</div><h2>{choiceNode.situation}</h2><div className="choice-list">{choiceNode.choices.map((choice, index) => <button key={`${choice.label}-${index}`} className="choice-option" onClick={() => choose(choice)}><strong>{choice.label}</strong><span>{choice.consequence}</span></button>)}</div>{choicePath.length > 0 && <p className="field-hint">Path: {choicePath.join(" → ")}</p>}{choiceDebrief && <div className="game-evaluation"><strong>Debrief</strong><p>{choiceDebrief}</p></div>}</div>}{notice && <div className="connection-error game-notice">{notice}</div>}</section>}
-    {tab === "kahoot" && <KahootPage userId={userId} displayName={displayName} />}
+    {tab === "kahoot" && <KahootPage userId={userId} displayName={displayName} selectedMaterialId={source?.id ?? ""} selectedMaterialTitle={source?.title ?? ""} />}
   </>;
 }
 
