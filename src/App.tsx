@@ -126,6 +126,7 @@ import { hasCustomWallpaper, hasPersonalThemeSelection, normalizeThemeId, resolv
 import { extractPastPaperArchive } from "./lib/pastPaperArchive";
 import GamesHub from "./GamesHub";
 import KahootPage from "./KahootPage";
+import { CartoonIllustration } from "./cartoon-illustrations";
 import { readDebateInviteCode } from "./lib/debate-links";
 import DailyQuizPage from "./DailyQuizPage";
 import LeaderboardPage from "./LeaderboardPage";
@@ -3217,7 +3218,8 @@ function UnitWorkspacePage({
           ))}
         </div>
         {!unitDiscussions.length && (
-          <div className="empty">
+          <div className="empty illustrated-empty">
+            <CartoonIllustration kind="messages" label="An empty conversation board" />
             No discussions have been added for this unit yet.
           </div>
         )}
@@ -4897,7 +4899,8 @@ function LibraryPageReal({
           </tbody>
         </table>
         {!visibleMaterials.length && (
-          <div className="empty">
+          <div className="empty illustrated-empty">
+            <CartoonIllustration kind="library-desk" label="A shared law library desk" />
             No materials match these search and filter choices. Adjust the filters or add a material.
           </div>
         )}

@@ -4,6 +4,7 @@ import type { Assignment, Lesson, Todo } from "./data/types";
 import ClubPosterCarousel from "./ClubPosterCarousel";
 import HomeDesktop from "./HomeDesktop";
 import HomeFeatureSearch from "./HomeFeatureSearch";
+import { CartoonIllustration } from "./cartoon-illustrations";
 import "./home-groups.css";
 import "./home-focused.css";
 
@@ -116,6 +117,7 @@ export default function Home(props: Props) {
   return (
     <div className="home-dashboard home-dashboard-focused">
       <section className="home-welcome home-welcome-focused" aria-label="Welcome">
+        <CartoonIllustration kind="study-desk" label="A law student studying at a desk" className="home-welcome-illustration" />
         <div className="home-welcome-copy">
           <span className="home-kicker">LAW HUB</span>
           <h1>{greeting}, {name}.</h1>
@@ -179,7 +181,7 @@ export default function Home(props: Props) {
                 ))}
               </div>
             ) : (
-              <p className="home-desk-empty">No sessions are on your timetable yet.</p>
+              <div className="illustrated-empty"><CartoonIllustration kind="calendar" label="An empty study calendar" /><p className="home-desk-empty">No sessions are on your timetable yet.</p></div>
             )}
           </article>
 
