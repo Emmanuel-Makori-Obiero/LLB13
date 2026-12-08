@@ -125,6 +125,7 @@ import { useTheme, type Theme } from "./theme";
 import { hasCustomWallpaper, hasPersonalThemeSelection, normalizeThemeId, resolveProfileTheme, resolveWallpaper, THEME_PRESETS, type ThemeId } from "./lib/appearance";
 import { extractPastPaperArchive } from "./lib/pastPaperArchive";
 import GamesHub from "./GamesHub";
+import KahootPage from "./KahootPage";
 import { readDebateInviteCode } from "./lib/debate-links";
 import DailyQuizPage from "./DailyQuizPage";
 import LeaderboardPage from "./LeaderboardPage";
@@ -1319,6 +1320,8 @@ function App() {
       </Suspense>
     );
   if (view === "privacy" || view === "terms" || view === "contact") return <LegalPage kind={view as LegalPageKind} onBack={() => setPage("dashboard")} />;
+  if (view === "arena" && !userEmail && new URLSearchParams(window.location.search).has("kahoot"))
+    return <KahootPage userId={null} displayName="Guest player" />;
   if (authLoading)
     return (
       <div className="app-loading-screen">

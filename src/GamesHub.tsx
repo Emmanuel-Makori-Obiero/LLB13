@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Clock3, Copy, Gavel, GraduationCap, Library, Play, RefreshCw, Share2, Swords, Trophy, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, Clock3, Copy, Gavel, GraduationCap, Library, Play, RefreshCw, Share2, Swords, Trophy, Users, Zap } from "lucide-react";
 import type { Material } from "./data/types";
 import { askAI } from "./lib/ai";
 import { makeDebateInviteUrl } from "./lib/debate-links";
@@ -33,8 +33,9 @@ import {
   type LeaderboardEntry,
 } from "./lib/debate";
 import "./legal-arena-tournament.css";
+import KahootPage from "./KahootPage";
 
-type GameTab = "computer" | "training" | "pvp" | "choices";
+type GameTab = "computer" | "training" | "pvp" | "choices" | "kahoot";
 type DictationRecognition = { continuous: boolean; interimResults: boolean; lang: string; onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>>; resultIndex: number }) => void) | null; onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null; start: () => void; stop: () => void };
 type DictationWindow = Window & { SpeechRecognition?: new () => DictationRecognition; webkitSpeechRecognition?: new () => DictationRecognition };
 type LocalTurn = { label: string; text: string; role: "user" | "ai" };
@@ -763,6 +764,7 @@ Return only these six Markdown sections, with substantive content under each:
       <button type="button" aria-pressed={tab === "training"} className={`game-domain-card ${tab === "training" ? "active" : ""}`} onClick={() => setTab("training")}><span className="game-domain-icon"><GraduationCap size={20} /></span><span><strong>Training Court</strong><small>Build one advocacy skill at a time with feedback from an AI judge.</small></span><em>02</em></button>
       <button type="button" aria-pressed={tab === "pvp"} className={`game-domain-card ${tab === "pvp" ? "active" : ""}`} onClick={() => setTab("pvp")}><span className="game-domain-icon"><Users size={20} /></span><span><strong>Find a Debate</strong><small>Match with a student—or let an AI player join when nobody is free.</small></span><em>03</em></button>
       <button type="button" aria-pressed={tab === "choices"} className={`game-domain-card ${tab === "choices" ? "active" : ""}`} onClick={() => setTab("choices")}><span className="game-domain-icon"><Gavel size={20} /></span><span><strong>Choices</strong><small>Make consequential decisions in a short legal scenario.</small></span><em>04</em></button>
+      <button type="button" aria-pressed={tab === "kahoot"} className={`game-domain-card ${tab === "kahoot" ? "active" : ""}`} onClick={() => setTab("kahoot")}><span className="game-domain-icon"><Zap size={20} /></span><span><strong>Casebook Kahoot</strong><small>Host or join a timed legal quiz with live scores and a leaderboard.</small></span><em>05</em></button>
     </div>
     <div className="card card-pad game-source-bar"><div className="game-source-copy"><span className="game-source-icon"><Library size={17} /></span><div><div className="section-label">Your Library reference</div><strong>{source ? sourceLabel : "Add a material in Library first"}</strong><small>Used to ground your case packet and practice scenario.</small></div></div><label className="game-source-controls"><span>REFERENCE MATERIAL</span><select aria-label="Choose a Library reference" value={sourceId} onChange={(event) => { setSourceId(event.target.value); setCasePacket(null); }} disabled={!sourceOptions.length}><option value="">Choose source</option>{sourceOptions.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label></div>
     {tab === "computer" && <section className="game-room">
@@ -859,6 +861,7 @@ Return only these six Markdown sections, with substantive content under each:
     </section>}
 
     {tab === "choices" && <section className="game-room"><div className="card card-pad game-card"><div className="game-kicker"><Gavel size={14} /> Branching scenario</div><h2>Choices</h2><p><strong>How to play:</strong> read the fictional facts, choose a path, then compare the consequence with another legal strategy. Authority claims remain limited to the stated record.</p><button className="primary-button" onClick={() => void generateChoices()} disabled={!source || choiceBusy}>{choiceBusy ? "Setting the scenario…" : choiceNode ? "Try another scenario" : "Start Choices"}</button></div>{choiceNode && <div className="card card-pad choice-card"><div className="section-label">{choiceNode.title}</div><h2>{choiceNode.situation}</h2><div className="choice-list">{choiceNode.choices.map((choice, index) => <button key={`${choice.label}-${index}`} className="choice-option" onClick={() => choose(choice)}><strong>{choice.label}</strong><span>{choice.consequence}</span></button>)}</div>{choicePath.length > 0 && <p className="field-hint">Path: {choicePath.join(" → ")}</p>}{choiceDebrief && <div className="game-evaluation"><strong>Debrief</strong><p>{choiceDebrief}</p></div>}</div>}{notice && <div className="connection-error game-notice">{notice}</div>}</section>}
+    {tab === "kahoot" && <KahootPage userId={userId} displayName={displayName} />}
   </>;
 }
 
