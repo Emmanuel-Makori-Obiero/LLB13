@@ -62,3 +62,11 @@ test("Telegram AI has separate general and Kenyan legal-study instructions", asy
   assert.match(ai, /providers\[1\], providers\[0\], providers\[2\]/);
   assert.match(ai, /AbortSignal\.timeout\(mode === "general" \? 9_000 : 18_000\)/);
 });
+
+test("Telegram Todo deletion is exposed in help and scoped to the linked user's task", async () => {
+  const bot = await readFile(new URL("supabase/functions/telegram/index.ts", root), "utf8");
+  assert.match(bot, /delete task 2/);
+  assert.match(bot, /if \(parseTodoDeleteRequest\(text\)\)/);
+  assert.match(bot, /\.delete\(\)\.eq\("id", target\.id\)\.eq\("user_id", user\.user_id\)/);
+  assert.match(bot, /I remove one task at a time/);
+});

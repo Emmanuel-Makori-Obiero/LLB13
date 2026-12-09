@@ -20,3 +20,25 @@ export function isExplicitLibrarySearch(text: string): boolean {
     || /\b(?:past papers?|lecture notes?|class notes?|study notes?)\b.{0,45}\b(?:on|about|for|in)\b/i.test(text)
     || /\b(?:what|how)\s+about\b.{0,55}\b(?:past papers?|lecture notes?|class notes?|study notes?)\b/i.test(text);
 }
+
+export type TodoDeleteRequest =
+  | { kind: "number"; value: number }
+  | { kind: "title"; value: string }
+  | { kind: "missing" };
+
+export function parseTodoDeleteRequest(text: string): TodoDeleteRequest | null {
+  const deletion = /\b(?:delete|remove|erase|clear)\b[\s\S]{0,40}\b(?:to[- ]?dos?|tasks?|reminders?)\b/i.test(text);
+  if (!deletion) return null;
+
+  const numbered = text.match(/\b(?:to[- ]?dos?|tasks?|reminders?)\s*(?:#|(?:number|no\.?)\s*)?(\d+)\b/i);
+  if (numbered) return { kind: "number", value: Number(numbered[1]) };
+
+  const title = text.match(/\b(?:to[- ]?dos?|tasks?|reminders?)\s*(?:(?:called|named|titled)\s+|[:\-—]\s*)(.+)$/i)
+    ?? text.match(/\b(?:to[- ]?dos?|tasks?|reminders?)\s+(.+)$/i);
+  if (title?.[1]?.trim()) {
+    const value = title[1].trim().replace(/\s+(?:from|on)\s+(?:my\s+)?(?:to[- ]?do|task)\s+list$/i, "").trim();
+    if (value && !/^(?:list|my list|all|everything|all tasks?)$/i.test(value)) return { kind: "title", value };
+  }
+
+  return { kind: "missing" };
+}

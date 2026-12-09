@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { isAccountLinkStatusQuestion, isCasualGreeting, isExplicitLibrarySearch, isHowToQuestion } from "../supabase/functions/telegram/intents.ts";
+import { isAccountLinkStatusQuestion, isCasualGreeting, isExplicitLibrarySearch, isHowToQuestion, parseTodoDeleteRequest } from "../supabase/functions/telegram/intents.ts";
 
 const root = new URL("../", import.meta.url);
 
@@ -36,6 +36,15 @@ test("distinguishes a request for instructions from a request to perform an acti
   assert.equal(isHowToQuestion("Help me know how to use Daily Quiz"), true);
   assert.equal(isHowToQuestion("How do I add a to-do?"), true);
   assert.equal(isHowToQuestion("add a to-do: Read the Constitution"), false);
+});
+
+test("parses single-task Todo deletion requests without permitting a bulk clear", () => {
+  assert.deepEqual(parseTodoDeleteRequest("delete task 2"), { kind: "number", value: 2 });
+  assert.deepEqual(parseTodoDeleteRequest("remove to-do #4"), { kind: "number", value: 4 });
+  assert.deepEqual(parseTodoDeleteRequest("delete task: Read the Constitution"), { kind: "title", value: "Read the Constitution" });
+  assert.deepEqual(parseTodoDeleteRequest("remove reminder called Prepare for torts"), { kind: "title", value: "Prepare for torts" });
+  assert.deepEqual(parseTodoDeleteRequest("clear my to-do list"), { kind: "missing" });
+  assert.equal(parseTodoDeleteRequest("delete my timetable"), null);
 });
 
 test("the website offers unlink and relink with authenticated RPCs", async () => {

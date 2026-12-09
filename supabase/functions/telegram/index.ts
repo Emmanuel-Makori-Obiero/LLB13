@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isAccountLinkStatusQuestion, isCasualGreeting, isExplicitLibrarySearch, isHowToQuestion } from "./intents.ts";
+import { isAccountLinkStatusQuestion, isCasualGreeting, isExplicitLibrarySearch, isHowToQuestion, parseTodoDeleteRequest } from "./intents.ts";
 import { isKenyaJudgmentSource, officialLawUrl } from "../kenya-law-search/sources.ts";
 import { isCaseLawSearch, librarySearchTerms, normalizeCaseSearchQuery, rankLibraryMaterials, scheduledCaseLocationQuery, scheduledCaseWindow } from "./search.ts";
 
@@ -9,7 +9,7 @@ const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const APP = Deno.env.get("LAWHUB_APP_URL") ?? "https://llb-13.vercel.app";
 const db = URL && KEY ? createClient(URL, KEY) : null;
-const GENERAL_CAPABILITIES_CONTEXT = "Verified LawHub Telegram capabilities: add, list, and complete personal to-dos; show or add personal timetable entries; view assignments; send and read private messages; find upcoming events; access group features subject to membership and leader permissions; search the LawHub Library when asked; search Kenyan cases and scheduled court lists; use AI study coaching. Linked users can open Law dictionary, Guided study, Legal process guide, Daily Quiz, Law Reels, Legal Arena, Transcription and lesson tools, or Profile through the bot's matching page links. Useful commands include 'add a to-do: Read the Constitution', 'list my to-dos', 'complete to-do 1', 'add timetable: Unit | Topic | YYYY-MM-DD | 09:00-11:00 | Venue', and 'search the Library for consideration notes'.";
+const GENERAL_CAPABILITIES_CONTEXT = "Verified LawHub Telegram capabilities: add, list, complete, and delete personal to-dos; show or add personal timetable entries; view assignments; send and read private messages; find upcoming events; access group features subject to membership and leader permissions; search the LawHub Library when asked; search Kenyan cases and scheduled court lists; use AI study coaching. Linked users can open Law dictionary, Guided study, Legal process guide, Daily Quiz, Law Reels, Legal Arena, Transcription and lesson tools, or Profile through the bot's matching page links. Useful commands include 'add a to-do: Read the Constitution', 'list my to-dos', 'complete to-do 1', 'delete task 1', 'add timetable: Unit | Topic | YYYY-MM-DD | 09:00-11:00 | Venue', and 'search the Library for consideration notes'.";
 type User = { user_id: string; telegram_username: string | null };
 type Group = { id: string; name: string; invite_code: string; leader_id: string; joined_at?: string };
 type Question = { prompt: string; choices: string[]; correct_index: number; explanation: string; time_seconds: number };
@@ -85,22 +85,40 @@ async function addTodo(user: User, text: string) {
 }
 
 async function todos(user: User, text: string) {
-  const { data, error } = await db!.from("todos").select("id,title,completed,due,created_at").eq("user_id", user.user_id).order("completed").order("created_at", { ascending: false }).limit(30);
+  const { data, error } = await db!.from("todos").select("id,title,completed,due,created_at").eq("user_id", user.user_id).order("completed").order("created_at", { ascending: false }).limit(100);
   if (error) return safe(error, "I could not load your LawHub to-dos.");
   const rows = data ?? [];
+  const visibleRows = rows.slice(0, 15);
+  const deletion = parseTodoDeleteRequest(text);
+  if (deletion) {
+    if (deletion.kind === "missing") return "Tell me which one to delete, for example: delete task 2 or delete task: Read the Constitution. I remove one task at a time.";
+    const target = deletion.kind === "number"
+      ? visibleRows[deletion.value - 1]
+      : rows.find((row) => row.title.toLowerCase().includes(deletion.value.toLowerCase()));
+    if (!target) return deletion.kind === "number" && deletion.value > visibleRows.length
+      ? `I can only delete by number from the 15 tasks shown in your list. Try a unique task title instead. Open <a href="${APP}/todos">My to-do</a>.`
+      : "I could not find that task in your LawHub to-do list. Say <i>list my to-dos</i> to see the task numbers.";
+    const { data: deleted, error: deleteError } = await db!.from("todos").delete().eq("id", target.id).eq("user_id", user.user_id).select("id").limit(1).maybeSingle();
+    if (deleteError) return safe(deleteError, "I could not delete that to-do.");
+    if (!deleted) return "That task was not found in your LawHub to-do list. Nothing was deleted.";
+    return `<b>To-do deleted</b>\n\n${html(target.title)}\n\n<a href="${APP}/todos">Open My to-do</a>`;
+  }
   const completion = /\b(?:complete|finish|done|mark)\b/i.test(text) && /\b(?:todo|to-do|task|item)\b/i.test(text);
   if (completion) {
     const wanted = text.replace(/\b(?:complete|finish|done|mark|as|the|to-?do|task|item)\b/gi, " ").replace(/\s+/g, " ").trim();
-    const index = Number(wanted.match(/^#?(\d+)$/)?.[1] ?? "NaN");
-    const target = Number.isInteger(index) ? rows.filter((row) => !row.completed)[index - 1] : rows.find((row) => !row.completed && row.title.toLowerCase().includes(wanted.toLowerCase()));
+    const index = Number(text.match(/\b(?:to[- ]?do|task|item)\s*(?:#|(?:number|no\.?)\s*)?(\d+)\b/i)?.[1] ?? "NaN");
+    const target = Number.isInteger(index) ? visibleRows[index - 1] : rows.find((row) => !row.completed && row.title.toLowerCase().includes(wanted.toLowerCase()));
     if (!target) return "Tell me the to-do number or title to complete. Example: complete to-do 2.";
+    if (target.completed) return `<b>That task is already complete</b>\n\n${html(target.title)}`;
     const { error: updateError } = await db!.from("todos").update({ completed: true }).eq("id", target.id).eq("user_id", user.user_id);
     if (updateError) return safe(updateError, "I could not complete that to-do.");
     return `<b>To-do completed</b>\n\n${html(target.title)}\n\nIt is now marked done on <a href="${APP}/todos">LawHub My to-do</a>.`;
   }
   const open = rows.filter((row) => !row.completed);
-  if (!rows.length) return `You have no LawHub to-dos yet. Try: <i>add a to-do: Read the Constitution</i>`;
-  return `<b>Your LawHub to-dos</b>\n\n${rows.slice(0, 15).map((row, index) => `${index + 1}. ${row.completed ? "✓" : "○"} <b>${html(row.title)}</b>${row.due ? ` — due ${html(row.due)}` : ""}`).join("\n")}\n\n${open.length ? `${open.length} open. Say <i>complete to-do 1</i> to mark one done.` : "Everything is complete."}`;
+  if (!rows.length) return `You have no LawHub to-dos yet. Try: <i>add a to-do: Read the Constitution</i>\n\n<a href="${APP}/todos">Open My to-do</a>`;
+  const items = visibleRows.map((row, index) => `${index + 1}. ${row.completed ? "✓" : "○"} <b>${html(row.title.slice(0, 180))}</b>${row.due ? ` — due ${html(row.due)}` : ""}`).join("\n");
+  const more = rows.length > visibleRows.length ? `\nShowing 15 of at least ${rows.length}; you can also delete a task by its title.` : "";
+  return `<b>Your LawHub to-dos</b>\n\n${items}\n\n${open.length ? `${open.length} open. Say <i>complete task 1</i> or <i>delete task 1</i>.` : "Everything is complete. You can still delete completed tasks."}${more}\n<a href="${APP}/todos">Open My to-do</a>`;
 }
 
 async function assignments() {
@@ -396,7 +414,7 @@ async function handle(update: any) {
   const history = user ? await recentConversation(chat) : [];
   await save(chat, user?.user_id ?? null, "inbound", text || "[photo]");
   const command = text.split(/\s+/)[0].toLowerCase();
-  if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add/list/complete to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\n<b>Events and admin</b>\n• check upcoming club events and save one to your to-do list\n• admins can review leader requests\n• admins can send a photo with a caption to publish a club poster\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library papers, notes, and materials by topic or filters\n• find Kenyan judgments by topic, such as <i>find cases on negligence</i>\n• search court lists, such as <i>cases in Nairobi tomorrow</i> or <i>upcoming cases this week</i>\n• create Kahoot rooms or open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`);
+  if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add, list, complete, and delete individual to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\nTo delete one, say <i>delete task 2</i> after listing your to-dos, or <i>delete task: Read the Constitution</i>.\n\n<b>Events and admin</b>\n• check upcoming club events and save one to your to-do list\n• admins can review leader requests\n• admins can send a photo with a caption to publish a club poster\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library papers, notes, and materials by topic or filters\n• find Kenyan judgments by topic, such as <i>find cases on negligence</i>\n• search court lists, such as <i>cases in Nairobi tomorrow</i> or <i>upcoming cases this week</i>\n• create Kahoot rooms or open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`);
   if (command === "/link") return send(chat, user?.user_id ?? null, await link(chat, text.split(/\s+/)[1] ?? "", message?.from?.first_name ?? null));
   if (isAccountLinkStatusQuestion(text)) {
     if (!user) return send(chat, null, "This Telegram chat is not linked to a LawHub account. Open LawHub → Telegram assistant to generate a fresh linking code.");
@@ -427,6 +445,7 @@ async function handle(update: any) {
  try {
    if (hasPhoto) return send(chat, user.user_id, await postClubPoster(user, message));
    if (/\b(post|send|publish|make)\b.{0,25}\bannouncement\b/i.test(text)) return send(chat, user.user_id, await postAnnouncement(user, text));
+   if (parseTodoDeleteRequest(text)) return send(chat, user.user_id, await todos(user, text));
    if (/\b(add|create|make)\b.{0,20}\b(to[- ]?do|task|reminder)\b/i.test(text)) return send(chat, user.user_id, await addTodo(user, text));
    if (/\b(list|show|view|what are)\b.{0,20}\b(to[- ]?dos?|tasks?|reminders?)\b|\b(?:complete|finish|done|mark)\b.{0,25}\b(to[- ]?do|task|item)\b/i.test(text)) return send(chat, user.user_id, await todos(user, text));
    if (/\b(assignments?|coursework|deadlines?)\b/i.test(text)) return send(chat, user.user_id, await assignments());
