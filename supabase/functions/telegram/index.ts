@@ -451,7 +451,7 @@ async function handle(update: any) {
        let sourceUrl = null;
        try { const parsed = new URL(String(x.url ?? "")); if (parsed.protocol === "https:" || parsed.protocol === "http:") sourceUrl = parsed.toString(); } catch { /* Keep the exact Library record link. */ }
        const itemUrl = `${APP}/library/materials/${encodeURIComponent(String(x.id))}`;
-       return `${i + 1}. <b>${html(String(x.title ?? "Untitled material"))}</b>${details ? `\n${html(String(details))}` : ""}\n<a href="${html(itemUrl)}">Open exact Library item</a>${sourceUrl ? `\n<a href="${html(sourceUrl)}">Open source URL</a>` : ""}`;
+       return `${i + 1}. <b>${html(String(x.title ?? "Untitled material"))}</b>${details ? `\n${html(String(details))}` : ""}\n<a href="${html(itemUrl)}">Open exact document</a>${sourceUrl ? `\n<a href="${html(sourceUrl)}">Open original file</a>` : ""}`;
      }).join("\n\n")}`);
    }
    if (isCaseLawSearch(text)) {
