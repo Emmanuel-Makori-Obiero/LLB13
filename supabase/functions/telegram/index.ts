@@ -42,22 +42,38 @@ async function telegram(method: string, body: Record<string, unknown>) {
 }
 
 function searchTerms(query: string) {
-  return query.toLowerCase().split(/[^a-z0-9]+/).filter((term) => term.length >= 3).slice(0, 8);
+  const ignored = new Set(["find", "search", "show", "give", "me", "some", "the", "a", "an", "on", "about", "for", "with", "from", "materials", "material", "books", "book", "lawhub", "please"]);
+  return [...new Set(query.toLowerCase().split(/[^a-z0-9]+/).filter((term) => term.length >= 3 && !ignored.has(term)))].slice(0, 8);
 }
-
 async function searchLibrary(query: string): Promise<LibraryResult[]> {
   if (!db) return [];
   const terms = searchTerms(query);
   if (!terms.length) return [];
-  const pattern = `%${terms.join("%")}%`;
-  const [materials, documents] = await Promise.all([
-    db.from("materials").select("title,author,type,topic,source,url").or(`title.ilike.${pattern},author.ilike.${pattern},topic.ilike.${pattern},type.ilike.${pattern}`).order("date", { ascending: false }).limit(6),
-    db.from("ai_documents").select("title,citation").eq("scope", "library").or(`title.ilike.${pattern},citation.ilike.${pattern}`).order("created_at", { ascending: false }).limit(6),
-  ]);
-  const results: LibraryResult[] = [];
-  for (const item of materials.data ?? []) results.push({ title: item.title, citation: [item.author, item.type, item.topic, item.source].filter(Boolean).join(" · ") || null, url: item.url ?? null, kind: "Library material" });
-  for (const item of documents.data ?? []) results.push({ title: item.title, citation: item.citation ?? null, url: null, kind: "Book or source" });
-  return results.slice(0, 8);
+  const materialMatches = new Map<string, { item: { title: string; author: string | null; type: string; topic: string; source: string; url: string | null }; score: number }>();
+  const documentMatches = new Map<string, { item: { title: string; citation: string | null }; score: number }>();
+  for (const term of terms) {
+    const pattern = `%${term}%`;
+    const [materials, documents] = await Promise.all([
+      db.from("materials").select("id,title,author,type,topic,source,url").or(`title.ilike.${pattern},author.ilike.${pattern},topic.ilike.${pattern},type.ilike.${pattern},source.ilike.${pattern}`).order("date", { ascending: false }).limit(30),
+      db.from("ai_documents").select("id,title,citation").eq("scope", "library").or(`title.ilike.${pattern},citation.ilike.${pattern}`).order("created_at", { ascending: false }).limit(30),
+    ]);
+    for (const item of materials.data ?? []) {
+      const key = String(item.id ?? item.title);
+      const current = materialMatches.get(key);
+      materialMatches.set(key, { item, score: (current?.score ?? 0) + 1 });
+    }
+    for (const item of documents.data ?? []) {
+      const key = String(item.id ?? item.title);
+      const current = documentMatches.get(key);
+      documentMatches.set(key, { item, score: (current?.score ?? 0) + 1 });
+    }
+  }
+  const materials = [...materialMatches.values()].sort((a, b) => b.score - a.score).slice(0, 6);
+  const documents = [...documentMatches.values()].sort((a, b) => b.score - a.score).slice(0, 6);
+  return [
+    ...materials.map(({ item }) => ({ title: item.title, citation: [item.author, item.type, item.topic, item.source].filter(Boolean).join(" · ") || null, url: item.url ?? null, kind: "Library material" as const })),
+    ...documents.map(({ item }) => ({ title: item.title, citation: item.citation ?? null, url: null, kind: "Book or source" as const })),
+  ].slice(0, 8);
 }
 
 function caseSearchUrl(query: string) {
