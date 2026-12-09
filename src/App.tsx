@@ -405,6 +405,7 @@ const viewFromPath = () => {
   if (path.startsWith("units/")) return "unit";
   if (path.startsWith("library/materials/")) return "reader";
   if (path.startsWith("playlist/")) return "public-playlist";
+  if (path.startsWith("share/reel/")) return "reels";
   return path && validViews.has(path) ? path : "dashboard";
 };
 const statusOrder: AssignmentStatus[] = [

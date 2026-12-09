@@ -382,6 +382,8 @@ export type LawReel = {
   media_type: "video" | "carousel";
   video_path: string | null;
   video_url: string | null;
+  audio_path: string | null;
+  audio_url: string | null;
   cover_path: string | null;
   cover_url: string | null;
   carousel_image_paths: string[];
