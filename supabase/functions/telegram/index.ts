@@ -272,18 +272,24 @@ async function createKahoot(user: User, text: string) {
 }
 
 async function library(text: string) { const terms = [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 3))].slice(0, 6); const found = new Map<string, any>(); for (const term of terms) { const pattern = `%${term}%`; const { data } = await db!.from("materials").select("id,title,author,type,topic,source,url").or(`title.ilike.${pattern},author.ilike.${pattern},topic.ilike.${pattern},type.ilike.${pattern},source.ilike.${pattern}`).limit(8); for (const x of data ?? []) found.set(String(x.id), x); } return [...found.values()].slice(0, 8); }
-async function legislationCounts(text: string) { const wantsActs = /\bacts?\b/i.test(text); const wantsBills = /\bbills?\b/i.test(text); const [acts, bills] = await Promise.all([wantsActs ? db!.from("acts").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null, error: null } as any), wantsBills ? db!.from("bills").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null, error: null } as any)]); if (acts.error || bills.error) return safe(acts.error || bills.error, "I could not read the live legislation totals."); const lines: string[] = []; if (wantsActs) lines.push(`<b>Acts in the live LawHub database:</b> ${acts.count ?? 0}`); if (wantsBills) lines.push(`<b>Bills in the live LawHub database:</b> ${bills.count ?? 0}`); return `${lines.join("\n")}\n\nThese totals are read directly from the current Supabase Acts and Bills tables, not manually typed.\n<a href="${APP}/acts">Open Acts</a> · <a href="${APP}/bills">Open Bills</a>`; }
+async function bundledLegislation(kind: "acts" | "bills") { const files = kind === "acts" ? ["src/data/judicature-act.json", "src/data/legal-statutes-archive.json"] : ["src/data/constitution-amendment-bill-2026.json", "src/data/constitution-amendment-bill-2025.json"]; const rows: any[] = []; for (const file of files) { try { const response = await fetch(`https://raw.githubusercontent.com/Emmanuel-Makori-Obiero/LLB13/main/${file}`); if (!response.ok) continue; const value = await response.json(); rows.push(...(Array.isArray(value) ? value : [value])); } catch { /* bundled data is supplementary to live Supabase records */ } } return rows; }
+function uniqueByTitle(rows: any[]) { const seen = new Set<string>(); return rows.filter((row) => { const key = String(row.title ?? row.short_title ?? "").trim().toLowerCase(); if (!key || seen.has(key)) return false; seen.add(key); return true; }); }
+async function legislationCounts(text: string) { const wantsActs = /\bacts?\b/i.test(text); const wantsBills = /\bbills?\b/i.test(text); const [acts, bills, seededActs, seededBills] = await Promise.all([wantsActs ? db!.from("acts").select("title,short_title") : Promise.resolve({ data: [], error: null } as any), wantsBills ? db!.from("bills").select("title,short_title") : Promise.resolve({ data: [], error: null } as any), wantsActs ? bundledLegislation("acts") : Promise.resolve([]), wantsBills ? bundledLegislation("bills") : Promise.resolve([])]); if (acts.error || bills.error) return safe(acts.error || bills.error, "I could not read the live legislation totals."); const lines: string[] = []; if (wantsActs) lines.push(`<b>Acts available in LawHub:</b> ${uniqueByTitle([...(seededActs as any[]), ...(acts.data ?? [])]).length}`); if (wantsBills) lines.push(`<b>Bills available in LawHub:</b> ${uniqueByTitle([...(seededBills as any[]), ...(bills.data ?? [])]).length}`); return `${lines.join("\n")}\n\nThis total combines the current Supabase records with the bundled LawHub catalogue and removes duplicate titles.\n<a href="${APP}/acts">Open Acts</a> · <a href="${APP}/bills">Open Bills</a>`; }
 async function legislationCatalog(text: string) {
   const wantsActs = /\bacts?\b/i.test(text);
   const wantsBills = /\bbills?\b/i.test(text);
-  const [acts, bills] = await Promise.all([
+  const [acts, bills, seededActs, seededBills] = await Promise.all([
     wantsActs ? db!.from("acts").select("title,short_title,chapter,edition,source_url").order("title").limit(100) : Promise.resolve({ data: [], error: null } as any),
     wantsBills ? db!.from("bills").select("title,short_title,bill_number,gazette_date,source_url").order("title").limit(100) : Promise.resolve({ data: [], error: null } as any),
+    wantsActs ? bundledLegislation("acts") : Promise.resolve([]),
+    wantsBills ? bundledLegislation("bills") : Promise.resolve([]),
   ]);
   if (acts.error || bills.error) return safe(acts.error || bills.error, "I could not load the live legislation catalogue.");
+  const allActs = uniqueByTitle([...(seededActs as any[]), ...(acts.data ?? [])]);
+  const allBills = uniqueByTitle([...(seededBills as any[]), ...(bills.data ?? [])]);
   const sections: string[] = [];
-  if (wantsActs) sections.push(`<b>Available Acts (${acts.data?.length ?? 0})</b>\n${(acts.data ?? []).map((row: any, i: number) => `${i + 1}. <b>${html(String(row.title))}</b>${row.short_title ? ` — ${html(String(row.short_title))}` : ""}${row.chapter ? `\nChapter: ${html(String(row.chapter))}` : ""}${row.source_url ? `\n<a href="${html(String(row.source_url))}">Source</a>` : ""}`).join("\n\n") || "No Acts are currently stored."}`);
-  if (wantsBills) sections.push(`<b>Available Bills (${bills.data?.length ?? 0})</b>\n${(bills.data ?? []).map((row: any, i: number) => `${i + 1}. <b>${html(String(row.title))}</b>${row.short_title ? ` — ${html(String(row.short_title))}` : ""}${row.bill_number ? `\nBill number: ${html(String(row.bill_number))}` : ""}${row.gazette_date ? ` · Gazette: ${html(String(row.gazette_date))}` : ""}${row.source_url ? `\n<a href="${html(String(row.source_url))}">Source</a>` : ""}`).join("\n\n") || "No Bills are currently stored."}`);
+  if (wantsActs) sections.push(`<b>Available Acts (${allActs.length})</b>\n${allActs.map((row: any, i: number) => `${i + 1}. <b>${html(String(row.title))}</b>${row.short_title ? ` — ${html(String(row.short_title))}` : ""}${row.chapter ? `\nChapter: ${html(String(row.chapter))}` : ""}${row.source_url || row.sourceUrl ? `\n<a href="${html(String(row.source_url || row.sourceUrl))}">Source</a>` : ""}`).join("\n\n") || "No Acts are currently stored."}`);
+  if (wantsBills) sections.push(`<b>Available Bills (${allBills.length})</b>\n${allBills.map((row: any, i: number) => `${i + 1}. <b>${html(String(row.title))}</b>${row.short_title || row.shortTitle ? ` — ${html(String(row.short_title || row.shortTitle))}` : ""}${row.bill_number || row.billNumber ? `\nBill number: ${html(String(row.bill_number || row.billNumber))}` : ""}${row.gazette_date || row.gazetteDate ? ` · Gazette: ${html(String(row.gazette_date || row.gazetteDate))}` : ""}${row.source_url || row.sourceUrl ? `\n<a href="${html(String(row.source_url || row.sourceUrl))}">Source</a>` : ""}`).join("\n\n") || "No Bills are currently stored."}`);
   return `${sections.join("\n\n")}\n\nTo read text, say: <i>open section 3 of the Penal Code Act</i> or <i>open clause 2 of the Finance Bill</i>.`;
 }
 async function legislationText(text: string) {
@@ -291,21 +297,25 @@ async function legislationText(text: string) {
   if (!match) return "Tell me the section or clause and title, for example: <i>open section 3 of the Penal Code Act</i>.";
   const number = match[1].toLowerCase();
   const requested = match[2].trim();
-  const [acts, bills] = await Promise.all([
+  const [acts, bills, seededActs, seededBills] = await Promise.all([
     db!.from("acts").select("title,short_title,source_url,sections").or(`title.ilike.%${requested}%,short_title.ilike.%${requested}%`).limit(10),
     db!.from("bills").select("title,short_title,source_url,clauses").or(`title.ilike.%${requested}%,short_title.ilike.%${requested}%`).limit(10),
+    bundledLegislation("acts"),
+    bundledLegislation("bills"),
   ]);
-  const act = (acts.data ?? []).find((row: any) => Array.isArray(row.sections) && row.sections.some((section: any) => String(section.number).toLowerCase() === number));
+  const act = [...(acts.data ?? []), ...(seededActs as any[])].find((row: any) => String(row.title ?? "").toLowerCase().includes(requested.toLowerCase()) && Array.isArray(row.sections) && row.sections.some((section: any) => String(section.number).toLowerCase() === number));
   if (act) {
     const section = act.sections.find((item: any) => String(item.number).toLowerCase() === number);
     const body = String(section.text ?? section.content ?? "").trim().slice(0, 3400);
-    return `<b>${html(String(act.title))} — Section ${html(String(section.number))}</b>\n\n${html(body || "No text is stored for this section.")}\n\nSource: <a href="${html(String(act.source_url || `${APP}/acts`))}">${html(String(act.source_url || `${APP}/acts`))}</a>`;
+    const source = act.source_url || act.sourceUrl || `${APP}/acts`;
+    return `<b>${html(String(act.title))} — Section ${html(String(section.number))}</b>\n\n${html(body || "No text is stored for this section.")}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>`;
   }
-  const bill = (bills.data ?? []).find((row: any) => Array.isArray(row.clauses) && row.clauses.some((clause: any) => String(clause.number).toLowerCase() === number));
+  const bill = [...(bills.data ?? []), ...(seededBills as any[])].find((row: any) => String(row.title ?? "").toLowerCase().includes(requested.toLowerCase()) && Array.isArray(row.clauses) && row.clauses.some((clause: any) => String(clause.number).toLowerCase() === number));
   if (bill) {
     const clause = bill.clauses.find((item: any) => String(item.number).toLowerCase() === number);
     const body = String(clause.text ?? clause.content ?? "").trim().slice(0, 3400);
-    return `<b>${html(String(bill.title))} — Clause ${html(String(clause.number))}</b>\n\n${html(body || "No text is stored for this clause.")}\n\nSource: <a href="${html(String(bill.source_url || `${APP}/bills`))}">${html(String(bill.source_url || `${APP}/bills`))}</a>`;
+    const source = bill.source_url || bill.sourceUrl || `${APP}/bills`;
+    return `<b>${html(String(bill.title))} — Clause ${html(String(clause.number))}</b>\n\n${html(body || "No text is stored for this clause.")}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>`;
   }
   return `I could not find section/clause ${html(match[1])} in <i>${html(requested)}</i>. Say <i>list Acts</i> or <i>list Bills</i> to see the exact available titles.`;
 }
