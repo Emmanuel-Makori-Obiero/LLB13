@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Check, Copy, Download, DoorOpen, ExternalLink, FileUp, KeyRound, Library, Megaphone, Plus, RotateCw, Send, Trash2, UserRoundX, Video } from "lucide-react";
 import { repository, supabase } from "./data/repository";
 import { studyGroupDisplayName, type GroupAnnouncement, type GroupAttendance, type GroupAttendanceStatus, type GroupAttendanceSummary, type GroupLeaderRequest, type GroupMaterialContentKind, type GroupMaterialShare, type GroupMaterialShareScope, type GroupSession, type Material, type StudyGroup, type StudyGroupMember, type Unit } from "./data/types";
+import { CartoonIllustration } from "./cartoon-illustrations";
 import "./groups.css";
 
 const STATUS_OPTIONS: GroupAttendanceStatus[] = ["present", "late", "excused", "absent"];
@@ -369,6 +370,7 @@ export default function GroupsPage() {
       </label>}
       {loading ? <div className="card card-pad"><p className="field-hint">Loading your group…</p></div> : !group ? (
         <div className="groups-entry-grid">
+          <CartoonIllustration kind="groups" label="A welcoming group of law students" />
           <section className="card card-pad">
             <div className="card-header"><span className="section-label">1 · Join a group</span><span className="quiet">Use a leader’s code</span></div>
             <p className="field-hint">Have an invite code? Enter it here. Each student can belong to one study group at a time.</p>

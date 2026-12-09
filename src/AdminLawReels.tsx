@@ -107,7 +107,7 @@ export default function AdminLawReels({ setNotice }: Props) {
         {reel.media_type === "video" && !reel.cover_path && <button className="small-admin-action" type="button" disabled={coveringId !== null} onClick={() => void generateCover(reel)}><ImageIcon size={14} />{coveringId === reel.id ? "Creating preview…" : "Generate preview"}</button>}
         <button className="small-danger" type="button" onClick={() => void remove(reel)}><Trash2 size={14} /> Delete</button>
       </span></div>
-      <p>{reel.media_type === "carousel" ? "Photo carousel" : "Video"} · {reel.topic} · order {reel.sort_order} · {reel.is_published ? "published" : "hidden"}</p>
+      <p>{reel.media_type === "carousel" ? "Photo carousel" : reel.media_type === "image" ? "Single photo" : "Video"} · {reel.topic} · order {reel.sort_order} · {reel.is_published ? "published" : "hidden"}</p>
     </div>)}</div>
   </section>;
 }

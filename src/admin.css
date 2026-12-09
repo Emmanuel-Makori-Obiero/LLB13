@@ -351,3 +351,50 @@
 :root[data-theme="dark"] .admin-advisor-message.user { background: #203b2d; border-color: #557c61; }
 :root[data-theme="dark"] .admin-advisor-message p { color: #e6f2e9; }
 @media(max-width:600px){.admin-advisor-toolbar{flex-direction:column}.admin-advisor-chat-actions{width:100%}.admin-advisor-chat-actions button{flex:1}}
+
+.kahoot-admin-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.kahoot-admin-room {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+.kahoot-admin-room-main {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.kahoot-admin-room-title {
+  color: var(--ink);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.kahoot-admin-room-meta {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.kahoot-admin-room-meta code {
+  color: var(--forest);
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+@media (max-width: 640px) {
+  .kahoot-admin-room {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kahoot-admin-room .small-danger {
+    align-self: flex-start;
+  }
+}

@@ -19,6 +19,7 @@ import {
   hasLegalProcessSteps,
   legalWhatIfSystemPrompt,
 } from "./prompts.ts";
+import { keepCorrectlyClassifiedSources, normalizeLegalProcessExtras, replaceVerifiedOfficeMapMarkers, retrieveLegalWhatIfSources } from "./legalWhatIfSources.ts";
 import { materialVisibleToLevel, normalizeLearnerLevel } from "../_shared/cohort.js";
 
 // ===== providers (fallback chain) =====
@@ -417,12 +418,12 @@ const FEATURES: Record<
   },
   legal_explain: {
     docWide: true,
-    task: "Answer the student's Kenyan-law what-if in a clear, normal written explanation. Start with a direct answer, then explain the legal reasoning in short sections: what the person should do, why it matters, requirements or missing facts, legal foundation, and what must be verified under current law. Use plain language, distinguish legal requirements from practical suggestions, and never invent current licences, fees, forms, deadlines, statutes, or citations. PARAPHRASE ONLY: do not use quotation marks or present any wording as an exact quotation, even if you remember it. Use [[KENYA_LAW_SEARCH: neutral legal issue or statute phrase]] for missing current authorities.",
+    task: "Answer the person's Kenyan-law what-if in plain language. Start with a short direct answer, then give a small numbered sequence of practical actions. Explain why each action matters and identify the missing fact or current rule that must be checked. Keep legal requirements separate from practical suggestions. Cite only retrieved [S#] sources and never invent an Act, Article, section, fee, form, deadline, office, or current requirement. If an office is supported by an official source, use [[KENYA_MAP: office name | locality | [S#]]] to request a verified map link. Use [[KENYA_LAW_SEARCH: neutral legal issue or statute phrase]] when a legal authority was not retrieved. Paraphrase only; do not use quotation marks or exact quotations.",
   },
   legal_process: {
     json: true,
     docWide: true,
-    task: `Turn the student's Kenyan-law what-if into a very easy, practical, ordered legal process for a law student. Return ONLY valid JSON in this shape: {"title":"","shortAnswer":"","assumptions":[""],"steps":[{"number":1,"title":"","action":"","why":"","requirements":[""],"authority":[""],"next":"","status":"verified|check"}],"warnings":[""],"studyQuestions":[""]}. Create 4 to 8 connected steps. The interface displays each step as a small card with an arrow to the next card, so keep every card short: title 3 to 8 words; action and why no more than 25 plain-language words each; no more than 4 short requirements; next no more than 12 words; authority no more than 2 short items. Use simple words and explain legal terms in brackets. Start with the first practical action, not background theory. Use the Constitution of Kenya foundation when genuinely relevant and label those points verified only when supported by the supplied Constitution source. For current licences, registrations, fees, forms, deadlines, agencies, sector rules, or statutes not present in the supplied sources, do not invent details: write a neutral official-search lead such as [[KENYA_LAW_SEARCH: business registration requirements Kenya]] inside authority and set status to check. Distinguish a legal requirement from practical advice. Include assumptions when the answer depends on business type, county, immigration status, land category, employment facts, or other missing facts. Include a short warning that this is study orientation and that current official requirements should be checked. NEVER use quotation marks or exact quotations in any JSON field; paraphrase everything. Never claim that the whole Constitution was placed in the prompt: the system may retrieve relevant constitutional sections automatically from the shared Constitution library.`
+    task: `Turn the person's Kenyan-law what-if into an easy, practical ordered guide for the public. Return ONLY valid JSON in this shape: {"title":"","shortAnswer":"","assumptions":[""],"steps":[{"number":1,"title":"","action":"","why":"","requirements":[""],"authority":[""],"next":"","status":"verified|check"}],"experiences":[{"summary":"","reportedWhen":"","source":"[S#]"}],"offices":[{"name":"","locality":"","reason":"","source":"[S#]"}],"warnings":[""],"studyQuestions":[""]}. Give 3 to 7 connected steps, starting with the first useful action. Use short familiar words: title 3 to 8 words; action and why no more than 25 words each; up to 4 short requirements; next no more than 12 words; authority no more than 2 short items. Explain a legal term in a few words. Use the Constitution only when relevant and cite its retrieved source. Cite important legal or current-procedure claims with the exact provided [S#] markers. If sources conflict, state the conflict and do not choose a fee or requirement. For missing current rules, use [[KENYA_LAW_SEARCH: neutral legal issue or statute phrase]] and mark the step check. Experiences may contain at most two directly relevant public reports; each must cite a retrieved public-experience source, say it is an unverified personal account, and must not support a legal requirement, fee, or expected timeline. Offices may contain only a name and locality both supported by an official source; cite that source. If no office can be identified for the person's town, ask for the county or town in studyQuestions. Keep warnings short and do not invent details. Never use quotations. The shared Constitution is retrieved by topic when relevant; do not claim the entire Constitution was placed in the prompt.`
   },
   book_metadata: {
     json: true,
@@ -477,6 +478,11 @@ const FEATURES: Record<
   choices_game: {
     json: true,
     task: 'Create a short fictional Kenyan-law decision game. Return ONLY JSON: {"title":"","situation":"","choices":[{"label":"","consequence":"","next":null}]}. Include 5 genuinely different choices, each with a distinct action and specific consequence; never return only yes/no, never duplicate labels, and never combine choices. Use the selected library metadata and Constitution foundation only as context. Do not invent authorities or book content. Distinguish verified legal authority from strategic reasoning in the consequences.',
+  },
+  kahoot: {
+    json: true,
+    docWide: true,
+    task: 'Create a Kahoot-style legal learning quiz. Return ONLY valid JSON in exactly this shape: {"title":"","questions":[{"question":"","options":["","","",""],"answerIndex":0,"explanation":""}]}. Create the exact number of questions requested by the student, up to 25 and never more than 25. Every question must have exactly four distinct options and answerIndex must be an integer from 0 to 3. Use only the readable supplied sources for source-grounded questions. If no readable source is supplied, make general Kenyan-law practice questions but do not invent case names, statutory sections, quotations or citations; phrase questions around widely established legal concepts and say in the title that the set is general practice. Keep questions clear, fair and suitable for a law learner, vary difficulty, avoid duplicate questions, and make only one option clearly best. The explanation must briefly explain why the answer is best. Do not include markdown, commentary, source tags or keys outside the requested JSON.',
   },
   personal_timetable_proposal: {
     json: true,
@@ -591,6 +597,9 @@ interface Source {
   author: string | null;
   ref: string | null;
   content: string;
+  kind?: "legal_authority" | "official_service" | "public_experience" | "library";
+  retrievedAt?: string;
+  publishedAt?: string | null;
 }
 
 type ConstitutionIndexedChunk = ConstitutionChunkRef & {
@@ -990,6 +999,7 @@ async function retrieve(
     author: r.author ?? null,
     ref: r.citation,
     content: r.content.replaceAll("</source", "<\\/source"),
+    kind: /constitution of kenya/i.test(`${r.title} ${r.citation ?? ""}`) ? "legal_authority" as const : "library" as const,
   }));
 }
 
@@ -1293,6 +1303,27 @@ Deno.serve(async (req) => {
     return json({ error: typeof publicMessage === "string" ? publicMessage : "Could not search your materials. Try again." }, safeStatus);
   }
 
+  if ((feature === "legal_process" || feature === "legal_explain") && (mode === "general" || mode === "auto")) {
+    const externalSources = keepCorrectlyClassifiedSources(await retrieveLegalWhatIfSources(last.content));
+    let nextSourceNumber = sources.reduce((highest, source) => {
+      const tag = Number(source.tag.match(/^S(\d+)$/i)?.[1] ?? 0);
+      return Math.max(highest, tag);
+    }, 0) + 1;
+    sources = [
+      ...sources,
+      ...externalSources.map((source) => ({
+        tag: `S${nextSourceNumber++}`,
+        title: source.title,
+        author: null,
+        ref: source.ref,
+        content: source.content,
+        kind: source.kind,
+        retrievedAt: source.retrievedAt,
+        publishedAt: source.publishedAt,
+      })),
+    ];
+  }
+
   const hasExplicitDocuments = Boolean(docIds?.length);
   const strict = hasExplicitDocuments || mode === "materials" || mode === "library";
   if (strict && sources.length === 0) {
@@ -1317,8 +1348,10 @@ Deno.serve(async (req) => {
         ? "materials"
         : "mixed"
     : "general";
+  const escapePromptText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const escapePromptAttribute = (value: string) => escapePromptText(value).replace(/"/g, "&quot;");
   const formatSourceContext = (contextSources: Source[]) => contextSources.length
-    ? `<sources>\n${contextSources.map((s) => `<source id="${s.tag}" title="${s.title.replace(/"/g, "'")}"${s.author ? ` author="${s.author.replace(/"/g, "'")}"` : ""}${s.ref ? ` ref="${s.ref.replace(/"/g, "'")}"` : ""}>\n${s.content}\n</source>`).join("\n")}\n</sources>`
+    ? `<sources>\n${contextSources.map((s) => `<source id="${escapePromptAttribute(s.tag)}" kind="${escapePromptAttribute(s.kind ?? "library")}"${s.retrievedAt ? ` retrieved="${escapePromptAttribute(s.retrievedAt)}"` : ""}${s.publishedAt ? ` published="${escapePromptAttribute(s.publishedAt)}"` : ""} title="${escapePromptAttribute(s.title)}"${s.author ? ` author="${escapePromptAttribute(s.author)}"` : ""}${s.ref ? ` ref="${escapePromptAttribute(s.ref)}"` : ""}>\n${escapePromptText(s.content)}\n</source>`).join("\n")}\n</sources>`
     : "";
   let requestSources = sources;
   let priorHistory = history.slice(0, -1);
@@ -1472,6 +1505,8 @@ Deno.serve(async (req) => {
     // Kenya Law searches without allowing the model to invent a judgment URL.
     answer = answer.replace(/\[\[KENYA_LAW_SEARCH:\s*([^\]]{2,240})\]\]/gi, (_match, phrase: string) => {
       const q = phrase.trim();
+      if (feature === "legal_process" || feature === "legal_explain")
+        return `[Search Kenya Law for: ${q}](https://kenyalaw.org/search/?q=${encodeURIComponent(q)})`;
       return `[Search Kenya Law judgments for: ${q}](https://kenyalaw.org/search/?q=${encodeURIComponent(q)}&nature=Judgment)`;
     });
     const valid = new Set(requestSources.map((s) => s.tag));
@@ -1481,6 +1516,7 @@ Deno.serve(async (req) => {
         answer = answer.replaceAll(`[${c}]`, "");
         warnings.push(`Removed an invalid citation (${c}).`);
       }
+    if (feature === "legal_explain") answer = replaceVerifiedOfficeMapMarkers(answer, requestSources);
     if (
       requestSources.length &&
       ![...cited].some((c) => valid.has(c)) &&
@@ -1530,6 +1566,7 @@ Deno.serve(async (req) => {
             return value;
           };
           data = stripQuoteMarks(data);
+          data = normalizeLegalProcessExtras(data, requestSources);
           warnings.push("Card wording is paraphrased; exact quotations are not shown without source verification.");
         }
         answer = JSON.stringify(data);
@@ -1546,7 +1583,7 @@ Deno.serve(async (req) => {
       warnings,
       sources: requestSources
         .filter((s) => cited.has(s.tag) || FEATURES[feature].docWide)
-        .map((s) => ({ tag: s.tag, title: s.title, author: s.author, ref: s.ref })),
+        .map((s) => ({ tag: s.tag, title: s.title, author: s.author, ref: s.ref, kind: s.kind ?? "library", retrievedAt: s.retrievedAt ?? null, publishedAt: s.publishedAt ?? null })),
       provider: r.provider,
       model: r.model,
       attempts: r.attempts,

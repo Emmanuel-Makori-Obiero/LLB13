@@ -6,6 +6,7 @@ import { Markdown } from "./Markdown";
 import { askAI, importLibraryMaterial, uploadMaterial, type AIResult } from "./lib/ai";
 import { createExamAnalysisDraft, MAX_EXAM_ANALYSIS_CHUNKS, MAX_EXAM_ANSWER_CHARS, pendingExamAnalysisStorageKey, restoreExamAnalysisDraft } from "./lib/examAnalysis";
 import { normalizePracticeExam, type PracticeExam, type PracticeExamQuestion } from "./lib/practiceExam";
+import { CartoonIllustration } from "./cartoon-illustrations";
 import "./exam-review.css";
 
 type Paper = { id: string; title: string; text: string; chunks: number; libraryMaterialId?: string };
@@ -358,7 +359,7 @@ export default function ExamReviewPage({ userId, materials, units, onAddToLibrar
       </div>
     </section>
     {(progress || error) && <div className={`exam-review-status ${error ? "error" : ""}`}>{busy && <Loader2 size={14} className="exam-review-spin" />}{error || progress}</div>}
-    {!paper ? <section className="card card-pad exam-review-empty"><FileSearch size={30} /><h3>Start with any exam paper</h3><p>It can be your own paper or a past paper you are using to revise. On upload, readable text is saved as a private AI source so the review can refer back to it.</p></section> : <>
+    {!paper ? <section className="card card-pad exam-review-empty"><CartoonIllustration kind="papers" label="A stack of past papers ready for review" /><FileSearch size={30} /><h3>Start with any exam paper</h3><p>It can be your own paper or a past paper you are using to revise. On upload, readable text is saved as a private AI source so the review can refer back to it.</p></section> : <>
       <section className="card card-pad exam-review-paper"><div><span className="section-label">PAPER IN YOUR PRIVATE KNOWLEDGE BASE</span><h3>{paper.title}</h3><p>{paper.chunks} indexed text sections · {paper.text.length.toLocaleString()} readable characters</p></div><div className="exam-review-paper-links"><span className="exam-review-private">{paper.libraryMaterialId ? "Linked to shared Library" : "Private to your account"}</span>{paper.libraryMaterialId && <button type="button" className="secondary-button" onClick={() => onOpenLibrary(paper.libraryMaterialId!)}><ArrowUpRight size={13} /> View in Library</button>}</div></section>
       {sourceFile && !paper.libraryMaterialId && <section className="card card-pad exam-review-share"><div><span className="section-label"><BookOpen size={14} /> OPTIONAL SHARED COPY</span><h3>Add this exam to the Library?</h3><p>Sharing saves the original file in the class Library for other students. Your private review and answers remain private. Duplicate files link to the existing Library entry instead.</p></div><div className="exam-review-share-actions">{units.length > 0 && <label className="exam-review-field">Unit<select value={libraryUnit} onChange={(event) => setLibraryUnit(event.target.value)}>{units.map((unit) => <option key={unit.id} value={unit.name}>{unit.name}</option>)}</select></label>}<button type="button" className="secondary-button" disabled={busy} onClick={() => void addPaperToLibrary()}>{busy ? <Loader2 size={14} className="exam-review-spin" /> : <BookOpen size={14} />} Add to shared Library</button></div></section>}
       <div className="exam-review-columns">

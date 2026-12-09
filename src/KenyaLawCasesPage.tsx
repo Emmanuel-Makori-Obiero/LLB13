@@ -5,6 +5,7 @@ import { fetchKenyaLawCase, MAX_CASE_QUERY_LENGTH, normalizeCaseQuery, searchKen
 import { legacyKenyaLawUrl } from "./lib/kenyaLawUrl";
 import { Markdown } from "./Markdown";
 import { useTheme } from "./theme";
+import { CartoonIllustration } from "./cartoon-illustrations";
 import "./kenya-law.css";
 
 const courts = [
@@ -273,6 +274,7 @@ export default function KenyaLawCasesPage() {
           )}
           {results.length === 0 && !busy && !error && query.trim().length >= 3 && (
             <div className="kl-no-results">
+              <CartoonIllustration kind="case-trail" label="A case file and judgment trail" />
               <p>No matching verified judgment links were found. Try a different case name or topic, or search the official collection directly.</p>
               {scope !== "uk" && <p><a className="kl-advanced" href={`https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(normalizeCaseQuery(query))}`} target="_blank" rel="noopener noreferrer">Open Kenya Law advanced search <ArrowUpRight size={14} /></a></p>}
               {scope !== "kenya" && <p><a className="kl-advanced" href={`https://caselaw.nationalarchives.gov.uk/?query=${encodeURIComponent(normalizeCaseQuery(query))}`} target="_blank" rel="noopener noreferrer">Open Find Case Law search <ArrowUpRight size={14} /></a></p>}

@@ -11,7 +11,9 @@ import {
 } from "react";
 import {
   BookOpen,
+  Bot,
   Bell,
+  Code2,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -27,6 +29,7 @@ import {
   Film,
   FolderOpen,
   Image as ImageIcon,
+  KeyRound,
   Gavel,
   GraduationCap,
   Grip,
@@ -125,6 +128,8 @@ import { useTheme, type Theme } from "./theme";
 import { hasCustomWallpaper, hasPersonalThemeSelection, normalizeThemeId, resolveProfileTheme, resolveWallpaper, THEME_PRESETS, type ThemeId } from "./lib/appearance";
 import { extractPastPaperArchive } from "./lib/pastPaperArchive";
 import GamesHub from "./GamesHub";
+import KahootPage from "./KahootPage";
+import { CartoonIllustration } from "./cartoon-illustrations";
 import { readDebateInviteCode } from "./lib/debate-links";
 import DailyQuizPage from "./DailyQuizPage";
 import LeaderboardPage from "./LeaderboardPage";
@@ -147,6 +152,9 @@ import {
 
 const FeaturesGuidePage = lazy(() => import("./FeaturesGuidePage"));
 import MoreFeaturesPage from "./MoreFeaturesPage";
+import ApiDocsPage from "./ApiDocsPage";
+import ApiKeysPage from "./ApiKeysPage";
+import TelegramLinkPage from "./TelegramLinkPage";
 const LawReelsPage = lazy(() => import("./LawReelsPage"));
 const ScannerNotesPage = lazy(() => import("./ScannerNotesPage"));
 const KenyaLawCasesPage = lazy(() => import("./KenyaLawCasesPage"));
@@ -208,6 +216,9 @@ const nav = [
   { id: "scheduled-cases", label: "Scheduled cases", icon: CalendarDays },
   { id: "counsellor", label: "Counsellor", icon: Users },
   { id: "reels", label: "Law Reels", icon: Film },
+  { id: "api-docs", label: "API documentation", icon: Code2 },
+  { id: "api-keys", label: "API keys", icon: KeyRound },
+  { id: "telegram", label: "Telegram assistant", icon: Bot },
 ];
 const PRIMARY_NAV_IDS = new Set([
   "dashboard", "timetable", "todos", "assignments", "daily-case",
@@ -369,7 +380,7 @@ const ADMIN_ONLY_VIEWS = new Set(["admin", "settings", "members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
-  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities"] },
+  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities", "api-docs", "api-keys", "telegram"] },
   { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
   { label: "Community", ids: ["clubs", "group-attendance", "counsellor"] },
 ] as const;
@@ -379,6 +390,9 @@ const validViews = new Set([
   "members",
   "settings",
   "meeting",
+  "api-docs",
+  "api-keys",
+  "telegram",
   "unit",
   "reader",
   "assistant",
@@ -925,14 +939,19 @@ function App() {
   };
   useEffect(() => {
     const onTouchStart = (event: TouchEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(".law-reel-carousel")) {
+        pageTouchStartRef.current = null;
+        return;
+      }
       const touch = event.changedTouches[0];
       if (touch) pageTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
     };
     const onTouchEnd = (event: TouchEvent) => {
       const start = pageTouchStartRef.current;
       pageTouchStartRef.current = null;
-      const target = event.target as Element | null;
-      if (!start || target?.closest(".tabbar")) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!start || target?.closest(".tabbar, .law-reel-carousel")) return;
       const touch = event.changedTouches[0];
       if (!touch) return;
       const deltaX = touch.clientX - start.x;
@@ -1280,7 +1299,7 @@ function App() {
     );
   if (view === "reels")
     return (
-      <div className="mobile-dock-page">
+      <div className="mobile-dock-page mobile-dock-page-reels">
         <Suspense fallback={<div className="auth-page"><p className="subheading">Loading Law Reels…</p></div>}><LawReelsPage onBack={() => setPage("dashboard")} /></Suspense>
         <FloatingMobileDock view={view} setPage={setPage} />
       </div>
@@ -1315,6 +1334,8 @@ function App() {
       </Suspense>
     );
   if (view === "privacy" || view === "terms" || view === "contact") return <LegalPage kind={view as LegalPageKind} onBack={() => setPage("dashboard")} />;
+  if (view === "arena" && !userEmail && new URLSearchParams(window.location.search).has("kahoot"))
+    return <KahootPage userId={null} displayName="Guest player" />;
   if (authLoading)
     return (
       <div className="app-loading-screen">
@@ -1646,6 +1667,9 @@ function App() {
             />
           )}
           {view === "more-features" && <MoreFeaturesPage groups={moreFeatureGroups} onNavigate={setPage} />}
+          {view === "api-docs" && <ApiDocsPage />}
+          {view === "api-keys" && <ApiKeysPage />}
+          {view === "telegram" && <TelegramLinkPage />}
           {view === "daily-case" && (
             <Suspense fallback={<div className="subheading">Opening today's case…</div>}>
               <DailyCasePage learnerLevel={profile.learnerLevel} userId={userId} />
@@ -3210,7 +3234,8 @@ function UnitWorkspacePage({
           ))}
         </div>
         {!unitDiscussions.length && (
-          <div className="empty">
+          <div className="empty illustrated-empty">
+            <CartoonIllustration kind="messages" label="An empty conversation board" />
             No discussions have been added for this unit yet.
           </div>
         )}
@@ -4890,7 +4915,8 @@ function LibraryPageReal({
           </tbody>
         </table>
         {!visibleMaterials.length && (
-          <div className="empty">
+          <div className="empty illustrated-empty">
+            <CartoonIllustration kind="library-desk" label="A shared law library desk" />
             No materials match these search and filter choices. Adjust the filters or add a material.
           </div>
         )}

@@ -51,9 +51,11 @@ async function decodeImageAsJpeg(file: File): Promise<Blob> {
   }
 }
 
-export function validateCarouselImages(files: readonly File[]): string | null {
-  if (files.length < MIN_CAROUSEL_IMAGES || files.length > MAX_CAROUSEL_IMAGES) {
-    return `Choose between ${MIN_CAROUSEL_IMAGES} and ${MAX_CAROUSEL_IMAGES} images for a carousel.`;
+function validateImages(files: readonly File[], minimum: number, label: string): string | null {
+  if (files.length < minimum || files.length > MAX_CAROUSEL_IMAGES) {
+    return minimum === 1
+      ? `Choose one image for ${label}.`
+      : `Choose between ${minimum} and ${MAX_CAROUSEL_IMAGES} images for ${label}.`;
   }
   for (const file of files) {
     const supportedStandardImage = IMAGE_TYPES.has(file.type.toLowerCase()) && IMAGE_EXTENSIONS.test(file.name);
@@ -66,13 +68,21 @@ export function validateCarouselImages(files: readonly File[]): string | null {
     }
   }
   if (files.reduce((total, file) => total + file.size, 0) > MAX_CAROUSEL_TOTAL_BYTES) {
-    return "Carousel images must total 50 MB or less.";
+    return `${label[0].toUpperCase()}${label.slice(1)} must total 50 MB or less.`;
   }
   return null;
 }
 
-export async function normalizeCarouselImages(files: readonly File[]): Promise<File[]> {
-  const validationError = validateCarouselImages(files);
+export function validateCarouselImages(files: readonly File[]): string | null {
+  return validateImages(files, MIN_CAROUSEL_IMAGES, "a carousel");
+}
+
+export function validateSinglePhotoImage(file: File): string | null {
+  return validateImages([file], 1, "a photo post");
+}
+
+async function normalizeImages(files: readonly File[], validate: (items: readonly File[]) => string | null): Promise<File[]> {
+  const validationError = validate(files);
   if (validationError) throw new Error(validationError);
   const normalized: File[] = [];
   for (const file of files) {
@@ -96,14 +106,23 @@ export async function normalizeCarouselImages(files: readonly File[]): Promise<F
         jpeg = await decodeImageAsJpeg(file);
       }
       if (!(jpeg instanceof Blob) || !jpeg.size) throw new Error("The converted image was empty.");
-      const baseName = file.name.replace(/\.(?:heic|heif)$/i, "").replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 80) || "carousel-image";
+      const baseName = file.name.replace(/\.(?:heic|heif)$/i, "").replace(/[^a-zA-Z0-9._-]/g, "-").slice(0, 80) || "photo";
       normalized.push(new File([jpeg], `${baseName}.jpg`, { type: "image/jpeg" }));
     } catch {
       throw new Error(`Could not convert ${file.name} to a shareable image. Try exporting it as JPEG and select it again.`);
     }
   }
-  const convertedValidationError = validateCarouselImages(normalized);
+  const convertedValidationError = validate(normalized);
   if (convertedValidationError) throw new Error(convertedValidationError);
+  return normalized;
+}
+
+export function normalizeCarouselImages(files: readonly File[]): Promise<File[]> {
+  return normalizeImages(files, validateCarouselImages);
+}
+
+export async function normalizeSinglePhotoImage(file: File): Promise<File> {
+  const [normalized] = await normalizeImages([file], (files) => files.length === 1 ? validateSinglePhotoImage(files[0]) : "Choose one image for a photo post.");
   return normalized;
 }
 

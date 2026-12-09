@@ -8,6 +8,7 @@ import AdminTimetablePlanner from "./AdminTimetablePlanner";
 import AdminOversight from "./AdminOversight";
 import AdminEngagement from "./AdminEngagement";
 import GroupLeadersAdmin from "./GroupLeadersAdmin";
+import AdminKahootRooms from "./AdminKahootRooms";
 import AdminClubPosters from "./AdminClubPosters";
 import PlatformAppearanceAdmin from "./PlatformAppearanceAdmin";
 import { extractText } from "./lib/ai";
@@ -345,6 +346,7 @@ export default function AdminPage({
 
       <div className="admin-stack">
         <AdminEngagement />
+        <AdminKahootRooms setNotice={setNotice} />
         {canManageAdmins && <PlatformAppearanceAdmin setNotice={setNotice} />}
         <div className="card card-pad">
           <div className="card-header"><span className="section-label">Library organization</span><span className="quiet">Admin only</span></div>

@@ -48,6 +48,7 @@ export type AIFeature =
   | "moot_guide"
   | "arena_training"
   | "choices_game"
+  | "kahoot"
   | "kmun"
   | "kmun_guide"
   | "quiz"
@@ -113,7 +114,7 @@ export interface AIResult {
   basis: "materials" | "library" | "mixed" | "general" | "none";
   grounded: boolean;
   warnings: string[];
-  sources: { tag: string; title: string; author?: string | null; ref: string | null }[];
+  sources: { tag: string; title: string; author?: string | null; ref: string | null; kind?: "legal_authority" | "official_service" | "public_experience" | "library"; retrievedAt?: string | null; publishedAt?: string | null }[];
   provider: string | null;
   model: string | null;
 }

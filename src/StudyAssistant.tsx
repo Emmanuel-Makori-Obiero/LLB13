@@ -16,6 +16,7 @@ import { Markdown } from "./Markdown";
 import { materialVisibleToLevel } from "./lib/learnerAdaptation";
 import { bookSummarySynthesisPrompt, extractBookPartRecap, mergeBookSummaryParts, planBookSummary, requestBookSummaryPart, type CompletedBookSummaryPart } from "./lib/bookSummary";
 import { downloadPdf, downloadWord } from "./export";
+import { CartoonIllustration } from "./cartoon-illustrations";
 import "./assistant.css";
 
 type Doc = {
@@ -581,6 +582,7 @@ export function StudyAssistant({ learnerLevel = "" }: { learnerLevel?: string })
         <div className="sa-thread">
           {turns.length === 0 && (
             <div className="sa-empty">
+              <CartoonIllustration kind="assistant" label="A friendly study assistant ready to help" />
               <h2>What are we studying today?</h2>
               <p className="subheading">
                 Pick a task, choose where answers may come from, and ask. For
@@ -721,7 +723,7 @@ export function StudyAssistant({ learnerLevel = "" }: { learnerLevel?: string })
             PDF, Word, text, markdown, or scanned images. OCR runs automatically.
           </p>
           {mine.length === 0 ? (
-            <p className="empty sa-none">No uploads yet.</p>
+            <div className="illustrated-empty"><CartoonIllustration kind="library-desk" label="An empty document shelf" /><p className="empty sa-none">No uploads yet.</p></div>
           ) : (
             <div className="sa-doclist">
               {mine.map((d) => (
