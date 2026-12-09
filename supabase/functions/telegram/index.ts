@@ -137,6 +137,88 @@ async function checkIn(user: User) {
   return `<b>Attendance recorded</b>\n\n${html(session.title)}\nYou are marked present for today’s ${html(g.name)} session.`;
 }
 
+async function isAdmin(userId: string) {
+  const { data } = await db!.from("admin_users").select("user_id").eq("user_id", userId).limit(1).maybeSingle();
+  return Boolean(data);
+}
+
+async function upcomingEvents(user: User, text: string) {
+  const { data: activities, error } = await db!.from("law_club_activities")
+    .select("id,club_id,title,summary,description,cover_url,starts_at,venue,registration_open")
+    .eq("is_published", true).gte("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true }).limit(12);
+  if (error) return safe(error, "I could not check LawHub events.");
+  if (!activities?.length) return `There are no published upcoming LawHub club events right now.\n\n<a href="${APP}/clubs">Open Law Clubs</a>`;
+  const clubIds = [...new Set(activities.map((event) => event.club_id))];
+  const { data: clubs } = await db!.from("law_clubs").select("id,name,slug").in("id", clubIds).eq("is_published", true).limit(20);
+  const clubById = new Map((clubs ?? []).map((club) => [club.id, club]));
+  const wanted = Number(text.match(/\b(?:event|activity)\s*(?:number|#)?\s*(\d+)\b/i)?.[1] ?? "1");
+  if (/\badd\b.{0,30}\b(?:event|activity)\b.{0,20}\bto[- ]?do\b|\bto[- ]?do\b.{0,30}\b(?:event|activity)\b/i.test(text)) {
+    const event = activities[Math.max(0, wanted - 1)] ?? activities[0];
+    const club = clubById.get(event.club_id);
+    const due = event.starts_at ? new Date(event.starts_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }) : null;
+    const link = club?.slug ? `${APP}/clubs/${club.slug}` : `${APP}/clubs`;
+    const todoTitle = `${event.title}${club ? ` — ${club.name}` : ""} · ${link}`;
+    const { data: existingTodo } = await db!.from("todos").select("id,title,completed").eq("user_id", user.user_id).eq("title", todoTitle).limit(1).maybeSingle();
+    if (existingTodo) return `<b>That event is already on your to-do list</b>\n\n${html(todoTitle)}`;
+    const { error: todoError } = await db!.from("todos").insert({ user_id: user.user_id, title: todoTitle, due, completed: false, source: "manual" });
+    if (todoError) return safe(todoError, "I found the event but could not add it to your to-do list.");
+    return `<b>Event added to your to-do list</b>\n\n${html(event.title)}${club ? `\nClub: ${html(club.name)}` : ""}${due ? `\nWhen: ${html(due)}` : ""}\n<a href="${link}">Open event page</a>`;
+  }
+  return `<b>Upcoming LawHub events</b>\n\n${activities.map((event, index) => { const club = clubById.get(event.club_id); const link = club?.slug ? `${APP}/clubs/${club.slug}` : `${APP}/clubs`; const when = event.starts_at ? new Date(event.starts_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }) : "Date to be announced"; return `${index + 1}. <b>${html(event.title)}</b>\n${club ? `${html(club.name)} · ` : ""}${html(when)}${event.venue ? ` · ${html(event.venue)}` : ""}\n${html(String(event.summary || event.description || "").slice(0, 220))}${event.cover_url ? `\n<a href="${html(event.cover_url)}">View event picture</a>` : ""}\n<a href="${link}">${event.registration_open ? "View event and register" : "Open club page"}</a>`; }).join("\n\n")}\n\nSay <i>add event 1 to my to-do</i> to save one.`;
+}
+
+async function leaderRequests(user: User, text: string) {
+  if (!(await isAdmin(user.user_id))) return "Only an authorized LawHub administrator can review leader requests.";
+  const { data, error } = await db!.rpc("admin_list_group_leader_requests");
+  if (error) return safe(error, "I could not load leader requests.");
+  const pending = (data ?? []).filter((request: any) => request.status === "pending");
+  const number = Number(text.match(/\b(?:approve|reject|decline)\s+(?:request\s*)?#?(\d+)\b/i)?.[1] ?? "NaN");
+  const decision = /\b(?:approve|accept|add)\b/i.test(text) ? "approved" : /\b(?:reject|decline|deny)\b/i.test(text) ? "rejected" : null;
+  if (decision) {
+    const request = Number.isInteger(number) ? pending[number - 1] : pending[0];
+    if (!request) return "Tell me which pending request, for example: approve leader request 1.";
+    if (decision === "approved") {
+      const { error: insertError } = await db!.from("group_leaders").upsert({ user_id: request.user_id, granted_by: user.user_id });
+      if (insertError) return safe(insertError, "I could not add that person as a group leader.");
+    }
+    const { error: updateError } = await db!.from("group_leader_requests").update({ status: decision, reviewed_by: user.user_id, reviewed_at: new Date().toISOString() }).eq("id", request.id).eq("status", "pending");
+    if (updateError) return safe(updateError, "I could not update that leader request.");
+    return `<b>Leader request ${decision}</b>\n\n${html(request.display_name || request.email || request.user_id)}`;
+  }
+  if (!pending.length) return "There are no pending group-leader requests.";
+  return `<b>Pending group-leader requests</b>\n\n${pending.map((request: any, index: number) => `${index + 1}. <b>${html(request.display_name || request.email || "Student")}</b>\n${html(request.email || "")}\n${request.message ? html(request.message) : "No note"}`).join("\n\n")}\n\nSay <i>approve leader request 1</i> or <i>reject leader request 1</i>.`;
+}
+
+async function postClubPoster(user: User, message: any) {
+  if (!(await isAdmin(user.user_id))) return "Only an authorized LawHub administrator can publish club posters.";
+  const photo = message.photo?.[message.photo.length - 1];
+  if (!photo?.file_id) return "Attach an image to publish a club poster.";
+  const caption = String(message.caption ?? "").trim();
+  const fileResponse = await tg("getFile", { file_id: photo.file_id });
+  const filePath = fileResponse?.result?.file_path;
+  if (!filePath) return "Telegram did not provide the image file. Please send it again.";
+  const imageResponse = await fetch(`https://api.telegram.org/file/bot${BOT}/${filePath}`);
+  if (!imageResponse.ok) return "I could not download that image from Telegram.";
+  const bytes = new Uint8Array(await imageResponse.arrayBuffer());
+  const extension = filePath.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const id = crypto.randomUUID();
+  const storagePath = `posters/${id}.${extension}`;
+  const contentType = extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : "image/jpeg";
+  const { error: uploadError } = await db!.storage.from("club-posters").upload(storagePath, bytes, { contentType, cacheControl: "3600", upsert: false });
+  if (uploadError) return safe(uploadError, "I could not upload the poster image.");
+  const url = db!.storage.from("club-posters").getPublicUrl(storagePath).data.publicUrl;
+  const link = caption.match(/https?:\/\/[^\s]+/i)?.[0]?.replace(/[),.]+$/, "") || null;
+  const clean = caption.replace(/https?:\/\/[^\s]+/ig, "").replace(/^\s*(?:post|club poster)\s*[:\-]?\s*/i, "").trim();
+  const lines = clean.split(/\n+/).map((line: string) => line.trim()).filter(Boolean);
+  const title = (lines[0] || "Law Club announcement").slice(0, 160);
+  const details = (lines.slice(1).join("\n") || clean || "Club poster published from Telegram.").slice(0, 4000);
+  const author = await profile(user.user_id);
+  const { data, error } = await db!.from("club_posters").insert({ id, title, image_url: url, storage_path: storagePath, link_url: link, ai_analysis: `Published by ${author} through the authorized LawHub Telegram admin assistant.\n\n${details}`, is_active: true, created_by: user.user_id }).select("id,title,image_url,link_url").limit(1).maybeSingle();
+  if (error || !data) { await db!.storage.from("club-posters").remove([storagePath]); return safe(error, "I could not save the club poster."); }
+  return `<b>Club poster published</b>\n\n${html(data.title)}\n${html(details)}\n<a href="${html(data.image_url)}">View poster image</a>${data.link_url ? `\n<a href="${html(data.link_url)}">Open poster link</a>` : ""}`;
+}
+
 function featureLink(text: string) {
   const links: Array<[RegExp, string, string]> = [
     [/\b(dictionary|definitions?)\b/i, "dictionary", "Law dictionary"],
@@ -199,8 +281,9 @@ async function groups(user: User, text: string): Promise<string | null> { const 
  if (/\b(announcement|news|updates)\b/i.test(text)) { if (!g) return "You are not currently in a study group."; const { data } = await db!.from("group_announcements").select("title,body,message,created_at,pinned,author_name").eq("group_id", g.id).order("created_at", { ascending: false }).limit(8); return data?.length ? `<b>Announcements</b>\n\n${data.map((x) => `${x.pinned ? "Pinned: " : ""}<b>${html(x.title)}</b>\n${html(x.body || x.message || "")}\n<small>By ${html(x.author_name || "Group leader")}</small>`).join("\n\n")}` : "There are no group announcements yet."; }
  if (/\b(shared|group)\b.{0,30}\b(materials?|resources?|recordings?)\b/i.test(text)) { if (!g) return "You are not currently in a study group."; const { data } = await db!.from("group_material_shares").select("title,share_scope,unit_name,content_kind").eq("group_id", g.id).order("created_at", { ascending: false }).limit(10); return data?.length ? `<b>Shared materials</b>\n\n${data.map((x) => `• <b>${html(x.title)}</b> — ${html(x.content_kind || "resource")}`).join("\n")}` : "Your group has not shared any materials yet."; } return null; }
 
-async function handle(update: any) { const chat = update.message?.chat?.id; const text = update.message?.text?.trim() ?? ""; if (!chat || !text) return; const user = await linked(chat); await save(chat, user?.user_id ?? null, "inbound", text); const command = text.split(/\s+/)[0].toLowerCase(); if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add/list/complete to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library, Kenyan cases, and official scheduled cases\n• create Kahoot rooms\n• open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`); if (command === "/link") return send(chat, user?.user_id ?? null, await link(chat, text.split(/\s+/)[1] ?? "", update.message?.from?.first_name ?? null)); if (!user) return send(chat, null, "Please link your LawHub account first in LawHub → Telegram assistant.");
+async function handle(update: any) { const message = update.message; const chat = message?.chat?.id; const text = message?.text?.trim() ?? message?.caption?.trim() ?? ""; const hasPhoto = Boolean(message?.photo?.length); if (!chat || (!text && !hasPhoto)) return; const user = await linked(chat); await save(chat, user?.user_id ?? null, "inbound", text || "[photo]"); const command = text.split(/\s+/)[0].toLowerCase(); if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add/list/complete to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\n<b>Events and admin</b>\n• check upcoming club events and save one to your to-do list\n• admins can review leader requests\n• admins can send a photo with a caption to publish a club poster\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library, Kenyan cases, and official scheduled cases\n• create Kahoot rooms\n• open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`); if (command === "/link") return send(chat, user?.user_id ?? null, await link(chat, text.split(/\s+/)[1] ?? "", message?.from?.first_name ?? null)); if (!user) return send(chat, null, "Please link your LawHub account first in LawHub → Telegram assistant.");
  try {
+   if (hasPhoto) return send(chat, user.user_id, await postClubPoster(user, message));
    if (/\b(post|send|publish|make)\b.{0,25}\bannouncement\b/i.test(text)) return send(chat, user.user_id, await postAnnouncement(user, text));
    if (/\b(add|create|make)\b.{0,20}\b(to[- ]?do|task|reminder)\b/i.test(text)) return send(chat, user.user_id, await addTodo(user, text));
    if (/\b(list|show|view|what are)\b.{0,20}\b(to[- ]?dos?|tasks?|reminders?)\b|\b(?:complete|finish|done|mark)\b.{0,25}\b(to[- ]?do|task|item)\b/i.test(text)) return send(chat, user.user_id, await todos(user, text));
@@ -209,6 +292,8 @@ async function handle(update: any) { const chat = update.message?.chat?.id; cons
    if (/^(?:message|dm|text|send)\s+@?[a-z0-9._-]{3,60}\s*[:\-]/i.test(text)) return send(chat, user.user_id, await directMessage(user, text));
    if (/\b(?:show|view|check|read)\b.{0,20}\b(?:my )?(?:messages?|inbox|conversations?)\b|\bmessages?\s+with\b/i.test(text)) return send(chat, user.user_id, await showMessages(user, text));
    if (/\b(?:check|mark|record)\b.{0,15}\b(?:me\s+)?(?:in|attendance|present)\b/i.test(text)) return send(chat, user.user_id, await checkIn(user));
+   if (/\b(?:upcoming|future|next|what(?:'s| is))\b.{0,30}\b(?:events?|activities?)\b|\b(?:events?|activities?)\b.{0,25}\b(?:coming|upcoming)\b/i.test(text)) return send(chat, user.user_id, await upcomingEvents(user, text));
+   if (/\b(?:leader|group[- ]leader)\b.{0,25}\b(?:requests?|applicants?)\b|\b(?:approve|reject|decline)\b.{0,25}\b(?:leader|request)\b/i.test(text)) return send(chat, user.user_id, await leaderRequests(user, text));
    if (/\b(create|make|add)\b.{0,15}\bkahoot\b/i.test(text)) return send(chat, user.user_id, await createKahoot(user, text) ?? "Tell me the Kahoot title and questions. Use /help for the format.");
    if (/\b(scheduled|upcoming|cause list|court schedule)\b/i.test(text)) { const result = await scheduledCases(text); const rows = result.results.map((x: any, i: number) => `${i + 1}. <b>${html(String(x.title ?? "Court schedule"))}</b>\n${html(String(x.court ?? "Kenyan court"))}${x.dateRange ? ` · ${html(String(x.dateRange))}` : ""}\n<a href="${html(String(x.url))}">Open official cause list</a>`); return send(chat, user.user_id, rows.length ? `<b>Official scheduled court cases</b>\n\n${rows.join("\n\n")}\n\n<a href="https://causelist.court.go.ke/causelist">Open Judiciary portal</a>` : "No matching public cause lists were returned. Try ‘upcoming court cases’ or a station name."); }
    const gr = await groups(user, text); if (gr) return send(chat, user.user_id, gr);
