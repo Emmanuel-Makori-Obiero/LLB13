@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
   BookOpen,
+  Bot,
   Bell,
   Code2,
   CalendarDays,
@@ -153,6 +154,7 @@ const FeaturesGuidePage = lazy(() => import("./FeaturesGuidePage"));
 import MoreFeaturesPage from "./MoreFeaturesPage";
 import ApiDocsPage from "./ApiDocsPage";
 import ApiKeysPage from "./ApiKeysPage";
+import TelegramLinkPage from "./TelegramLinkPage";
 const LawReelsPage = lazy(() => import("./LawReelsPage"));
 const ScannerNotesPage = lazy(() => import("./ScannerNotesPage"));
 const KenyaLawCasesPage = lazy(() => import("./KenyaLawCasesPage"));
@@ -216,6 +218,7 @@ const nav = [
   { id: "reels", label: "Law Reels", icon: Film },
   { id: "api-docs", label: "API documentation", icon: Code2 },
   { id: "api-keys", label: "API keys", icon: KeyRound },
+  { id: "telegram", label: "Telegram assistant", icon: Bot },
 ];
 const PRIMARY_NAV_IDS = new Set([
   "dashboard", "timetable", "todos", "assignments", "daily-case",
@@ -377,7 +380,7 @@ const ADMIN_ONLY_VIEWS = new Set(["admin", "settings", "members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
-  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities", "api-docs", "api-keys"] },
+  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities", "api-docs", "api-keys", "telegram"] },
   { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
   { label: "Community", ids: ["clubs", "group-attendance", "counsellor"] },
 ] as const;
@@ -389,6 +392,7 @@ const validViews = new Set([
   "meeting",
   "api-docs",
   "api-keys",
+  "telegram",
   "unit",
   "reader",
   "assistant",
@@ -1664,6 +1668,7 @@ function App() {
           {view === "more-features" && <MoreFeaturesPage groups={moreFeatureGroups} onNavigate={setPage} />}
           {view === "api-docs" && <ApiDocsPage />}
           {view === "api-keys" && <ApiKeysPage />}
+          {view === "telegram" && <TelegramLinkPage />}
           {view === "daily-case" && (
             <Suspense fallback={<div className="subheading">Opening today's case…</div>}>
               <DailyCasePage learnerLevel={profile.learnerLevel} userId={userId} />
