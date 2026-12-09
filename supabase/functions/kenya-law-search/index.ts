@@ -24,7 +24,7 @@ function parseCauseLists(html: string, query: string): CauseListResult[] {
   const results: CauseListResult[] = [];
   const seen = new Set<string>();
   const terms = query.toLowerCase().split(/\s+/).filter((term) =>
-    term.length >= 4 && !["find", "search", "look", "list", "case", "cases", "court", "courts", "cause", "causelists", "listings", "any", "there", "is", "today", "tomorrow", "upcoming", "nairobi", "milimani", "where", "what", "have", "this", "week"].includes(term)
+    term.length >= 4 && !["find", "search", "look", "list", "case", "cases", "court", "courts", "cause", "causelists", "listings", "any", "there", "is", "today", "tomorrow", "upcoming", "where", "what", "have", "this", "week"].includes(term)
   );
   const anchorPattern = /<a[^>]+href=["'](\/akn\/ke\/doc\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   for (const match of html.matchAll(anchorPattern)) {
@@ -159,12 +159,21 @@ Deno.serve(async (request) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (!url || !anon) return json({ error: "Supabase is not configured on the server." }, 503);
-  const userClient = createClient(url, anon, {
-    global: { headers: { Authorization: request.headers.get("Authorization") ?? "" } },
-  });
-  const { data } = await userClient.auth.getUser();
-  if (!data.user) return json({ error: "Please sign in before searching case law." }, 401);
+  if (serviceKey && request.headers.get("x-lawhub-internal-key") === serviceKey) {
+    const userId = request.headers.get("x-lawhub-user-id")?.trim();
+    if (!userId) return json({ error: "A linked LawHub user is required for internal case search." }, 401);
+    const serviceClient = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: internalUser, error: internalError } = await serviceClient.auth.admin.getUserById(userId);
+    if (internalError || !internalUser.user) return json({ error: "The linked LawHub user could not be verified." }, 401);
+  } else {
+    const userClient = createClient(url, anon, {
+      global: { headers: { Authorization: request.headers.get("Authorization") ?? "" } },
+    });
+    const { data } = await userClient.auth.getUser();
+    if (!data.user) return json({ error: "Please sign in before searching case law." }, 401);
+  }
 
   let body: { query?: unknown; url?: unknown; fromDate?: unknown; toDate?: unknown; scope?: unknown };
   try {
