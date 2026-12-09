@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isAccountLinkStatusQuestion, isCasualGreeting, isExplicitLibrarySearch, isHowToQuestion, parseTodoDeleteRequest } from "./intents.ts";
 import { isKenyaJudgmentSource, officialLawUrl } from "../kenya-law-search/sources.ts";
 import { isCaseLawSearch, librarySearchTerms, normalizeCaseSearchQuery, rankLibraryMaterials, scheduledCaseLocationQuery, scheduledCaseWindow } from "./search.ts";
-import { findLegalDocument } from "./legal-documents.ts";
+import { billOverview, findLegalDocument } from "./legal-documents.ts";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -446,6 +446,9 @@ async function handle(update: any) {
     catch (error) { console.error("Telegram how-to AI failed", error); return send(chat, user.user_id, safe(error, "I could not prepare those steps right now. Please try again shortly.")); }
   }
  try {
+   const billInfo = await billOverview(db!, APP, text);
+   if (billInfo?.response) return send(chat, user.user_id, billInfo.response);
+   if (billInfo?.explanationContext) return send(chat, user.user_id, html(await ai(user, text, "study", billInfo.explanationContext, history)));
    const legalDocument = await findLegalDocument(db!, APP, text);
    if (legalDocument) return send(chat, user.user_id, legalDocument.response);
    if (hasPhoto) return send(chat, user.user_id, await postClubPoster(user, message));

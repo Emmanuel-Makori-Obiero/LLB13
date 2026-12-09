@@ -16,6 +16,11 @@ test("Telegram routes legal-document questions to exact source lookup before AI"
   assert.match(helper, /shortenExact\(clause\.text\)/);
   assert.match(helper, /shortenExact\(section\.text\)/);
   assert.match(helper, /shortenExact\(article\.text\)/);
+  assert.match(helper, /isBillOverviewRequest/);
+  assert.match(helper, /bills currently has|LawHub currently has/);
+  assert.match(helper, /explanationContext/);
+  assert.match(bot, /billOverview\(db!, APP, text\)/);
+  assert.match(bot, /billInfo\.explanationContext/);
 });
 
 test("Telegram legal lookup distinguishes Bill clauses, Act sections, and Constitution Articles", async () => {

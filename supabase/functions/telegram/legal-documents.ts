@@ -2,6 +2,7 @@ type SupabaseLike = { from: (table: string) => any };
 
 type LegalRequest = { locator: "section" | "article" | "clause"; number: number; documentQuery: string; explain: boolean };
 type LegalResult = { kind: string; documentTitle: string; locator: string; number: number; text: string; url: string; exact: boolean };
+type LegalOverview = { response?: string; explanationContext?: string };
 
 const normalize = (value: unknown) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const escape = (value: string) => value.replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[x] ?? x));
@@ -18,6 +19,10 @@ export function parseLegalDocumentRequest(input: string): LegalRequest | null {
 
 export function isLegalDocumentRequest(input: string): boolean {
   return Boolean(parseLegalDocumentRequest(input)) && /\b(?:bill|constitution|act|statute|law|code|legislation|clause|article|section)\b/i.test(input);
+}
+
+export function isBillOverviewRequest(input: string): boolean {
+  return /\bbills?\b/i.test(input) && /\b(?:how many|number of|list|which|what|available|have|explain|summari[sz]e|tell me about|teach me about|what is)\b/i.test(input);
 }
 
 function scoreDocument(query: string, title: string, shortTitle = "") {
@@ -95,6 +100,34 @@ export async function findLegalDocument(db: SupabaseLike, app: string, input: st
   if (!section) return { response: `I found <b>${escape(top.title)}</b>, but it has no stored section ${request.number}. Try another section number.` };
   const result: LegalResult = { kind: "Act/statute", documentTitle: String(top.title), locator: "Section", number: request.number, text: shortenExact(section.text), url: String(top.source_url || "").startsWith("http") ? String(top.source_url) : link(app, "/acts"), exact: true };
   return { result, response: formatLegalResult(result, request.explain) };
+}
+
+export async function billOverview(db: SupabaseLike, app: string, input: string): Promise<LegalOverview | null> {
+  if (!isBillOverviewRequest(input)) return null;
+  const { data, error } = await db.from("bills").select("id,title,short_title,bill_number,clauses,preamble,memorandum,source_text,source_url").order("updated_at", { ascending: false }).limit(100);
+  if (error) throw error;
+  const bills = data ?? [];
+  if (/\b(?:how many|number of)\b/i.test(input)) {
+    return { response: `LawHub currently has <b>${bills.length}</b> Bill${bills.length === 1 ? "" : "s"} in its Bills library.${bills.length ? `\n\n${bills.map((bill: any, index: number) => `${index + 1}. ${escape(String(bill.title))}`).join("\n")}` : ""}\n\n<a href="${escape(link(app, "/bills"))}">Open the Bills library</a>` };
+  }
+  if (/\b(?:list|which|what|available|have)\b/i.test(input) && !/\b(?:explain|summari[sz]e|tell me about|teach me about)\b/i.test(input)) {
+    return { response: bills.length ? `<b>Bills available in LawHub</b>\n\n${bills.map((bill: any, index: number) => `${index + 1}. <b>${escape(String(bill.title))}</b>${bill.bill_number ? ` — ${escape(String(bill.bill_number))}` : ""}`).join("\n")}\n\n<a href="${escape(link(app, "/bills"))}">Open the Bills library</a>` : `There are no Bills in the LawHub library yet.\n\n<a href="${escape(link(app, "/bills"))}">Open the Bills library</a>` };
+  }
+  const query = normalize(input.replace(/\b(?:can you|please|explain|summari[sz]e|tell me about|teach me about|what is|the|a|an|bill)\b/gi, " "));
+  const ranked = bills.map((row: any) => ({ row, score: scoreDocument(query, row.title, row.short_title) })).sort((a: any, b: any) => b.score - a.score);
+  if (!ranked.length || ranked[0].score === 0) return { response: `Tell me which Bill you want explained. The Bills library currently contains: ${bills.map((bill: any) => `<b>${escape(String(bill.title))}</b>`).join(", ") || "no Bills"}.` };
+  const bill = ranked[0].row;
+  const clauses = Array.isArray(bill.clauses) ? bill.clauses : [];
+  const context = [
+    `Verified Bill title: ${bill.title}`,
+    `Bill number: ${bill.bill_number || "not recorded"}`,
+    `Preamble: ${String(bill.preamble || "Not recorded").slice(0, 3500)}`,
+    `Memorandum: ${String(bill.memorandum || "Not recorded").slice(0, 5000)}`,
+    `Stored clause headings: ${clauses.slice(0, 120).map((clause: any) => `${clause.number}: ${clause.title || ""}`).join("; ")}`,
+    `Stored Bill text excerpt: ${String(bill.source_text || clauses.map((clause: any) => `${clause.number}. ${clause.text}`).join("\n\n")).slice(0, 16000)}`,
+    `Verified LawHub Bill page: ${link(app, "/bills")}`,
+  ].join("\n");
+  return { explanationContext: context };
 }
 
 function formatLegalResult(result: LegalResult, explain: boolean) {
