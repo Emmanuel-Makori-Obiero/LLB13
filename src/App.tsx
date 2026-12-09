@@ -1355,6 +1355,14 @@ function App() {
           <p className="eyebrow">LawHub Library</p>
           <h1 id="document-access-title">This document is available to LawHub members</h1>
           <p>The link opens the exact Library document and its original Supabase file inside LawHub. Create a free account first, or sign in if you already have one, so we can check your access and keep the document private.</p>
+          <h2>How to use the LawHub Telegram bot</h2>
+          <ol>
+            <li>Create your LawHub account or sign in.</li>
+            <li>Open the <a href="https://t.me/lawhub_ke_bot" target="_blank" rel="noreferrer">LawHub Telegram bot</a>.</li>
+            <li>In LawHub, open Telegram assistant, generate a one-time code, and send the bot the command <code>/link YOUR_CODE</code>.</li>
+            <li>Return to this document link. Your account access will be checked before the exact file opens.</li>
+          </ol>
+          <a className="secondary-button" href="https://t.me/lawhub_ke_bot" target="_blank" rel="noreferrer">Open LawHub Telegram bot</a>
           <div className="auth-actions">
             <button className="primary-button" type="button" onClick={() => { returnToDocument(); setPage("signup"); }}>Create an account</button>
             <button className="secondary-button" type="button" onClick={() => { returnToDocument(); setPage("login"); }}>Sign in</button>
