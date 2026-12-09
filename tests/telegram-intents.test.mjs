@@ -26,6 +26,8 @@ test("routes explicit Library searches separately from ordinary conversation", (
   assert.equal(isExplicitLibrarySearch("find past papers on torts"), true);
   assert.equal(isExplicitLibrarySearch("find me past papers on torts"), true);
   assert.equal(isExplicitLibrarySearch("how do I find past papers on torts"), true);
+  assert.equal(isExplicitLibrarySearch("what about contract law past papers"), true);
+  assert.equal(isExplicitLibrarySearch("how about constitutional law lecture notes"), true);
   assert.equal(isExplicitLibrarySearch("find cases on negligence"), false);
   assert.equal(isExplicitLibrarySearch("Are you linked to my account?"), false);
 });
