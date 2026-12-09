@@ -92,9 +92,11 @@ async function todos(user: User, text: string) {
   const deletion = parseTodoDeleteRequest(text);
   if (deletion) {
     if (deletion.kind === "missing") return "Tell me which one to delete, for example: delete task 2 or delete task: Read the Constitution. I remove one task at a time.";
-    const target = deletion.kind === "number"
-      ? visibleRows[deletion.value - 1]
-      : rows.find((row) => row.title.toLowerCase().includes(deletion.value.toLowerCase()));
+    const titleMatches = deletion.kind === "title"
+      ? rows.filter((row) => row.title.toLowerCase().includes(deletion.value.toLowerCase()))
+      : [];
+    if (deletion.kind === "title" && titleMatches.length > 1) return `I found ${titleMatches.length} tasks matching that title. Say <i>list my to-dos</i>, then delete one by its number, or give me a more specific title.`;
+    const target = deletion.kind === "number" ? visibleRows[deletion.value - 1] : titleMatches[0];
     if (!target) return deletion.kind === "number" && deletion.value > visibleRows.length
       ? `I can only delete by number from the 15 tasks shown in your list. Try a unique task title instead. Open <a href="${APP}/todos">My to-do</a>.`
       : "I could not find that task in your LawHub to-do list. Say <i>list my to-dos</i> to see the task numbers.";

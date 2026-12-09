@@ -69,4 +69,5 @@ test("Telegram Todo deletion is exposed in help and scoped to the linked user's 
   assert.match(bot, /if \(parseTodoDeleteRequest\(text\)\)/);
   assert.match(bot, /\.delete\(\)\.eq\("id", target\.id\)\.eq\("user_id", user\.user_id\)/);
   assert.match(bot, /I remove one task at a time/);
+  assert.match(bot, /titleMatches\.length > 1/);
 });
