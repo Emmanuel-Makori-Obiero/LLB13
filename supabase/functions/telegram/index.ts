@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isAccountLinkStatusQuestion, isCasualGreeting, isExplicitLibrarySearch, isHowToQuestion } from "./intents.ts";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -6,16 +7,42 @@ const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const APP = Deno.env.get("LAWHUB_APP_URL") ?? "https://llb-13.vercel.app";
 const db = URL && KEY ? createClient(URL, KEY) : null;
+const GENERAL_CAPABILITIES_CONTEXT = "Verified LawHub Telegram capabilities: add, list, and complete personal to-dos; show or add personal timetable entries; view assignments; send and read private messages; find upcoming events; access group features subject to membership and leader permissions; search the LawHub Library when asked; search Kenyan cases and scheduled court lists; use AI study coaching. Linked users can open Law dictionary, Guided study, Legal process guide, Daily Quiz, Law Reels, Legal Arena, Transcription and lesson tools, or Profile through the bot's matching page links. Useful commands include 'add a to-do: Read the Constitution', 'list my to-dos', 'complete to-do 1', 'add timetable: Unit | Topic | YYYY-MM-DD | 09:00-11:00 | Venue', and 'search the Library for consideration notes'.";
 type User = { user_id: string; telegram_username: string | null };
 type Group = { id: string; name: string; invite_code: string; leader_id: string; joined_at?: string };
 type Question = { prompt: string; choices: string[]; correct_index: number; explanation: string; time_seconds: number };
 
 const html = (s: string) => s.replace(/[&<>\"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[x] ?? x));
-const safe = (e: unknown, fallback = "I could not complete that request. Please try again shortly.") => { const m = e instanceof Error ? e.message : String(e ?? ""); if (/permission|leader|admin/i.test(m)) return "You do not have permission to do that."; if (/invite|code/i.test(m)) return "That group code was not recognised. Check it and try again."; if (/already/i.test(m)) return "You are already in a group. Leave it before joining another one."; return /uuid|database|provider|api key|supabase|timeout/i.test(m) ? fallback : m.length < 180 ? m : fallback; };
-async function tg(method: string, body: Record<string, unknown>) { const r = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); if (!r.ok) throw new Error("Telegram delivery failed"); return r.json(); }
+const safe = (e: unknown, fallback = "I could not complete that request. Please try again shortly.") => { const m = e instanceof Error ? e.message : String(e ?? ""); if (/permission|leader|admin/i.test(m)) return "You do not have permission to do that."; if (/invite|code/i.test(m)) return "That group code was not recognised. Check it and try again."; if (/already/i.test(m)) return "You are already in a group. Leave it before joining another one."; if (/telegram bot api .* failed/i.test(m)) return "I could not deliver that reply. Please try again. If the problem continues, unlink and reconnect Telegram from LawHub → Telegram assistant."; return /uuid|database|provider|api key|supabase|timeout/i.test(m) ? fallback : m.length < 180 ? m : fallback; };
+async function tg(method: string, body: Record<string, unknown>) {
+  const response = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const payload = await response.json().catch(() => ({})) as { ok?: boolean; description?: string; result?: unknown };
+  if (!response.ok || payload.ok !== true) {
+    const description = String(payload.description ?? response.statusText ?? "Unknown Bot API error").slice(0, 180);
+    console.error("Telegram Bot API request failed", { method, status: response.status, description });
+    throw new Error(`Telegram Bot API ${method} failed (${response.status}): ${description}`);
+  }
+  return payload.result;
+}
+function plainTelegramText(text: string) {
+  return text
+    .replace(/<a\b[^>]*href=(['"])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi, "$3 ($2)")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li|h[1-6])\s*>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
+}
 async function save(chat: number, user: string | null, direction: "inbound" | "outbound", message: string) { await db?.from("telegram_conversations").insert({ telegram_chat_id: chat, user_id: user, direction, message: message.slice(0, 12000) }); }
-async function send(chat: number, user: string | null, text: string) { await tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }); await save(chat, user, "outbound", text); }
-async function linked(chat: number): Promise<User | null> { const { data } = await db!.from("telegram_links").select("user_id,telegram_username").eq("telegram_chat_id", chat).limit(1).maybeSingle(); if (data) await db!.from("telegram_links").update({ last_seen_at: new Date().toISOString() }).eq("telegram_chat_id", chat); return data as User | null; }
+async function send(chat: number, user: string | null, text: string) {
+  try { await tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }); }
+  catch (error) {
+    if (!(error instanceof Error) || !/can't parse entities|unsupported start tag|can't find end tag/i.test(error.message)) throw error;
+    await tg("sendMessage", { chat_id: chat, text: plainTelegramText(text), disable_web_page_preview: true });
+  }
+  await save(chat, user, "outbound", text);
+}
+async function linked(chat: number): Promise<User | null> { const { data, error } = await db!.from("telegram_links").select("user_id,telegram_username").eq("telegram_chat_id", chat).limit(1).maybeSingle(); if (error) throw error; if (data) await db!.from("telegram_links").update({ last_seen_at: new Date().toISOString() }).eq("telegram_chat_id", chat); return data as User | null; }
 async function profile(userId: string) { const { data } = await db!.from("user_directory").select("display_name").eq("user_id", userId).limit(1).maybeSingle(); return data?.display_name || "LawHub member"; }
 async function link(chat: number, code: string, name: string | null) { const { data } = await db!.from("telegram_link_codes").select("id,user_id").eq("code", code.toUpperCase()).is("used_at", null).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle(); if (!data) return "That linking code is invalid or expired. Generate a new one in LawHub."; const { error } = await db!.from("telegram_links").upsert({ telegram_chat_id: chat, user_id: data.user_id, telegram_username: name }); if (error) return "I could not complete the link. Generate a new code and try again."; await db!.from("telegram_link_codes").update({ used_at: new Date().toISOString() }).eq("id", data.id); return "Your Telegram chat is now linked to LawHub."; }
 async function group(userId: string): Promise<Group | null> { const { data: m } = await db!.from("study_group_members").select("group_id,joined_at").eq("user_id", userId).limit(1).maybeSingle(); if (!m) return null; const { data: g } = await db!.from("study_groups").select("id,name,invite_code,leader_id").eq("id", m.group_id).limit(1).maybeSingle(); return g ? { ...g, joined_at: m.joined_at } as Group : null; }
@@ -273,7 +300,7 @@ async function createKahoot(user: User, text: string) {
 
 async function library(text: string) { const terms = [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 3))].slice(0, 6); const found = new Map<string, any>(); for (const term of terms) { const pattern = `%${term}%`; const { data } = await db!.from("materials").select("id,title,author,type,topic,source,url").or(`title.ilike.${pattern},author.ilike.${pattern},topic.ilike.${pattern},type.ilike.${pattern},source.ilike.${pattern}`).limit(8); for (const x of data ?? []) found.set(String(x.id), x); } return [...found.values()].slice(0, 8); }
 async function scheduledCases(text: string) { const today = new Date(); const iso = (date: Date) => date.toISOString().slice(0, 10); const upcoming = /upcoming|next\s+(?:week|14|two weeks)/i.test(text); const body = { query: text.replace(/\b(show|find|search|scheduled|upcoming|court|cases?|cause lists?)\b/gi, " ").replace(/\s+/g, " ").trim().slice(0, 179) || "Kenya court cause list", fromDate: iso(today), toDate: iso(upcoming ? new Date(today.getTime() + 14 * 86400000) : today) }; const response = await fetch(`${URL}/functions/v1/kenya-law-search`, { method: "POST", headers: { "content-type": "application/json", apikey: KEY, authorization: `Bearer ${KEY}` }, body: JSON.stringify(body) }); const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error("The official cause-list search is unavailable right now."); return { ...result, results: Array.isArray(result.results) ? result.results.slice(0, 8) : [] }; }
-async function ai(user: User, question: string) { const r = await fetch(`${URL}/functions/v1/telegram-ai`, { method: "POST", headers: { "content-type": "application/json", "x-lawhub-internal-key": KEY, "x-lawhub-user-id": user.user_id }, body: JSON.stringify({ question }) }); const p = await r.json().catch(() => ({})); if (!r.ok || typeof p.answer !== "string") throw new Error("AI unavailable"); return p.answer as string; }
+async function ai(user: User, question: string, mode: "general" | "study", verifiedContext = "") { const context = mode === "general" ? [GENERAL_CAPABILITIES_CONTEXT, verifiedContext].filter(Boolean).join("\n") : verifiedContext; const r = await fetch(`${URL}/functions/v1/telegram-ai`, { method: "POST", headers: { "content-type": "application/json", "x-lawhub-internal-key": KEY, "x-lawhub-user-id": user.user_id }, body: JSON.stringify({ question, mode, verifiedContext: context }) }); const p = await r.json().catch(() => ({})); if (!r.ok || typeof p.answer !== "string") throw new Error("AI unavailable"); return p.answer as string; }
 async function groups(user: User, text: string): Promise<string | null> { const g = await group(user.user_id); if (/\b(create|make|start)\b.{0,20}\bgroup\b/i.test(text)) { if (g) return "You are already in a group. Leave it before creating another one."; const { data: leader } = await db!.from("group_leaders").select("user_id").eq("user_id", user.user_id).limit(1).maybeSingle(); if (!leader) return "Only an approved group leader or administrator can create a group."; const name = text.replace(/\b(create|make|start|a|new|group|study)\b/gi, " ").replace(/\s+/g, " ").trim().slice(0, 80); if (!name) return "Tell me the name for the group."; const code = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase(); const { data: created, error } = await db!.from("study_groups").insert({ name, leader_id: user.user_id, invite_code: code }).select("id,name,invite_code").limit(1).maybeSingle(); if (error || !created) return safe(error); const author = await profile(user.user_id); await db!.from("study_group_members").insert({ group_id: created.id, user_id: user.user_id, display_name: author }); return `<b>Group created</b>\n\n${html(created.name)}\nInvite code: <code>${created.invite_code}</code>`; }
  if (/\b(join|enter)\b/i.test(text)) { if (g) return "You are already in a group. Leave it before joining another one."; const code = text.match(/\b[A-HJ-NP-Z2-9]{8}\b/i)?.[0]?.toUpperCase(); if (!code) return "Send the 8-character invite code, for example: join ABCD2345."; const { data: target } = await db!.from("study_groups").select("id,name").eq("invite_code", code).limit(1).maybeSingle(); if (!target) return "That group code was not recognised. Check it and try again."; const author = await profile(user.user_id); const { error } = await db!.from("study_group_members").insert({ group_id: target.id, user_id: user.user_id, display_name: author }); return error ? safe(error) : `You have joined <b>${html(target.name)}</b>.`; }
  if (/\b(leave|exit)\b/i.test(text)) { if (!g) return "You are not currently in a study group."; if (g.leader_id === user.user_id) return "The group leader cannot leave the group."; const { error } = await db!.from("study_group_members").delete().eq("group_id", g.id).eq("user_id", user.user_id); return error ? safe(error) : `You have left <b>${html(g.name)}</b>.`; }
@@ -281,7 +308,40 @@ async function groups(user: User, text: string): Promise<string | null> { const 
  if (/\b(announcement|news|updates)\b/i.test(text)) { if (!g) return "You are not currently in a study group."; const { data } = await db!.from("group_announcements").select("title,body,message,created_at,pinned,author_name").eq("group_id", g.id).order("created_at", { ascending: false }).limit(8); return data?.length ? `<b>Announcements</b>\n\n${data.map((x) => `${x.pinned ? "Pinned: " : ""}<b>${html(x.title)}</b>\n${html(x.body || x.message || "")}\n<small>By ${html(x.author_name || "Group leader")}</small>`).join("\n\n")}` : "There are no group announcements yet."; }
  if (/\b(shared|group)\b.{0,30}\b(materials?|resources?|recordings?)\b/i.test(text)) { if (!g) return "You are not currently in a study group."; const { data } = await db!.from("group_material_shares").select("title,share_scope,unit_name,content_kind").eq("group_id", g.id).order("created_at", { ascending: false }).limit(10); return data?.length ? `<b>Shared materials</b>\n\n${data.map((x) => `• <b>${html(x.title)}</b> — ${html(x.content_kind || "resource")}`).join("\n")}` : "Your group has not shared any materials yet."; } return null; }
 
-async function handle(update: any) { const message = update.message; const chat = message?.chat?.id; const text = message?.text?.trim() ?? message?.caption?.trim() ?? ""; const hasPhoto = Boolean(message?.photo?.length); if (!chat || (!text && !hasPhoto)) return; const user = await linked(chat); await save(chat, user?.user_id ?? null, "inbound", text || "[photo]"); const command = text.split(/\s+/)[0].toLowerCase(); if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add/list/complete to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\n<b>Events and admin</b>\n• check upcoming club events and save one to your to-do list\n• admins can review leader requests\n• admins can send a photo with a caption to publish a club poster\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library, Kenyan cases, and official scheduled cases\n• create Kahoot rooms\n• open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`); if (command === "/link") return send(chat, user?.user_id ?? null, await link(chat, text.split(/\s+/)[1] ?? "", message?.from?.first_name ?? null)); if (!user) return send(chat, null, "Please link your LawHub account first in LawHub → Telegram assistant.");
+async function handle(update: any) {
+  const message = update.message;
+  const chat = message?.chat?.id;
+  const text = message?.text?.trim() ?? message?.caption?.trim() ?? "";
+  const hasPhoto = Boolean(message?.photo?.length);
+  if (!chat || (!text && !hasPhoto)) return;
+  const user = await linked(chat);
+  await save(chat, user?.user_id ?? null, "inbound", text || "[photo]");
+  const command = text.split(/\s+/)[0].toLowerCase();
+  if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add/list/complete to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\n<b>Events and admin</b>\n• check upcoming club events and save one to your to-do list\n• admins can review leader requests\n• admins can send a photo with a caption to publish a club poster\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library, Kenyan cases, and official scheduled cases\n• create Kahoot rooms\n• open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`);
+  if (command === "/link") return send(chat, user?.user_id ?? null, await link(chat, text.split(/\s+/)[1] ?? "", message?.from?.first_name ?? null));
+  if (isAccountLinkStatusQuestion(text)) {
+    if (!user) return send(chat, null, "This Telegram chat is not linked to a LawHub account. Open LawHub → Telegram assistant to generate a fresh linking code.");
+    try {
+      return send(chat, user.user_id, html(await ai(user, text, "general", "Verified account-link fact: this Telegram chat is linked to the signed-in LawHub account.")));
+    } catch (error) {
+      console.error("Telegram account-status AI failed", error);
+      return send(chat, user.user_id, "Yes. This Telegram chat is linked to your LawHub account. You can disconnect it from LawHub → Telegram assistant.");
+    }
+  }
+  if (isCasualGreeting(text)) {
+    if (!user) return send(chat, null, "Hi! I’m LawHub’s AI assistant. I can help with everyday questions and Kenyan law study. Link your LawHub account for personal features.");
+    try { return send(chat, user.user_id, html(await ai(user, text, "general"))); }
+    catch (error) { console.error("Telegram greeting AI failed", error); return send(chat, user.user_id, "Hi! I’m LawHub’s assistant. I’m ready to help with questions or your studies."); }
+  }
+  if (!user) return send(chat, null, "Please link your LawHub account first in LawHub → Telegram assistant.");
+  if (isHowToQuestion(text)) {
+    const destination = featureLink(text);
+    const featureName = destination?.match(/<b>(.*?)<\/b>/)?.[1];
+    const featureUrl = destination?.match(/href="([^"]+)"/)?.[1];
+    const featureContext = featureName ? `Verified matching LawHub feature: ${featureName}${featureUrl ? `. Direct URL: ${featureUrl}` : ""}` : "";
+    try { return send(chat, user.user_id, html(await ai(user, text, "general", featureContext))); }
+    catch (error) { console.error("Telegram how-to AI failed", error); return send(chat, user.user_id, safe(error, "I could not prepare those steps right now. Please try again shortly.")); }
+  }
  try {
    if (hasPhoto) return send(chat, user.user_id, await postClubPoster(user, message));
    if (/\b(post|send|publish|make)\b.{0,25}\bannouncement\b/i.test(text)) return send(chat, user.user_id, await postAnnouncement(user, text));
@@ -299,12 +359,26 @@ async function handle(update: any) { const message = update.message; const chat 
    const gr = await groups(user, text); if (gr) return send(chat, user.user_id, gr);
    if (/\b(which|what|show|tell).{0,30}\b(group|groups)\b|\bmy group\b/i.test(text)) { const g = await group(user.user_id); return send(chat, user.user_id, g ? `<b>${html(g.name)}</b>` : "You are not currently in a LawHub study group."); }
    if (/\b(case|cases|case law|judgment|authority)\b/i.test(text)) return send(chat, user.user_id, `<b>Kenyan case-law search</b>\n\n<a href="https://kenyalaw.org/search/?q=${encodeURIComponent(text)}">Open verified Kenya Law results</a>`);
-   if (/\b(explain|analyse|analyze|legal|irac|what does)\b/i.test(text)) return send(chat, user.user_id, html(await ai(user, text)));
-   const destination = featureLink(text); if (destination && /\b(open|go|take me|where|how do i use|show me)\b/i.test(text)) return send(chat, user.user_id, destination);
-   if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening|help)$/i.test(text)) return send(chat, user.user_id, `<b>Hi${user.telegram_username ? `, ${html(user.telegram_username)}` : ""}.</b> I’m your LawHub assistant.\n\nI can help you study step by step. Try:\n• <i>Help me study constitutional law</i>\n• <i>Teach me consideration in contract law</i>\n• <i>Explain this case using IRAC</i>\n• <i>Show upcoming events</i>\n• <i>List my to-dos</i>\n\nSay <i>/help</i> to see everything I can do.`);
-   if (/\b(help|teach|guide|coach|study|revise|learn|understand|explain)\b/i.test(text) && /\b(study|revise|learn|understand|topic|subject|unit|chapter|exam|test|law|case|constitution|contract|tort|criminal|evidence|moot)\b/i.test(text)) return send(chat, user.user_id, html(await ai(user, `Act as my LawHub step-by-step study coach. Do not dump a complete lecture. Start by identifying the topic and my current level, then give me one small learning step, one active-recall question, and ask me to answer before continuing. Use Kenyan legal context where relevant and mention LawHub features only when useful. Student request: ${text}`)));
-   const results = await library(text); if (!results.length) return send(chat, user.user_id, `I could not find a verified Library record for <i>${html(text)}</i>. Try a shorter topic.`); return send(chat, user.user_id, `<b>Verified LawHub results</b>\n\n${results.map((x, i) => `${i + 1}. <b>${html(x.title)}</b>\n${html([x.author, x.type, x.topic, x.source].filter(Boolean).join(" · "))}${x.url ? `\n<a href="${html(x.url)}">Open source</a>` : ""}`).join("\n\n")}`);
- } catch (e) { console.error(e); return send(chat, user.user_id, safe(e)); }
+   if (/\b(explain|analyse|analyze|legal|irac|what does)\b/i.test(text)) return send(chat, user.user_id, html(await ai(user, text, "study")));
+   const destination = featureLink(text);
+   if (destination && /\b(open|go|take me|show me)\b/i.test(text)) return send(chat, user.user_id, destination);
+   if (destination && /\b(how|help|steps|where|use)\b/i.test(text)) {
+     const featureName = destination.match(/<b>(.*?)<\/b>/)?.[1] ?? "LawHub feature";
+     const featureUrl = destination.match(/href="([^"]+)"/)?.[1] ?? "";
+     return send(chat, user.user_id, html(await ai(user, text, "general", `Verified LawHub page: ${featureName}. Direct URL: ${featureUrl}`)));
+   }
+   if (/\b(help|teach|guide|coach|study|revise|learn|understand|explain)\b/i.test(text) && /\b(study|revise|learn|understand|topic|subject|unit|chapter|exam|test|law|case|constitution|contract|tort|criminal|evidence|moot)\b/i.test(text)) return send(chat, user.user_id, html(await ai(user, `Act as my LawHub step-by-step study coach. Do not dump a complete lecture. Start by identifying the topic and my current level, then give me one small learning step, one active-recall question, and ask me to answer before continuing. Use Kenyan legal context where relevant and mention LawHub features only when useful. Student request: ${text}`, "study")));
+   if (isExplicitLibrarySearch(text)) {
+     const results = await library(text);
+     if (!results.length) return send(chat, user.user_id, `I could not find a verified Library record for <i>${html(text)}</i>. Try a shorter topic.`);
+     return send(chat, user.user_id, `<b>Verified LawHub results</b>\n\n${results.map((x, i) => `${i + 1}. <b>${html(x.title)}</b>\n${html([x.author, x.type, x.topic, x.source].filter(Boolean).join(" · "))}${x.url ? `\n<a href="${html(x.url)}">Open source</a>` : ""}`).join("\n\n")}`);
+   }
+   return send(chat, user.user_id, html(await ai(user, text, "general")));
+ } catch (e) {
+   console.error("Telegram request handling failed", e);
+   try { await send(chat, user.user_id, safe(e)); }
+   catch (deliveryError) { console.error("Telegram error reply could not be delivered", deliveryError); }
+ }
 }
 
 Deno.serve(async (request) => { if (request.method === "GET") return new Response(JSON.stringify({ ok: true, service: "lawhub-telegram" }), { headers: { "content-type": "application/json" } }); if (request.method !== "POST") return new Response("POST only", { status: 405 }); if (!db || !BOT) return new Response("Not configured", { status: 503 }); if (SECRET && request.headers.get("x-telegram-bot-api-secret-token") !== SECRET) return new Response("Forbidden", { status: 403 }); let update: any; try { update = await request.json(); } catch { return new Response("Bad request", { status: 400 }); } try { await handle(update); } catch (e) { console.error(e); if (update.message?.chat?.id) await send(update.message.chat.id, null, safe(e)); } return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } }); });

@@ -6,6 +6,7 @@ const admin = url && serviceKey ? createClient(url, serviceKey) : null;
 
 type Message = { role: "user" | "assistant" | "system"; content: string };
 type Provider = { name: string; baseUrl: string; model: string; keyEnv: string };
+type AssistantMode = "general" | "study";
 
 const providers: Provider[] = [
   { name: "Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash", keyEnv: "GEMINI_API_KEY" },
@@ -38,12 +39,12 @@ async function libraryContext(question: string) {
   }
   return [...found.values()].slice(0, 8);
 }
-async function callProvider(provider: Provider, key: string, messages: Message[]) {
+async function callProvider(provider: Provider, key: string, messages: Message[], mode: AssistantMode) {
   const response = await fetch(`${provider.baseUrl}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, ...(provider.name === "OpenRouter" ? { "HTTP-Referer": "https://lawhub.co.ke", "X-Title": "LawHub Telegram Assistant" } : {}) },
-    body: JSON.stringify({ model: provider.model, messages, temperature: 0.2, max_tokens: 1400 }),
-    signal: AbortSignal.timeout(18_000),
+    body: JSON.stringify({ model: provider.model, messages, temperature: 0.2, max_tokens: mode === "general" ? 500 : 1400 }),
+    signal: AbortSignal.timeout(mode === "general" ? 9_000 : 18_000),
   });
   if (!response.ok) throw new Error(`${provider.name} returned ${response.status}`);
   const payload = await response.json();
@@ -51,16 +52,20 @@ async function callProvider(provider: Provider, key: string, messages: Message[]
   if (!answer) throw new Error(`${provider.name} returned no answer`);
   return answer;
 }
-async function answer(userId: string, question: string, history: Message[]) {
-  const sources = await libraryContext(question);
+async function answer(userId: string, question: string, history: Message[], mode: AssistantMode, verifiedContext: string) {
+  const sources = mode === "study" ? await libraryContext(question) : [];
   const sourceText = sources.length ? sources.map((source, index) => `[S${index + 1}] ${source.title}${source.citation ? ` — ${source.citation}` : ""}`).join("\n") : "No matching LawHub Library records were found.";
-  const system: Message = { role: "system", content: `You are LawHub's Telegram legal-study assistant for a linked Kenyan lawyer or law student. Answer the question directly in simple language. Do not explain how to use LawHub unless asked. Use the Library leads below when relevant, but never invent a case, statute, section, quotation, holding, deadline, or fact. If the sources do not establish an answer, say what needs verification and suggest the official Kenya Law source. This is study support, not personal legal advice. Keep the answer under 900 words and use short headings only when helpful.\n\nLIBRARY LEADS:\n${sourceText}` };
+  const instructions = mode === "general"
+    ? `You are the general conversational assistant for LawHub on Telegram. Answer greetings, small talk, ordinary questions, and questions about LawHub directly in a natural, concise way. Be clear that you are an AI assistant, not a human. For “how do I” questions, start with the direct answer, then give 2–5 short, practical steps. Use verified LawHub feature context when supplied; do not invent app controls or claim actions the bot cannot perform. If the request is broad, give a useful starting point and ask one focused follow-up only if needed. Do not claim to know the user's account status, identity, or private LawHub data unless verified account facts are included below. For Kenyan-law questions, give general learning information, do not invent legal authorities or facts, and say when an official source is needed. Keep answers under 180 words.\n\nVERIFIED CONTEXT:\n${verifiedContext || "No account-specific or feature-specific facts were supplied."}\n\nLIBRARY LEADS:\n${sourceText}`
+    : `You are LawHub's Telegram legal-study assistant for a linked Kenyan lawyer or law student. Answer the question directly in simple language. Do not explain how to use LawHub unless asked. Use the Library leads below when relevant, but never invent a case, statute, section, quotation, holding, deadline, or fact. If the sources do not establish an answer, say what needs verification and suggest the official Kenya Law source. This is study support, not personal legal advice. Keep the answer under 900 words and use short headings only when helpful.\n\nLIBRARY LEADS:\n${sourceText}`;
+  const system: Message = { role: "system", content: instructions };
   const messages = [system, ...history.slice(-6), { role: "user" as const, content: question }];
   const attempts: string[] = [];
-  for (const provider of providers) {
-    for (const key of keys(provider.keyEnv).slice(0, 3)) {
+  const providerOrder = mode === "general" ? [providers[1], providers[0], providers[2]] : providers;
+  for (const provider of providerOrder) {
+    for (const key of keys(provider.keyEnv).slice(0, mode === "general" ? 2 : 3)) {
       try {
-        const result = await callProvider(provider, key, messages);
+        const result = await callProvider(provider, key, messages, mode);
         if (admin) await admin.from("ai_usage").insert({ user_id: userId, feature: "telegram_chat", provider: provider.name, model: provider.model });
         return { answer: result, sources, provider: provider.name };
       } catch (error) { attempts.push(error instanceof Error ? error.message : "provider failed"); }
@@ -78,10 +83,12 @@ Deno.serve(async (request) => {
   if (!internalKey || internalKey !== serviceKey || !/^[0-9a-f-]{36}$/i.test(userId)) return json({ error: "Sign in to use the assistant." }, 401);
   const { data: account } = await admin.auth.admin.getUserById(userId);
   if (!account.user) return json({ error: "Sign in to use the assistant." }, 401);
-  let body: { question?: unknown; history?: unknown };
+  let body: { question?: unknown; history?: unknown; mode?: unknown };
   try { body = await request.json(); } catch { return json({ error: "I could not read that question." }, 400); }
   const question = clip(body.question, 4000);
   if (!question) return json({ error: "Please send a question." }, 400);
+  const mode: AssistantMode = body.mode === "general" ? "general" : "study";
+  const verifiedContext = clip(body.verifiedContext, 1000);
   const history = Array.isArray(body.history) ? body.history.filter((item): item is Message => Boolean(item && typeof item === "object" && ["user", "assistant"].includes(String((item as Message).role)) && typeof (item as Message).content === "string")).slice(-6).map((item) => ({ role: item.role, content: clip(item.content, 2000) })) : [];
-  try { return json(await answer(userId, question, history)); } catch { return json({ error: "I could not prepare a source-grounded explanation just now. Please try again shortly." }, 503); }
+  try { return json(await answer(userId, question, history, mode, verifiedContext)); } catch { return json({ error: "I could not prepare an answer just now. Please try again shortly." }, 503); }
 });
