@@ -12,6 +12,7 @@ import {
 import {
   BookOpen,
   Bell,
+  Code2,
   CalendarDays,
   Check,
   CheckCircle2,
@@ -27,6 +28,7 @@ import {
   Film,
   FolderOpen,
   Image as ImageIcon,
+  KeyRound,
   Gavel,
   GraduationCap,
   Grip,
@@ -149,6 +151,8 @@ import {
 
 const FeaturesGuidePage = lazy(() => import("./FeaturesGuidePage"));
 import MoreFeaturesPage from "./MoreFeaturesPage";
+import ApiDocsPage from "./ApiDocsPage";
+import ApiKeysPage from "./ApiKeysPage";
 const LawReelsPage = lazy(() => import("./LawReelsPage"));
 const ScannerNotesPage = lazy(() => import("./ScannerNotesPage"));
 const KenyaLawCasesPage = lazy(() => import("./KenyaLawCasesPage"));
@@ -210,6 +214,8 @@ const nav = [
   { id: "scheduled-cases", label: "Scheduled cases", icon: CalendarDays },
   { id: "counsellor", label: "Counsellor", icon: Users },
   { id: "reels", label: "Law Reels", icon: Film },
+  { id: "api-docs", label: "API documentation", icon: Code2 },
+  { id: "api-keys", label: "API keys", icon: KeyRound },
 ];
 const PRIMARY_NAV_IDS = new Set([
   "dashboard", "timetable", "todos", "assignments", "daily-case",
@@ -371,7 +377,7 @@ const ADMIN_ONLY_VIEWS = new Set(["admin", "settings", "members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
-  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities"] },
+  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities", "api-docs", "api-keys"] },
   { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
   { label: "Community", ids: ["clubs", "group-attendance", "counsellor"] },
 ] as const;
@@ -381,6 +387,8 @@ const validViews = new Set([
   "members",
   "settings",
   "meeting",
+  "api-docs",
+  "api-keys",
   "unit",
   "reader",
   "assistant",
@@ -1654,6 +1662,8 @@ function App() {
             />
           )}
           {view === "more-features" && <MoreFeaturesPage groups={moreFeatureGroups} onNavigate={setPage} />}
+          {view === "api-docs" && <ApiDocsPage />}
+          {view === "api-keys" && <ApiKeysPage />}
           {view === "daily-case" && (
             <Suspense fallback={<div className="subheading">Opening today's case…</div>}>
               <DailyCasePage learnerLevel={profile.learnerLevel} userId={userId} />
