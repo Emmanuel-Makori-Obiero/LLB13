@@ -10,7 +10,10 @@ export default function TelegramLinkPage() {
     if (!supabase) return;
     setBusy(true); setNotice("");
     const { data, error } = await supabase.rpc("create_telegram_link_code");
-    if (error) setNotice(error.message); else setCode(String(data));
+    const payload = data as { code?: unknown } | null;
+    if (error) setNotice(error.message);
+    else if (!payload?.code || typeof payload.code !== "string") setNotice("LawHub did not return a linking code. Refresh the page and try again.");
+    else setCode(payload.code);
     setBusy(false);
   };
   const copy = async () => { if (code) { await navigator.clipboard.writeText(`/link ${code}`); setNotice("Copied. Send the command to the LawHub Telegram bot."); } };
