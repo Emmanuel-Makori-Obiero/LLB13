@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isAccountLinkStatusQuestion, isCasualGreeting, isExplicitLibrarySearch, isHowToQuestion, parseTodoDeleteRequest } from "./intents.ts";
 import { isKenyaJudgmentSource, officialLawUrl } from "../kenya-law-search/sources.ts";
 import { isCaseLawSearch, librarySearchTerms, normalizeCaseSearchQuery, rankLibraryMaterials, scheduledCaseLocationQuery, scheduledCaseWindow } from "./search.ts";
+import { findLegalDocument } from "./legal-documents.ts";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -9,7 +10,7 @@ const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const APP = Deno.env.get("LAWHUB_APP_URL") ?? "https://llb-13.vercel.app";
 const db = URL && KEY ? createClient(URL, KEY) : null;
-const GENERAL_CAPABILITIES_CONTEXT = "Verified LawHub Telegram capabilities: add, list, complete, and delete personal to-dos; show or add personal timetable entries; view assignments; send and read private messages; find upcoming events; access group features subject to membership and leader permissions; search the LawHub Library when asked; search Kenyan cases and scheduled court lists; use AI study coaching. Linked users can open Law dictionary, Guided study, Legal process guide, Daily Quiz, Law Reels, Legal Arena, Transcription and lesson tools, or Profile through the bot's matching page links. Useful commands include 'add a to-do: Read the Constitution', 'list my to-dos', 'complete to-do 1', 'delete task 1', 'add timetable: Unit | Topic | YYYY-MM-DD | 09:00-11:00 | Venue', and 'search the Library for consideration notes'.";
+const GENERAL_CAPABILITIES_CONTEXT = "Verified LawHub Telegram capabilities: add, list, complete, and delete personal to-dos; show or add personal timetable entries; view assignments; send and read private messages; find upcoming events; access group features subject to membership and leader permissions; search the LawHub Library when asked; retrieve exact clauses, sections, and Articles from Bills, Acts, statutes, and the Constitution; search Kenyan cases and scheduled court lists; use AI study coaching. Linked users can open Law dictionary, Guided study, Legal process guide, Daily Quiz, Law Reels, Legal Arena, Transcription and lesson tools, or Profile through the bot's matching page links. Useful commands include 'add a to-do: Read the Constitution', 'list my to-dos', 'complete to-do 1', 'delete task 1', 'add timetable: Unit | Topic | YYYY-MM-DD | 09:00-11:00 | Venue', and 'search the Library for consideration notes'.";
 type User = { user_id: string; telegram_username: string | null };
 type Group = { id: string; name: string; invite_code: string; leader_id: string; joined_at?: string };
 type Question = { prompt: string; choices: string[]; correct_index: number; explanation: string; time_seconds: number };
@@ -445,6 +446,8 @@ async function handle(update: any) {
     catch (error) { console.error("Telegram how-to AI failed", error); return send(chat, user.user_id, safe(error, "I could not prepare those steps right now. Please try again shortly.")); }
   }
  try {
+   const legalDocument = await findLegalDocument(db!, APP, text);
+   if (legalDocument) return send(chat, user.user_id, legalDocument.response);
    if (hasPhoto) return send(chat, user.user_id, await postClubPoster(user, message));
    if (/\b(post|send|publish|make)\b.{0,25}\bannouncement\b/i.test(text)) return send(chat, user.user_id, await postAnnouncement(user, text));
    if (parseTodoDeleteRequest(text)) return send(chat, user.user_id, await todos(user, text));
