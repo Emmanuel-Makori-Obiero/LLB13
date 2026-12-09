@@ -50,6 +50,108 @@ async function addTodo(user: User, text: string) {
   return `<b>To-do added</b>\n\n${html(data.title)}${data.due ? `\nDue: ${html(data.due)}` : ""}\n\nOpen <a href="${APP}/todos">My to-do</a> on LawHub to see it.`;
 }
 
+async function todos(user: User, text: string) {
+  const { data, error } = await db!.from("todos").select("id,title,completed,due,created_at").eq("user_id", user.user_id).order("completed").order("created_at", { ascending: false }).limit(30);
+  if (error) return safe(error, "I could not load your LawHub to-dos.");
+  const rows = data ?? [];
+  const completion = /\b(?:complete|finish|done|mark)\b/i.test(text) && /\b(?:todo|to-do|task|item)\b/i.test(text);
+  if (completion) {
+    const wanted = text.replace(/\b(?:complete|finish|done|mark|as|the|to-?do|task|item)\b/gi, " ").replace(/\s+/g, " ").trim();
+    const index = Number(wanted.match(/^#?(\d+)$/)?.[1] ?? "NaN");
+    const target = Number.isInteger(index) ? rows.filter((row) => !row.completed)[index - 1] : rows.find((row) => !row.completed && row.title.toLowerCase().includes(wanted.toLowerCase()));
+    if (!target) return "Tell me the to-do number or title to complete. Example: complete to-do 2.";
+    const { error: updateError } = await db!.from("todos").update({ completed: true }).eq("id", target.id).eq("user_id", user.user_id);
+    if (updateError) return safe(updateError, "I could not complete that to-do.");
+    return `<b>To-do completed</b>\n\n${html(target.title)}\n\nIt is now marked done on <a href="${APP}/todos">LawHub My to-do</a>.`;
+  }
+  const open = rows.filter((row) => !row.completed);
+  if (!rows.length) return `You have no LawHub to-dos yet. Try: <i>add a to-do: Read the Constitution</i>`;
+  return `<b>Your LawHub to-dos</b>\n\n${rows.slice(0, 15).map((row, index) => `${index + 1}. ${row.completed ? "✓" : "○"} <b>${html(row.title)}</b>${row.due ? ` — due ${html(row.due)}` : ""}`).join("\n")}\n\n${open.length ? `${open.length} open. Say <i>complete to-do 1</i> to mark one done.` : "Everything is complete."}`;
+}
+
+async function assignments() {
+  const { data, error } = await db!.from("assignments").select("id,title,unit,due,status,brief").order("due").limit(20);
+  if (error) return safe(error, "I could not load assignments from LawHub.");
+  if (!data?.length) return `There are no assignments in LawHub right now.\n\n<a href="${APP}/assignments">Open Assignments</a>`;
+  return `<b>LawHub assignments</b>\n\n${data.map((row, index) => `${index + 1}. <b>${html(row.title)}</b>\n${html([row.unit, row.due ? `Due ${row.due}` : "", row.status].filter(Boolean).join(" · ") || "Not scheduled")}${row.brief ? `\n${html(String(row.brief).slice(0, 180))}` : ""}`).join("\n\n")}\n\n<a href="${APP}/assignments">Open Assignments</a>`;
+}
+
+function timetableDate(value: string | null | undefined) { return value ? new Date(`${value}T00:00:00`).toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short" }) : "Unscheduled"; }
+async function timetable(user: User, text: string) {
+  const add = text.match(/(?:add|create)\s+(?:a\s+)?(?:personal\s+)?(?:timetable|lesson|calendar event)\s*[:\-]?\s*([\s\S]+)/i);
+  if (add) {
+    const parts = add[1].split(/\s*\|\s*/).map((part) => part.trim());
+    if (parts.length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(parts[2])) return "Use: add timetable: Unit | Topic | 2026-12-15 | 09:00-11:00 | Venue";
+    const times = (parts[3] ?? "").match(/(\d{1,2}:\d{2})\s*(?:-|to)\s*(\d{1,2}:\d{2})/i);
+    const record = { owner: user.user_id, unit: parts[0].slice(0, 180), topic: parts[1].slice(0, 300), lesson_date: parts[2], start_time: times?.[1] ?? null, end_time: times?.[2] ?? null, venue: (parts[4] ?? "").slice(0, 180) || null };
+    const { data, error } = await db!.from("personal_timetable").insert(record).select("unit,topic,lesson_date,start_time,end_time,venue").limit(1).maybeSingle();
+    if (error || !data) return safe(error, "I could not add that timetable item.");
+    return `<b>Personal timetable updated</b>\n\n${html(data.unit)} — ${html(data.topic)}\n${timetableDate(data.lesson_date)}${data.start_time ? ` · ${data.start_time}${data.end_time ? `–${data.end_time}` : ""}` : ""}${data.venue ? `\n${html(data.venue)}` : ""}`;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: personal, error } = await db!.from("personal_timetable").select("unit,topic,lesson_date,start_time,end_time,venue").eq("owner", user.user_id).gte("lesson_date", today).order("lesson_date").order("start_time").limit(12);
+  if (error) return safe(error, "I could not load your timetable.");
+  if (!personal?.length) return `Your personal timetable has no upcoming entries.\n\nUse: <i>add timetable: Unit | Topic | 2026-12-15 | 09:00-11:00 | Venue</i>`;
+  return `<b>Your upcoming timetable</b>\n\n${personal.map((row) => `• <b>${html(row.unit)}</b> — ${html(row.topic)}\n${timetableDate(row.lesson_date)}${row.start_time ? ` · ${row.start_time}${row.end_time ? `–${row.end_time}` : ""}` : ""}${row.venue ? ` · ${html(row.venue)}` : ""}`).join("\n\n")}\n\n<a href="${APP}/timetable">Open full timetable</a>`;
+}
+
+async function directMessage(user: User, text: string) {
+  const match = text.match(/(?:message|dm|text|send)\s+@?([a-z0-9._-]{3,60})\s*[:\-]\s*([\s\S]+)/i);
+  if (!match) return "Use: message @username: your message. You can also say <i>show my messages</i>.";
+  const { data: people, error: searchError } = await db!.rpc("search_user_directory", { p_query: match[1] });
+  if (searchError) return safe(searchError, "I could not search LawHub members.");
+  const target = (people ?? []).find((person: any) => String(person.username ?? "").toLowerCase() === match[1].toLowerCase()) ?? people?.[0];
+  if (!target || target.user_id === user.user_id) return "I could not find another LawHub member with that username.";
+  const body = match[2].trim().slice(0, 4000);
+  const { error } = await db!.from("direct_messages").insert({ sender_id: user.user_id, recipient_id: target.user_id, body });
+  if (error) return safe(error, "I could not send that LawHub message.");
+  return `<b>Message sent</b>\n\nTo: ${html(target.display_name || target.username || match[1])}\n${html(body)}`;
+}
+
+async function showMessages(user: User, text: string) {
+  const targetName = text.match(/(?:with|from|to)\s+@?([a-z0-9._-]{3,60})/i)?.[1];
+  if (targetName) {
+    const { data: people } = await db!.rpc("search_user_directory", { p_query: targetName });
+    const target = (people ?? []).find((person: any) => String(person.username ?? "").toLowerCase() === targetName.toLowerCase()) ?? people?.[0];
+    if (!target) return "I could not find that LawHub member.";
+    const { data, error } = await db!.from("direct_messages").select("sender_id,recipient_id,body,created_at").or(`and(sender_id.eq.${user.user_id},recipient_id.eq.${target.user_id}),and(sender_id.eq.${target.user_id},recipient_id.eq.${user.user_id})`).order("created_at").limit(30);
+    if (error) return safe(error, "I could not load that conversation.");
+    return `<b>Conversation with ${html(target.display_name || target.username || targetName)}</b>\n\n${data?.length ? data.map((row) => `${row.sender_id === user.user_id ? "You" : html(target.display_name || targetName)}: ${html(row.body)}`).join("\n") : "No messages yet."}`;
+  }
+  const { data, error } = await db!.from("direct_messages").select("sender_id,recipient_id,body,created_at,read_at").or(`sender_id.eq.${user.user_id},recipient_id.eq.${user.user_id}`).order("created_at", { ascending: false }).limit(20);
+  if (error) return safe(error, "I could not load your messages.");
+  if (!data?.length) return `You have no LawHub messages yet.\n\nUse: <i>message @username: hello</i>`;
+  const contacts = [...new Set(data.map((row) => row.sender_id === user.user_id ? row.recipient_id : row.sender_id))].slice(0, 10);
+  const names = await Promise.all(contacts.map(async (id) => { const { data: person } = await db!.rpc("get_directory_user", { p_user_id: id }); return person?.display_name || person?.username || id.slice(0, 8); }));
+  return `<b>Recent LawHub messages</b>\n\n${names.map((name, index) => { const row = data.find((item) => (item.sender_id === user.user_id ? item.recipient_id : item.sender_id) === contacts[index]); return `• <b>${html(name)}</b>: ${html(String(row?.body ?? "").slice(0, 120))}`; }).join("\n")}\n\nSay <i>show messages with username</i> to open a conversation.`;
+}
+
+async function checkIn(user: User) {
+  const g = await group(user.user_id); if (!g) return "You are not currently in a LawHub study group.";
+  const today = new Date().toISOString().slice(0, 10);
+  const { data: session, error } = await db!.from("group_sessions").select("id,title,session_date,check_in_cutoff").eq("group_id", g.id).eq("session_date", today).eq("status", "open").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) return safe(error, "I could not find an open group session.");
+  if (!session) return "There is no open group session for today.";
+  const { error: attendanceError } = await db!.from("group_attendance").upsert({ session_id: session.id, user_id: user.user_id, status: "present", marked_by: user.user_id, marked_at: new Date().toISOString() });
+  if (attendanceError) return safe(attendanceError, "I could not record your attendance.");
+  return `<b>Attendance recorded</b>\n\n${html(session.title)}\nYou are marked present for today’s ${html(g.name)} session.`;
+}
+
+function featureLink(text: string) {
+  const links: Array<[RegExp, string, string]> = [
+    [/\b(dictionary|definitions?)\b/i, "dictionary", "Law dictionary"],
+    [/\b(guided study|syllabus)\b/i, "guide", "Guided study"],
+    [/\b(legal process|what if|process guide)\b/i, "legal-process", "Legal process guide"],
+    [/\b(daily quiz|quiz)\b/i, "daily-quiz", "Daily Quiz"],
+    [/\b(law reels?|reels)\b/i, "reels", "Law Reels"],
+    [/\b(legal arena|moot|kmun|debate)\b/i, "arena", "Legal Arena"],
+    [/\b(transcri|recordings?|lessons?)\b/i, "transcribe", "Transcription and lesson tools"],
+    [/\b(profile|account)\b/i, "profile", "Profile"],
+  ];
+  const link = links.find(([pattern]) => pattern.test(text));
+  return link ? `<b>${link[2]}</b>\n\n<a href="${APP}/${link[1]}">Open ${link[2]} in LawHub</a>` : null;
+}
+
 function parseQuestions(text: string): { title: string; topic: string | null; questions: Question[] } | null {
   const match = text.match(/(?:create|make|add)\s+(?:a\s+)?kahoot\s*[:\-]?\s*([\s\S]+)/i);
   if (!match) return null;
@@ -97,16 +199,23 @@ async function groups(user: User, text: string): Promise<string | null> { const 
  if (/\b(announcement|news|updates)\b/i.test(text)) { if (!g) return "You are not currently in a study group."; const { data } = await db!.from("group_announcements").select("title,body,message,created_at,pinned,author_name").eq("group_id", g.id).order("created_at", { ascending: false }).limit(8); return data?.length ? `<b>Announcements</b>\n\n${data.map((x) => `${x.pinned ? "Pinned: " : ""}<b>${html(x.title)}</b>\n${html(x.body || x.message || "")}\n<small>By ${html(x.author_name || "Group leader")}</small>`).join("\n\n")}` : "There are no group announcements yet."; }
  if (/\b(shared|group)\b.{0,30}\b(materials?|resources?|recordings?)\b/i.test(text)) { if (!g) return "You are not currently in a study group."; const { data } = await db!.from("group_material_shares").select("title,share_scope,unit_name,content_kind").eq("group_id", g.id).order("created_at", { ascending: false }).limit(10); return data?.length ? `<b>Shared materials</b>\n\n${data.map((x) => `• <b>${html(x.title)}</b> — ${html(x.content_kind || "resource")}`).join("\n")}` : "Your group has not shared any materials yet."; } return null; }
 
-async function handle(update: any) { const chat = update.message?.chat?.id; const text = update.message?.text?.trim() ?? ""; if (!chat || !text) return; const user = await linked(chat); await save(chat, user?.user_id ?? null, "inbound", text); const command = text.split(/\s+/)[0].toLowerCase(); if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then ask me to add a to-do, post a group announcement, create a Kahoot, search Library materials, find Kenyan case law, or show official scheduled court cases.\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`); if (command === "/link") return send(chat, user?.user_id ?? null, await link(chat, text.split(/\s+/)[1] ?? "", update.message?.from?.first_name ?? null)); if (!user) return send(chat, null, "Please link your LawHub account first in LawHub → Telegram assistant.");
+async function handle(update: any) { const chat = update.message?.chat?.id; const text = update.message?.text?.trim() ?? ""; if (!chat || !text) return; const user = await linked(chat); await save(chat, user?.user_id ?? null, "inbound", text); const command = text.split(/\s+/)[0].toLowerCase(); if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add/list/complete to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library, Kenyan cases, and official scheduled cases\n• create Kahoot rooms\n• open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`); if (command === "/link") return send(chat, user?.user_id ?? null, await link(chat, text.split(/\s+/)[1] ?? "", update.message?.from?.first_name ?? null)); if (!user) return send(chat, null, "Please link your LawHub account first in LawHub → Telegram assistant.");
  try {
    if (/\b(post|send|publish|make)\b.{0,25}\bannouncement\b/i.test(text)) return send(chat, user.user_id, await postAnnouncement(user, text));
    if (/\b(add|create|make)\b.{0,20}\b(to[- ]?do|task|reminder)\b/i.test(text)) return send(chat, user.user_id, await addTodo(user, text));
+   if (/\b(list|show|view|what are)\b.{0,20}\b(to[- ]?dos?|tasks?|reminders?)\b|\b(?:complete|finish|done|mark)\b.{0,25}\b(to[- ]?do|task|item)\b/i.test(text)) return send(chat, user.user_id, await todos(user, text));
+   if (/\b(assignments?|coursework|deadlines?)\b/i.test(text)) return send(chat, user.user_id, await assignments());
+   if (/\b(add|create)\b.{0,25}\b(timetable|lesson|calendar event)\b|\b(?:show|view|check|what is|what's)\b.{0,20}\b(?:my )?(?:timetable|schedule|lessons?)\b/i.test(text)) return send(chat, user.user_id, await timetable(user, text));
+   if (/^(?:message|dm|text|send)\s+@?[a-z0-9._-]{3,60}\s*[:\-]/i.test(text)) return send(chat, user.user_id, await directMessage(user, text));
+   if (/\b(?:show|view|check|read)\b.{0,20}\b(?:my )?(?:messages?|inbox|conversations?)\b|\bmessages?\s+with\b/i.test(text)) return send(chat, user.user_id, await showMessages(user, text));
+   if (/\b(?:check|mark|record)\b.{0,15}\b(?:me\s+)?(?:in|attendance|present)\b/i.test(text)) return send(chat, user.user_id, await checkIn(user));
    if (/\b(create|make|add)\b.{0,15}\bkahoot\b/i.test(text)) return send(chat, user.user_id, await createKahoot(user, text) ?? "Tell me the Kahoot title and questions. Use /help for the format.");
    if (/\b(scheduled|upcoming|cause list|court schedule)\b/i.test(text)) { const result = await scheduledCases(text); const rows = result.results.map((x: any, i: number) => `${i + 1}. <b>${html(String(x.title ?? "Court schedule"))}</b>\n${html(String(x.court ?? "Kenyan court"))}${x.dateRange ? ` · ${html(String(x.dateRange))}` : ""}\n<a href="${html(String(x.url))}">Open official cause list</a>`); return send(chat, user.user_id, rows.length ? `<b>Official scheduled court cases</b>\n\n${rows.join("\n\n")}\n\n<a href="https://causelist.court.go.ke/causelist">Open Judiciary portal</a>` : "No matching public cause lists were returned. Try ‘upcoming court cases’ or a station name."); }
    const gr = await groups(user, text); if (gr) return send(chat, user.user_id, gr);
    if (/\b(which|what|show|tell).{0,30}\b(group|groups)\b|\bmy group\b/i.test(text)) { const g = await group(user.user_id); return send(chat, user.user_id, g ? `<b>${html(g.name)}</b>` : "You are not currently in a LawHub study group."); }
    if (/\b(case|cases|case law|judgment|authority)\b/i.test(text)) return send(chat, user.user_id, `<b>Kenyan case-law search</b>\n\n<a href="https://kenyalaw.org/search/?q=${encodeURIComponent(text)}">Open verified Kenya Law results</a>`);
    if (/\b(explain|analyse|analyze|legal|irac|what does)\b/i.test(text)) return send(chat, user.user_id, html(await ai(user, text)));
+   const destination = featureLink(text); if (destination && /\b(open|go|take me|where|how do i use|show me)\b/i.test(text)) return send(chat, user.user_id, destination);
    const results = await library(text); if (!results.length) return send(chat, user.user_id, `I could not find a verified Library record for <i>${html(text)}</i>. Try a shorter topic.`); return send(chat, user.user_id, `<b>Verified LawHub results</b>\n\n${results.map((x, i) => `${i + 1}. <b>${html(x.title)}</b>\n${html([x.author, x.type, x.topic, x.source].filter(Boolean).join(" · "))}${x.url ? `\n<a href="${html(x.url)}">Open source</a>` : ""}`).join("\n\n")}`);
  } catch (e) { console.error(e); return send(chat, user.user_id, safe(e)); }
 }
