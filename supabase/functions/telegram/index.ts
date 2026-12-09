@@ -407,7 +407,10 @@ async function handle(update: any) {
     catch (error) { console.error("Telegram greeting AI failed", error); return send(chat, user.user_id, "Hi! I’m LawHub’s assistant. I’m ready to help with questions or your studies."); }
   }
   if (!user) return send(chat, null, "Please link your LawHub account first in LawHub → Telegram assistant.");
-  if (isHowToQuestion(text)) {
+  // An explicit Library request is an action, not a request for instructions.
+  // Keep it ahead of the general how-to branch even when the wording contains
+  // phrases such as “how do I find past papers”.
+  if (isHowToQuestion(text) && !isExplicitLibrarySearch(text)) {
     const destination = featureLink(text);
     const featureName = destination?.match(/<b>(.*?)<\/b>/)?.[1];
     const featureUrl = destination?.match(/href="([^"]+)"/)?.[1];

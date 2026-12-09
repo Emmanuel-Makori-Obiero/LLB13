@@ -16,7 +16,8 @@ test("Telegram webhook answers account status and greetings before requiring a l
   assert.match(bot, /ai\(user, text, "general"\)/);
   assert.match(bot, /Verified account-link fact: this Telegram chat is linked/);
   assert.match(bot, /Verified matching LawHub feature: \$\{featureName\}/);
-  assert.ok(bot.indexOf("isHowToQuestion(text)") < bot.indexOf("if (hasPhoto)"), "how-to questions should reach AI before action handlers");
+  assert.match(bot, /isHowToQuestion\(text\) && !isExplicitLibrarySearch\(text\)/);
+  assert.ok(bot.indexOf("isHowToQuestion(text)") < bot.indexOf("if (hasPhoto)"), "non-Library how-to questions should reach AI before action handlers");
   assert.match(bot, /GENERAL_CAPABILITIES_CONTEXT/);
 });
 
