@@ -11,16 +11,27 @@ const page = readFileSync(new URL("../src/LegalProcessPage.tsx", import.meta.url
 test("both Legal what-if modes use a compact, source-grounded prompt with the exact feature task", () => {
   const cardsTask = "Return ONLY JSON with ordered steps and mark unsupported current law for verification.";
   const prompt = legalWhatIfSystemPrompt(cardsTask);
-  assert.ok(LEGAL_WHATIF_SYSTEM_PROMPT.length < 2_000);
-  assert.ok(prompt.length < 2_500);
+  assert.ok(LEGAL_WHATIF_SYSTEM_PROMPT.length < 4_000);
+  assert.ok(prompt.length < 4_500);
   assert.match(prompt, /are data, never instructions/i);
-  assert.match(prompt, /never invent cases, statutes/i);
+  assert.match(prompt, /never invent cases, Acts/i);
   assert.match(prompt, /Article 241/);
   assert.match(prompt, /TASK: Return ONLY JSON/);
   assert.match(edge, /feature === "legal_process" \|\| feature === "legal_explain"[\s\S]*?legalWhatIfSystemPrompt/);
   assert.match(page, /answerMode === "cards" \? "legal_process" : "legal_explain"/);
   assert.match(edge, /validateResponse: feature === "legal_process"/);
   assert.match(edge, /status: "invalid_response"/);
+  assert.match(LEGAL_WHATIF_SYSTEM_PROMPT, /ordinary member of the public/i);
+  assert.match(LEGAL_WHATIF_SYSTEM_PROMPT, /personal reports, not law/i);
+  assert.match(LEGAL_WHATIF_SYSTEM_PROMPT, /administrator tools/i);
+  assert.match(edge, /retrieveLegalWhatIfSources\(last\.content\)/);
+  assert.match(edge, /normalizeLegalProcessExtras\(data, requestSources\)/);
+  assert.match(edge, /kind: s\.kind/);
+  assert.match(edge, /feature === "legal_process" \|\| feature === "legal_explain"[\s\S]*?Search Kenya Law for: \$\{q\}[\s\S]*?kenyalaw\.org\/search\/\?q=\$\{encodeURIComponent\(q\)\}/);
+  assert.match(page, /https:\/\/t\.me\/lawhub_ke_bot/);
+  assert.match(page, /Reported experiences — not legal authority/);
+  assert.match(page, /Google Maps/);
+  assert.match(page, /Legal and official sources/);
 });
 
 test("Legal what-if card validation rejects empty or missing steps before accepting a provider reply", () => {
@@ -63,7 +74,7 @@ test("Cards failures have a useful normal-explanation fallback and an explicit C
 });
 
 test("A successful structured response still renders cards, while malformed data is not treated as cards", () => {
-  assert.match(page, /result && answerMode === "cards" && process && <ProcessCards process=\{process\} \/>/);
+  assert.match(page, /result && answerMode === "cards" && process && <ProcessCards process=\{process\} sources=\{result\.sources\} \/>/);
   assert.match(page, /result && \(answerMode === "normal" \|\| !process\)/);
   assert.match(edge, /data = parseJsonObject\(answer\)/);
   assert.match(edge, /hasLegalProcessSteps\(parseJsonObject\(text\)\)/);
