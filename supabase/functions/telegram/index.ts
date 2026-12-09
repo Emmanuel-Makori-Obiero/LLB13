@@ -1,5 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isAccountLinkStatusQuestion, isCasualGreeting, isExplicitLibrarySearch, isHowToQuestion } from "./intents.ts";
+import { isKenyaJudgmentSource, officialLawUrl } from "../kenya-law-search/sources.ts";
+import { isCaseLawSearch, librarySearchTerms, normalizeCaseSearchQuery, rankLibraryMaterials, scheduledCaseLocationQuery, scheduledCaseWindow } from "./search.ts";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -298,8 +300,79 @@ async function createKahoot(user: User, text: string) {
   return `<b>Kahoot created</b>\n\n${html(room.title)}\nQuestions: ${parsed.questions.length}\nJoin code: <code>${room.share_code}</code>\n<a href="${APP}/arena?kahoot=${room.share_code}">Open the room</a>\n\nReview the questions in LawHub, then press Start in the host room.`;
 }
 
-async function library(text: string) { const terms = [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 3))].slice(0, 6); const found = new Map<string, any>(); for (const term of terms) { const pattern = `%${term}%`; const { data } = await db!.from("materials").select("id,title,author,type,topic,source,url").or(`title.ilike.${pattern},author.ilike.${pattern},topic.ilike.${pattern},type.ilike.${pattern},source.ilike.${pattern}`).limit(8); for (const x of data ?? []) found.set(String(x.id), x); } return [...found.values()].slice(0, 8); }
-async function scheduledCases(text: string) { const today = new Date(); const iso = (date: Date) => date.toISOString().slice(0, 10); const upcoming = /upcoming|next\s+(?:week|14|two weeks)/i.test(text); const body = { query: text.replace(/\b(show|find|search|scheduled|upcoming|court|cases?|cause lists?)\b/gi, " ").replace(/\s+/g, " ").trim().slice(0, 179) || "Kenya court cause list", fromDate: iso(today), toDate: iso(upcoming ? new Date(today.getTime() + 14 * 86400000) : today) }; const response = await fetch(`${URL}/functions/v1/kenya-law-search`, { method: "POST", headers: { "content-type": "application/json", apikey: KEY, authorization: `Bearer ${KEY}` }, body: JSON.stringify(body) }); const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error("The official cause-list search is unavailable right now."); return { ...result, results: Array.isArray(result.results) ? result.results.slice(0, 8) : [] }; }
+async function library(text: string, user: User) {
+  const terms = librarySearchTerms(text);
+  if (!terms.length) return [];
+  const { data: authData, error: profileError } = await db!.auth.admin.getUserById(user.user_id);
+  if (profileError || !authData.user) throw new Error("I could not verify your LawHub account for Library search.");
+  const university = String(authData.user.user_metadata?.university ?? "").trim();
+  const learnerLevel = String(authData.user.user_metadata?.learner_level ?? "");
+  const admin = await isAdmin(user.user_id);
+  const columns = "id,title,author,type,topic,source,url,unit,course_code,exam_session,paper_variant,exam_year,target_years,owner_id,sharing_scope,university";
+  const searchable = ["title", "author", "type", "topic", "source", "unit", "course_code", "exam_session", "paper_variant"];
+  const conditions = terms.flatMap((term) => {
+    const pattern = `%${term}%`;
+    return [...searchable.map((column) => `${column}.ilike.${pattern}`), ...( /^\d{4}$/.test(term) ? [`exam_year.eq.${term}`] : [])];
+  }).join(",");
+  const searches = [
+    db!.from("materials").select(columns).eq("owner_id", user.user_id).or(conditions).limit(120),
+    db!.from("materials").select(columns).eq("sharing_scope", "all").or(conditions).limit(120),
+  ];
+  if (university) searches.push(db!.from("materials").select(columns).eq("sharing_scope", "university").eq("university", university).or(conditions).limit(120));
+  if (admin) searches.push(db!.from("materials").select(columns).or(conditions).limit(120));
+  const responses = await Promise.all(searches);
+  const candidates = new Map<string, Record<string, unknown>>();
+  for (const response of responses) {
+    if (response.error) throw response.error;
+    for (const material of response.data ?? []) candidates.set(String(material.id), material as Record<string, unknown>);
+  }
+  const visible = [...candidates.values()].filter((material) => {
+    const targetYears = Array.isArray(material.target_years) ? material.target_years.map(String) : [];
+    return admin || !targetYears.length || Boolean(learnerLevel && targetYears.includes(learnerLevel));
+  });
+  return rankLibraryMaterials(visible, terms).slice(0, 8);
+}
+
+function officialCauseListUrl(value: unknown): string | null {
+  try {
+    const url = new URL(String(value ?? ""));
+    return url.protocol === "https:" && url.hostname === "kenyalaw.org" && url.pathname.startsWith("/akn/ke/doc/") ? url.toString() : null;
+  } catch { return null; }
+}
+
+async function kenyaLawRequest(user: User, body: Record<string, unknown>) {
+  const response = await fetch(`${URL}/functions/v1/kenya-law-search`, {
+    method: "POST",
+    headers: { "content-type": "application/json", apikey: KEY, authorization: `Bearer ${KEY}`, "x-lawhub-internal-key": KEY, "x-lawhub-user-id": user.user_id },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({})) as Record<string, any>;
+  if (!response.ok) throw new Error(String(result.error || "The LawHub Kenya Law search is unavailable right now."));
+  return result;
+}
+
+async function caseLawSearch(user: User, text: string) {
+  const query = normalizeCaseSearchQuery(text);
+  if (query.length < 3) return { query, results: [], officialSearchUrl: "https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment" };
+  const result = await kenyaLawRequest(user, { query, scope: "kenya" });
+  const results = (Array.isArray(result.results) ? result.results : []).flatMap((item: any) => {
+    const url = officialLawUrl(String(item?.url ?? ""));
+    if (!url || !isKenyaJudgmentSource(url) || String(item?.jurisdiction ?? "").toLowerCase() !== "kenya") return [];
+    return [{ ...item, url }];
+  }).slice(0, 6);
+  return { ...result, query, results };
+}
+
+async function scheduledCases(user: User, text: string) {
+  const query = scheduledCaseLocationQuery(text) || "cause list";
+  const dates = scheduledCaseWindow(text);
+  const result = await kenyaLawRequest(user, { query, ...dates });
+  const results = (Array.isArray(result.results) ? result.results : []).flatMap((item: any) => {
+    const url = officialCauseListUrl(item?.url);
+    return url ? [{ ...item, url }] : [];
+  }).slice(0, 8);
+  return { ...result, query, ...dates, results };
+}
 async function ai(user: User, question: string, mode: "general" | "study", verifiedContext = "") { const context = mode === "general" ? [GENERAL_CAPABILITIES_CONTEXT, verifiedContext].filter(Boolean).join("\n") : verifiedContext; const r = await fetch(`${URL}/functions/v1/telegram-ai`, { method: "POST", headers: { "content-type": "application/json", "x-lawhub-internal-key": KEY, "x-lawhub-user-id": user.user_id }, body: JSON.stringify({ question, mode, verifiedContext: context }) }); const p = await r.json().catch(() => ({})); if (!r.ok || typeof p.answer !== "string") throw new Error("AI unavailable"); return p.answer as string; }
 async function groups(user: User, text: string): Promise<string | null> { const g = await group(user.user_id); if (/\b(create|make|start)\b.{0,20}\bgroup\b/i.test(text)) { if (g) return "You are already in a group. Leave it before creating another one."; const { data: leader } = await db!.from("group_leaders").select("user_id").eq("user_id", user.user_id).limit(1).maybeSingle(); if (!leader) return "Only an approved group leader or administrator can create a group."; const name = text.replace(/\b(create|make|start|a|new|group|study)\b/gi, " ").replace(/\s+/g, " ").trim().slice(0, 80); if (!name) return "Tell me the name for the group."; const code = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase(); const { data: created, error } = await db!.from("study_groups").insert({ name, leader_id: user.user_id, invite_code: code }).select("id,name,invite_code").limit(1).maybeSingle(); if (error || !created) return safe(error); const author = await profile(user.user_id); await db!.from("study_group_members").insert({ group_id: created.id, user_id: user.user_id, display_name: author }); return `<b>Group created</b>\n\n${html(created.name)}\nInvite code: <code>${created.invite_code}</code>`; }
  if (/\b(join|enter)\b/i.test(text)) { if (g) return "You are already in a group. Leave it before joining another one."; const code = text.match(/\b[A-HJ-NP-Z2-9]{8}\b/i)?.[0]?.toUpperCase(); if (!code) return "Send the 8-character invite code, for example: join ABCD2345."; const { data: target } = await db!.from("study_groups").select("id,name").eq("invite_code", code).limit(1).maybeSingle(); if (!target) return "That group code was not recognised. Check it and try again."; const author = await profile(user.user_id); const { error } = await db!.from("study_group_members").insert({ group_id: target.id, user_id: user.user_id, display_name: author }); return error ? safe(error) : `You have joined <b>${html(target.name)}</b>.`; }
@@ -317,7 +390,7 @@ async function handle(update: any) {
   const user = await linked(chat);
   await save(chat, user?.user_id ?? null, "inbound", text || "[photo]");
   const command = text.split(/\s+/)[0].toLowerCase();
-  if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add/list/complete to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\n<b>Events and admin</b>\n• check upcoming club events and save one to your to-do list\n• admins can review leader requests\n• admins can send a photo with a caption to publish a club poster\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library, Kenyan cases, and official scheduled cases\n• create Kahoot rooms\n• open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`);
+  if (["/start", "/help"].includes(command)) return send(chat, user?.user_id ?? null, `<b>LawHub Legal Assistant</b>\n\nLink your account, then use Telegram to control your LawHub workspace.\n\n<b>Personal</b>\n• add/list/complete to-dos\n• show or add timetable items\n• show assignments\n• show or send direct messages\n\n<b>Events and admin</b>\n• check upcoming club events and save one to your to-do list\n• admins can review leader requests\n• admins can send a photo with a caption to publish a club poster\n\n<b>Groups</b>\n• create, join, leave, members, announcements, shared materials\n• check in to today’s open session\n\n<b>Study and research</b>\n• search Library papers, notes, and materials by topic or filters\n• find Kenyan judgments by topic, such as <i>find cases on negligence</i>\n• search court lists, such as <i>cases in Nairobi tomorrow</i> or <i>upcoming cases this week</i>\n• create Kahoot rooms or open Guided study, Dictionary, Daily Quiz, Legal Arena, Reels, or Transcription\n\nKahoot format:\n<code>create kahoot: Title | Topic\nQ1: Question | A; B; C; D | answer: 1</code>`);
   if (command === "/link") return send(chat, user?.user_id ?? null, await link(chat, text.split(/\s+/)[1] ?? "", message?.from?.first_name ?? null));
   if (isAccountLinkStatusQuestion(text)) {
     if (!user) return send(chat, null, "This Telegram chat is not linked to a LawHub account. Open LawHub → Telegram assistant to generate a fresh linking code.");
@@ -334,7 +407,10 @@ async function handle(update: any) {
     catch (error) { console.error("Telegram greeting AI failed", error); return send(chat, user.user_id, "Hi! I’m LawHub’s assistant. I’m ready to help with questions or your studies."); }
   }
   if (!user) return send(chat, null, "Please link your LawHub account first in LawHub → Telegram assistant.");
-  if (isHowToQuestion(text)) {
+  // An explicit Library request is an action, not a request for instructions.
+  // Keep it ahead of the general how-to branch even when the wording contains
+  // phrases such as “how do I find past papers”.
+  if (isHowToQuestion(text) && !isExplicitLibrarySearch(text)) {
     const destination = featureLink(text);
     const featureName = destination?.match(/<b>(.*?)<\/b>/)?.[1];
     const featureUrl = destination?.match(/href="([^"]+)"/)?.[1];
@@ -355,10 +431,31 @@ async function handle(update: any) {
    if (/\b(?:upcoming|future|next|what(?:'s| is))\b.{0,30}\b(?:events?|activities?)\b|\b(?:events?|activities?)\b.{0,25}\b(?:coming|upcoming)\b/i.test(text)) return send(chat, user.user_id, await upcomingEvents(user, text));
    if (/\b(?:leader|group[- ]leader)\b.{0,25}\b(?:requests?|applicants?)\b|\b(?:approve|reject|decline)\b.{0,25}\b(?:leader|request)\b/i.test(text)) return send(chat, user.user_id, await leaderRequests(user, text));
    if (/\b(create|make|add)\b.{0,15}\bkahoot\b/i.test(text)) return send(chat, user.user_id, await createKahoot(user, text) ?? "Tell me the Kahoot title and questions. Use /help for the format.");
-   if (/\b(scheduled|upcoming|cause list|court schedule)\b/i.test(text)) { const result = await scheduledCases(text); const rows = result.results.map((x: any, i: number) => `${i + 1}. <b>${html(String(x.title ?? "Court schedule"))}</b>\n${html(String(x.court ?? "Kenyan court"))}${x.dateRange ? ` · ${html(String(x.dateRange))}` : ""}\n<a href="${html(String(x.url))}">Open official cause list</a>`); return send(chat, user.user_id, rows.length ? `<b>Official scheduled court cases</b>\n\n${rows.join("\n\n")}\n\n<a href="https://causelist.court.go.ke/causelist">Open Judiciary portal</a>` : "No matching public cause lists were returned. Try ‘upcoming court cases’ or a station name."); }
+   if (/\b(scheduled|upcoming|cause list|court schedule)\b/i.test(text) || (/\b(?:court|case|cases)\b/i.test(text) && /\b(?:today|tomorrow|this week|next week|this month|next month|next 14 days|next two weeks|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday|between\s+\d{4}-\d{2}-\d{2})\b/i.test(text))) {
+     const result = await scheduledCases(user, text);
+     const rows = result.results.map((x: any, i: number) => `${i + 1}. <b>${html(String(x.title ?? "Court schedule"))}</b>\n${html(String(x.court ?? "Kenyan court"))}${x.dateRange ? ` · ${html(String(x.dateRange))}` : ""}\n<a href="${html(String(x.url))}">Open official cause list</a>`);
+     const range = `${result.fromDate} to ${result.toDate}`;
+     return send(chat, user.user_id, rows.length ? `<b>Official scheduled court cases</b>\nDates searched: ${html(range)}\n\n${rows.join("\n\n")}\n\n<a href="https://causelist.court.go.ke/causelist">Open Judiciary portal</a>` : `No matching public cause lists were returned for ${html(range)}. Try another date range or open the <a href="https://causelist.court.go.ke/causelist">Judiciary portal</a>.`);
+   }
+   if (isExplicitLibrarySearch(text)) {
+     const results = await library(text, user);
+     if (!results.length) return send(chat, user.user_id, `No visible Library records matched all the topic/filter words in <i>${html(text)}</i>. Try a shorter topic or year.\n\n<a href="${APP}/library">Open the Library</a>`);
+     return send(chat, user.user_id, `<b>LawHub Library results</b>\n\n${results.map((x: any, i: number) => {
+       const details = [x.type, x.unit, x.course_code, x.exam_session, x.exam_year, x.paper_variant, x.topic, x.author].filter(Boolean).join(" · ");
+       let sourceUrl = null;
+       try { const parsed = new URL(String(x.url ?? "")); if (parsed.protocol === "https:" || parsed.protocol === "http:") sourceUrl = parsed.toString(); } catch { /* Keep the exact Library record link. */ }
+       const itemUrl = `${APP}/library/materials/${encodeURIComponent(String(x.id))}`;
+       return `${i + 1}. <b>${html(String(x.title ?? "Untitled material"))}</b>${details ? `\n${html(String(details))}` : ""}\n<a href="${html(itemUrl)}">Open exact Library item</a>${sourceUrl ? `\n<a href="${html(sourceUrl)}">Open source URL</a>` : ""}`;
+     }).join("\n\n")}`);
+   }
+   if (isCaseLawSearch(text)) {
+     const result = await caseLawSearch(user, text);
+     const rows = result.results.map((x: any, i: number) => `${i + 1}. <b>${html(String(x.title ?? "Kenyan judgment"))}</b>${x.citation ? `\n${html(String(x.citation))}` : ""}${x.court ? ` · ${html(String(x.court))}` : ""}${x.year ? ` · ${html(String(x.year))}` : ""}\n<a href="${html(String(x.url))}">Open official judgment</a>`);
+     const searchUrl = `https://new.kenyalaw.org/search/?show-advanced-tab=1&nature=Judgment&q=${encodeURIComponent(result.query)}`;
+     return send(chat, user.user_id, rows.length ? `<b>Kenya Law Case Laws results</b>\nQuery: ${html(result.query)}\n\n${rows.join("\n\n")}` : `No validated Kenyan judgment links matched <i>${html(result.query || text)}</i>.\n<a href="${searchUrl}">Open the official Kenya Law judgment search</a>`);
+   }
    const gr = await groups(user, text); if (gr) return send(chat, user.user_id, gr);
    if (/\b(which|what|show|tell).{0,30}\b(group|groups)\b|\bmy group\b/i.test(text)) { const g = await group(user.user_id); return send(chat, user.user_id, g ? `<b>${html(g.name)}</b>` : "You are not currently in a LawHub study group."); }
-   if (/\b(case|cases|case law|judgment|authority)\b/i.test(text)) return send(chat, user.user_id, `<b>Kenyan case-law search</b>\n\n<a href="https://kenyalaw.org/search/?q=${encodeURIComponent(text)}">Open verified Kenya Law results</a>`);
    if (/\b(explain|analyse|analyze|legal|irac|what does)\b/i.test(text)) return send(chat, user.user_id, html(await ai(user, text, "study")));
    const destination = featureLink(text);
    if (destination && /\b(open|go|take me|show me)\b/i.test(text)) return send(chat, user.user_id, destination);
@@ -368,11 +465,6 @@ async function handle(update: any) {
      return send(chat, user.user_id, html(await ai(user, text, "general", `Verified LawHub page: ${featureName}. Direct URL: ${featureUrl}`)));
    }
    if (/\b(help|teach|guide|coach|study|revise|learn|understand|explain)\b/i.test(text) && /\b(study|revise|learn|understand|topic|subject|unit|chapter|exam|test|law|case|constitution|contract|tort|criminal|evidence|moot)\b/i.test(text)) return send(chat, user.user_id, html(await ai(user, `Act as my LawHub step-by-step study coach. Do not dump a complete lecture. Start by identifying the topic and my current level, then give me one small learning step, one active-recall question, and ask me to answer before continuing. Use Kenyan legal context where relevant and mention LawHub features only when useful. Student request: ${text}`, "study")));
-   if (isExplicitLibrarySearch(text)) {
-     const results = await library(text);
-     if (!results.length) return send(chat, user.user_id, `I could not find a verified Library record for <i>${html(text)}</i>. Try a shorter topic.`);
-     return send(chat, user.user_id, `<b>Verified LawHub results</b>\n\n${results.map((x, i) => `${i + 1}. <b>${html(x.title)}</b>\n${html([x.author, x.type, x.topic, x.source].filter(Boolean).join(" · "))}${x.url ? `\n<a href="${html(x.url)}">Open source</a>` : ""}`).join("\n\n")}`);
-   }
    return send(chat, user.user_id, html(await ai(user, text, "general")));
  } catch (e) {
    console.error("Telegram request handling failed", e);
