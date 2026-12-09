@@ -20,6 +20,20 @@ test("Telegram webhook answers account status and greetings before requiring a l
   assert.match(bot, /GENERAL_CAPABILITIES_CONTEXT/);
 });
 
+test("Telegram Library, Kenya Case Laws, and scheduled cases use live scoped search paths", async () => {
+  const bot = await readFile(new URL("supabase/functions/telegram/index.ts", root), "utf8");
+  assert.match(bot, /from\("materials"\)\.select\(columns\)\.eq\("owner_id", user\.user_id\)/);
+  assert.match(bot, /eq\("sharing_scope", "all"\)/);
+  assert.match(bot, /eq\("sharing_scope", "university"\)\.eq\("university", university\)/);
+  assert.match(bot, /targetYears\.includes\(learnerLevel\)/);
+  assert.match(bot, /rankLibraryMaterials\(visible, terms\)/);
+  assert.match(bot, /isCaseLawSearch\(text\)/);
+  assert.match(bot, /isKenyaJudgmentSource\(url\)/);
+  assert.match(bot, /scheduledCaseWindow\(text\)/);
+  assert.match(bot, /scheduledCaseLocationQuery\(text\)/);
+  assert.match(bot, /kenyaLawRequest\(user, \{ query, \.\.\.dates \}\)/);
+});
+
 test("Telegram AI validates Bot API response bodies and falls back on invalid HTML formatting", async () => {
   const bot = await readFile(new URL("supabase/functions/telegram/index.ts", root), "utf8");
   assert.match(bot, /payload\.ok !== true/);

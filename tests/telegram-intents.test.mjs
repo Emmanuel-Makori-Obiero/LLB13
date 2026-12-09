@@ -22,6 +22,9 @@ test("recognizes conversational greetings with follow-up small talk", () => {
 test("routes explicit Library searches separately from ordinary conversation", () => {
   assert.equal(isExplicitLibrarySearch("Search the Library for consideration notes"), true);
   assert.equal(isExplicitLibrarySearch("Find materials on constitutional law"), true);
+  assert.equal(isExplicitLibrarySearch("search on past papers on torts"), true);
+  assert.equal(isExplicitLibrarySearch("find past papers on torts"), true);
+  assert.equal(isExplicitLibrarySearch("find cases on negligence"), false);
   assert.equal(isExplicitLibrarySearch("Are you linked to my account?"), false);
 });
 

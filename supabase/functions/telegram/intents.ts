@@ -15,5 +15,7 @@ export function isHowToQuestion(text: string): boolean {
 
 export function isExplicitLibrarySearch(text: string): boolean {
   return /\b(?:search|find|look up)\b.{0,45}\b(?:library|materials?|resources?)\b/i.test(text)
-    || /\b(?:library|materials?|resources?)\b.{0,45}\b(?:search|find|look up)\b/i.test(text);
+    || /\b(?:library|materials?|resources?)\b.{0,45}\b(?:search|find|look up)\b/i.test(text)
+    || /\b(?:search|find|look up|show|get)\b.{0,55}\b(?:past papers?|lecture notes?|class notes?|study notes?)\b/i.test(text)
+    || /\b(?:past papers?|lecture notes?|class notes?|study notes?)\b.{0,45}\b(?:on|about|for|in)\b/i.test(text);
 }
