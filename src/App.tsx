@@ -45,6 +45,7 @@ import {
   MessageCircle,
   MessageSquare,
   Mic,
+  Newspaper,
   Minimize2,
   MoreHorizontal,
   Moon,
@@ -101,6 +102,7 @@ import AdminPage from "./AdminPage";
 import InstallButton from "./InstallButton";
 import { DataRightsCard, DeleteAccountCard } from "./AccountPage";
 import Home from "./Home";
+import NewsPage from "./NewsPage";
 import TimetablePage from "./TimetablePage";
 const TranscribePage = lazy(() => import("./TranscribePage"));
 const NotesReviewPage = lazy(() => import("./NotesReviewPage"));
@@ -188,6 +190,7 @@ const nav = [
   { id: "support", label: "Support & complaints", icon: MessageSquare },
   { id: "messages", label: "Messages", icon: MessageCircle },
   { id: "library", label: "Library", icon: Library },
+  { id: "news", label: "News", icon: Newspaper },
   { id: "dictionary", label: "Law dictionary", icon: BookOpen },
   { id: "legal-process", label: "Legal what-ifs", icon: Workflow },
   { id: "scanner", label: "Scan & notes", icon: ScanLine },
@@ -223,7 +226,7 @@ const nav = [
 ];
 const PRIMARY_NAV_IDS = new Set([
   "dashboard", "timetable", "todos", "assignments", "daily-case",
-  "library", "groups", "messages", "support",
+  "library", "news", "groups", "messages", "support",
 ]);
 const FLOATING_DOCK_ITEMS = [
   { id: "dashboard", label: "Home", icon: LayoutDashboard, routes: ["dashboard"] },
@@ -381,7 +384,7 @@ const ADMIN_ONLY_VIEWS = new Set(["admin", "settings", "members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
-  { label: "Research", ids: ["dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities", "api-docs", "api-keys", "telegram"] },
+  { label: "Research", ids: ["news", "dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities", "api-docs", "api-keys", "telegram"] },
   { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
   { label: "Community", ids: ["clubs", "group-attendance", "counsellor"] },
 ] as const;
@@ -1693,6 +1696,7 @@ function App() {
               setPage={setPage}
             />
           )}
+          {view === "news" && <NewsPage />}
           {view === "more-features" && <MoreFeaturesPage groups={moreFeatureGroups} onNavigate={setPage} />}
           {view === "api-docs" && <ApiDocsPage />}
           {view === "api-keys" && <ApiKeysPage />}
