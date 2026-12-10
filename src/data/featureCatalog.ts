@@ -464,7 +464,7 @@ export const featureCatalog: FeatureEntry[] = [
     availability: "new",
     access: "Available to everyone without signing in at /features.",
     capabilities: [
-      "Explains all 36 member-facing feature areas, including the scanner, Kenya Law case finder and this directory.",
+      "Explains all 37 member-facing feature areas, including the scanner, Kenya Law case finder, Verified News Desk, and this directory.",
       "Searches the guide and filters entries by study area or availability.",
     ],
     howToUse: "Choose All features from the landing page or open /features. Search for a task, select a category or availability filter, and expand a feature to see its purpose and how to use it.",
@@ -511,6 +511,20 @@ export const featureCatalog: FeatureEntry[] = [
     ],
     howToUse: "Open Case law from the landing page or workspace. Search by case name, citation, or topic, then open the result on Kenya Law. For AI analysis, save the full judgment text or PDF as an AI-readable Library document and select it; a reference link alone does not supply source text.",
     benefit: "Gives students a direct path to primary Kenyan judgments and the Constitution, with citations tied to the authorities used in their study.",
+  },
+  {
+    id: "verified_news_desk",
+    title: "Verified News Desk",
+    category: "Research & current affairs",
+    availability: "new",
+    access: "Sign in with an approved student account. Articles remain linked to their original verified publishers.",
+    capabilities: [
+      "Browse current stories by Kenya, economics, technology, health, education, sports, world, or a custom topic.",
+      "See each article's image when the verified publisher provides one, together with its title, date, summary, and publisher.",
+      "Open the original HTTPS source report for full reading and independent verification.",
+    ],
+    howToUse: "Open News from the workspace navigation or the homepage feature list. Choose a topic, refresh the feed, and select Read original report when you want the publisher's full article.",
+    benefit: "Gives students a dependable, visible alternative for keeping up with current affairs without relying on a chat assistant response.",
   },
   {
     id: "law_reels",
