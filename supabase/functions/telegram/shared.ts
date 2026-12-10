@@ -19,7 +19,12 @@ const SAFE_PUBLIC_SEARCH_TERMS = new Set([
 ]);
 
 export const VERIFIED_TELEGRAM_NEWS_DOMAINS = [
-  "nation.africa", "standardmedia.co.ke", "citizen.digital", "the-star.co.ke", "businessdailyafrica.com", "capitalfm.co.ke", "kbc.co.ke", "ntvkenya.co.ke", "ktnnews.com", "reuters.com", "bbc.com", "bbc.co.uk", "apnews.com", "aljazeera.com", "dw.com",
+  // Kenya and East Africa
+  "nation.africa", "standardmedia.co.ke", "citizen.digital", "the-star.co.ke", "businessdailyafrica.com", "capitalfm.co.ke", "kbc.co.ke", "ntvkenya.co.ke", "ktnnews.com", "theeastafrican.co.ke", "peopledaily.digital", "tuko.co.ke", "kenyans.co.ke", "theelephant.info",
+  // Africa and international public broadcasters
+  "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "aljazeera.com", "dw.com", "france24.com", "rfi.fr", "voanews.com", "africanews.com", "allafrica.com", "theafricareport.com", "euronews.com", "sky.com",
+  // Established general and business publishers
+  "theguardian.com", "nytimes.com", "washingtonpost.com", "cnn.com", "npr.org", "pbs.org", "abcnews.go.com", "cbsnews.com", "nbcnews.com", "cnbc.com", "ft.com", "bloomberg.com", "time.com", "politico.com", "economist.com",
 ] as const;
 
 export function parseTelegramCommand(text: string): string {
