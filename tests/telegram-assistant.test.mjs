@@ -11,6 +11,7 @@ import {
   isGroupMembersRequest,
   isNaturalUnlinkRequest,
   isPrivateTelegramAccountCommand,
+  classifyTelegramNewsIntent,
   isReferentialFollowup,
   parseTelegramCommand,
   sanitizeHistory,
@@ -55,6 +56,14 @@ test("group-member matcher requires an explicit group context", () => {
   assert.equal(isReferentialFollowup("In summary, what does it mean to people in schools?"), true);
 });
 
+test("current-news intent is distinct from group news", () => {
+  assert.equal(classifyTelegramNewsIntent("Latest news"), "news");
+  assert.equal(classifyTelegramNewsIntent("Headlines about Ruto"), "news");
+  assert.equal(classifyTelegramNewsIntent("Latest bill signed"), "news");
+  assert.equal(classifyTelegramNewsIntent("Show me the latest group news"), "group-announcements");
+  assert.equal(classifyTelegramNewsIntent("Show group announcements"), "group-announcements");
+});
+
 test("conversation history is bounded and direct identifiers are redacted", () => {
   const history = sanitizeHistory([
     { role: "user", content: "The Basic Education Bill, clause 2" },
@@ -85,6 +94,7 @@ test("public search topics retain legal actors while omitting personal identifie
   assert.match(topic, /Basic Education Bill/);
   assert.doesNotMatch(topic, /Alice|Obiero|alice@example\.com|123456789/);
   assert.match(newsSearchQuery("latest news about Ruto"), /Ruto.*Kenya/);
+  assert.match(newsSearchQuery("Latest bill signed"), /bill.*signed.*Kenya/i);
   assert.match(newsSearchQuery("summarize that", [{ role: "user", content: "Ruto signed the Basic Education Bill" }]), /Ruto.*Basic.*Education.*Bill/);
   assert.match(newsSearchQuery("Summarize and explain it", [{ role: "user", content: "What does clause 4 of the Basic Education Bill say?" }]), /clause.*Basic.*Education.*Bill/i);
 });

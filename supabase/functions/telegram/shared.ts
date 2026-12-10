@@ -33,6 +33,17 @@ export function hasExplicitGroupContext(text: string): boolean {
   return /\bgroup\b/i.test(text) || /\b[A-HJ-NP-Z2-9]{8}\b/i.test(text);
 }
 
+export function classifyTelegramNewsIntent(text: string): "news" | "group-announcements" | null {
+  if (/\bannouncements?\b/i.test(text) || (hasExplicitGroupContext(text) && /\b(?:news|updates?)\b/i.test(text))) {
+    return "group-announcements";
+  }
+  const explicitNews = /\b(?:news|headlines?)\b/i.test(text);
+  const currentNewsPhrase = /\b(?:latest|breaking|today|current|recent|this week|what happened|just (?:signed|passed|announced)|new bill|new act)\b/i.test(text);
+  const currentNewsTopic = /\b(?:Kenya|Kenyan|bill|act|president|Ruto|parliament|government|signed|signing)\b/i.test(text);
+  if (explicitNews || (currentNewsPhrase && currentNewsTopic && !hasExplicitGroupContext(text))) return "news";
+  return null;
+}
+
 export function isNaturalUnlinkRequest(text: string): boolean {
   return /\b(?:unlink|disconnect|unpair)\b/i.test(text) && !/\b(?:article|device|file|image|citation|contract|accounting)\b/i.test(text)
     || /\bremove\b.{0,30}\b(?:telegram|account|chat|link)\b/i.test(text);
