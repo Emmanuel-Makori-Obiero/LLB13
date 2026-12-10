@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CalendarDays, CheckSquare, FileText, Gavel, HelpCircle, Library, MessageCircle, ScrollText, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, CheckSquare, FileText, Gavel, HelpCircle, Library, MessageCircle, Newspaper, ScrollText, Sparkles, Users } from "lucide-react";
 import type { Assignment, Lesson, Todo } from "./data/types";
 import LearningLoop from "./LearningLoop";
 import ClubPosterCarousel from "./ClubPosterCarousel";
@@ -20,7 +20,7 @@ const levelCopy: Record<string, { label: string; focus: string; next: string }> 
 const homeFeatureGroups = [
   { label: "Study", items: [{ id: "library", title: "Library", icon: Library }, { id: "daily-quiz", title: "Daily Quiz", icon: CheckSquare }, { id: "assistant", title: "Study assistant", icon: Sparkles }, { id: "guide", title: "Guided study", icon: BookOpen }] },
   { label: "Plan", items: [{ id: "timetable", title: "Timetable", icon: CalendarDays }, { id: "assignments", title: "Assignments", icon: FileText }, { id: "course-outline", title: "Course planner", icon: BookOpen }, { id: "todos", title: "My to-do", icon: CheckSquare }] },
-  { label: "Practise", items: [{ id: "arena", title: "Games Hub", icon: Gavel }, { id: "exam-review", title: "Exam review", icon: FileText }, { id: "research", title: "Research writer", icon: Sparkles }, { id: "legal-process", title: "Legal what-ifs", icon: BookOpen }] },
+  { label: "Practise", items: [{ id: "arena", title: "Games Hub", icon: Gavel }, { id: "exam-review", title: "Exam review", icon: FileText }, { id: "research", title: "Research writer", icon: Sparkles }, { id: "legal-process", title: "Legal what-ifs", icon: BookOpen }, { id: "news", title: "Verified News", icon: Newspaper }] },
   { label: "Community", items: [{ id: "groups", title: "Study groups", icon: Users }, { id: "clubs", title: "Law Clubs", icon: Users }, { id: "discussions", title: "Discussions", icon: Users }, { id: "opportunities", title: "Career research", icon: ArrowRight }, { id: "leaderboard", title: "Leaderboard", icon: Gavel }] },
 ];
 export default function HomeDesktop({ name, learnerLevel, learningPreference, lessons, todos, assignments, userId, unreadMessages, setPage }: Props) {
