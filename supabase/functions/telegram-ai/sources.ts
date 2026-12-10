@@ -250,6 +250,10 @@ async function fetchNewsFeed(query: string, latest: boolean, fetcher: typeof fet
   const feedUrls = [
     `https://news.google.com/rss/search?q=${encodeURIComponent(effectiveQuery)}&hl=en-KE&gl=KE&ceid=KE:en`,
     `https://news.google.com/rss/search?q=${encodeURIComponent(effectiveQuery)}&hl=en-US&gl=US&ceid=US:en`,
+    ...(latest ? [
+      `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-KE&gl=KE&ceid=KE:en`,
+      `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`,
+    ] : []),
   ];
   const maxAgeMs = latest ? 14 * 86400000 : 90 * 86400000;
   const now = Date.now();
@@ -266,6 +270,11 @@ async function fetchNewsFeed(query: string, latest: boolean, fetcher: typeof fet
       if (recentHits.length) return latest
         ? recentHits.sort((left, right) => new Date(right.publishedAt ?? 0).getTime() - new Date(left.publishedAt ?? 0).getTime())
         : recentHits;
+      if (latest && hits.length) {
+        const datedHits = hits.filter((hit) => hit.publishedAt)
+          .sort((left, right) => new Date(right.publishedAt ?? 0).getTime() - new Date(left.publishedAt ?? 0).getTime());
+        if (datedHits.length) return datedHits;
+      }
     } catch { /* try the next regional feed */ }
   }
   return [];
