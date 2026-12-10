@@ -112,7 +112,11 @@ test("public search topics retain legal actors while omitting personal identifie
 
 test("news retrieval limits sources to known publishers and safe HTTPS images", () => {
   assert.equal(isAllowedNewsUrl("https://nation.africa/kenya/news/article"), true);
+  assert.equal(isAllowedNewsUrl("https://www.theguardian.com/world/2026/dec/10/example"), true);
+  assert.equal(isAllowedNewsUrl("https://www.theeastafrican.co.ke/tea/news/east-africa/example-123"), true);
+  assert.equal(isAllowedNewsUrl("https://assets.citizen.digital/images/bill-signing.jpg"), true);
   assert.equal(isAllowedNewsUrl("https://nation.africa.example.com/fake"), false);
+  assert.equal(isAllowedNewsUrl("https://theguardian.com.example.com/fake"), false);
   assert.equal(isAllowedNewsUrl("http://nation.africa/article"), false);
   assert.equal(isAllowedTelegramNewsImageUrl("https://images.nation.africa/image.jpg"), true);
   assert.equal(isAllowedArticleImage("https://images.nation.africa/image.jpg", "https://nation.africa/article"), true);
