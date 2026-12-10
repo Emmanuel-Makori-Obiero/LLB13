@@ -171,8 +171,8 @@ async function callProvider(provider: Provider, key: string, messages: Message[]
   const response = await fetch(`${provider.baseUrl}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, ...(provider.name === "OpenRouter" ? { "HTTP-Referer": "https://lawhub.co.ke", "X-Title": "LawHub Telegram Assistant" } : {}) },
-    body: JSON.stringify({ model: provider.model, messages, temperature: 0.15, max_tokens: 1500 }),
-    signal: AbortSignal.timeout(18_000),
+    body: JSON.stringify({ model: provider.model, messages, temperature: 0.15, max_tokens: 2200 }),
+    signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error(`${provider.name} returned ${response.status}`);
   const payload = await response.json();
