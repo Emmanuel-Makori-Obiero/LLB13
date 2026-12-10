@@ -25,6 +25,8 @@ import {
   isProceduralLegalQuestion,
   newsSearchQuery,
   parseGoogleNewsRss,
+  resolveGoogleNewsArticleUrl,
+  retrieveTelegramPublicSources,
 } from "../supabase/functions/telegram-ai/sources.ts";
 
 test("ordinary greeting and linked-account questions are recognized deterministically", () => {
@@ -142,4 +144,36 @@ test("Google News results must identify an allowlisted publisher and publication
   assert.equal(parsed[0].publisher, "Nation Africa");
   assert.equal(parsed[0].publishedAt, "2026-12-09T10:00:00.000Z");
   assert.match(parsed[0].title, /Basic Education Bill/);
+});
+
+test("Google News article IDs resolve only to the listed publisher and yield safe publisher photos", async () => {
+  const articleId = "CBMiExampleArticleId";
+  const rssUrl = `https://news.google.com/rss/articles/${articleId}?oc=5`;
+  const articleUrl = "https://citizen.digital/article/president-signs-the-bill";
+  const imageUrl = "https://assets.citizen.digital/images/bill-signing.jpg";
+  const timestamp = Math.floor(Date.now() / 1000);
+  const feed = `<rss><channel><item><title>President signs the bill</title><link>${rssUrl}</link><pubDate>${new Date().toUTCString()}</pubDate><source url="https://citizen.digital">Citizen Digital</source><description><![CDATA[The President signed the education bill into law after Parliament passed it.]]></description></item></channel></rss>`;
+  const rpcPayload = JSON.stringify(["garturlres", articleUrl, 1]);
+  const rpcResponse = `)]}'\n\n${JSON.stringify([["wrb.fr", "Fbv4je", rpcPayload, null, null, null, "generic"]])}`;
+  const calls = [];
+  const fetcher = async (input) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    calls.push(url.toString());
+    if (url.pathname === "/rss/search") return new Response(feed, { headers: { "content-type": "application/rss+xml" } });
+    if (url.pathname === `/rss/articles/${articleId}`) {
+      return new Response(`<html><div data-n-a-sg="signed-value" data-n-a-ts="${timestamp}"></div></html>`);
+    }
+    if (url.pathname === "/_/DotsSplashUi/data/batchexecute") return new Response(rpcResponse);
+    if (url.hostname === "citizen.digital") {
+      return new Response(`<html><head><title>President signs the bill</title><meta property="og:image" content="${imageUrl}"></head><article>${"The verified report confirms the signing ceremony. ".repeat(8)}</article></html>`, { headers: { "content-type": "text/html" } });
+    }
+    return new Response("Not found", { status: 404 });
+  };
+
+  const result = await retrieveTelegramPublicSources("latest news", [], fetcher);
+  assert.equal(result.sources[0].url, articleUrl);
+  assert.equal(result.images[0].url, imageUrl);
+  assert.equal(result.images[0].articleUrl, articleUrl);
+  assert.equal(calls.filter((url) => url.includes("batchexecute")).length, 1);
+  assert.equal(await resolveGoogleNewsArticleUrl(rssUrl, "nation.africa", fetcher), null);
 });

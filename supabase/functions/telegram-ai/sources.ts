@@ -17,8 +17,11 @@ export const VERIFIED_NEWS_DOMAINS = VERIFIED_TELEGRAM_NEWS_DOMAINS;
 
 const GOOGLE_NEWS_HOST = "news.google.com";
 const USER_AGENT = "Mozilla/5.0 (compatible; LawHubTelegramAssistant/1.0; +https://llb-13.vercel.app/)";
+const GOOGLE_NEWS_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const SEARCH_TIMEOUT_MS = 5_000;
 const PAGE_TIMEOUT_MS = 6_000;
+const GOOGLE_RESOLVE_TIMEOUT_MS = 6_000;
+const MAX_GOOGLE_ARTICLE_RESOLVES = 2;
 const MAX_FEED_BYTES = 350_000;
 const MAX_PAGE_BYTES = 300_000;
 const MAX_PAGE_TEXT = 4_200;
@@ -168,6 +171,81 @@ async function readBounded(response: Response, maximum: number): Promise<string>
   return new TextDecoder().decode(bytes);
 }
 
+function samePublisherHost(hostname: string, publisherHost: string): boolean {
+  const host = hostname.toLowerCase().replace(/^www\./, "");
+  const publisher = publisherHost.toLowerCase().replace(/^www\./, "");
+  return host === publisher || host.endsWith(`.${publisher}`);
+}
+
+function isExpectedPublisherUrl(value: string, publisherHost: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.port
+      && hostAllowed(url.hostname, VERIFIED_NEWS_DOMAINS)
+      && samePublisherHost(url.hostname, publisherHost);
+  } catch {
+    return false;
+  }
+}
+
+export async function resolveGoogleNewsArticleUrl(
+  value: string,
+  publisherHost: string,
+  fetcher: typeof fetch = fetch,
+): Promise<string | null> {
+  try {
+    const source = new URL(value);
+    if (!isGoogleNewsUrl(source.toString())) return null;
+    const parts = source.pathname.split("/").filter(Boolean);
+    const articleId = parts.at(-1) ?? "";
+    if (parts.at(-2) !== "articles" || !/^[a-z0-9_-]{10,500}$/i.test(articleId)) return null;
+
+    const page = await fetcher(`https://news.google.com/rss/articles/${articleId}`, {
+      headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": GOOGLE_NEWS_USER_AGENT },
+      signal: AbortSignal.timeout(GOOGLE_RESOLVE_TIMEOUT_MS),
+    });
+    if (!page.ok) return null;
+    const html = await readBounded(page, 800_000);
+    const signature = html.match(/data-n-a-sg=["']([^"']+)["']/i)?.[1];
+    const timestamp = html.match(/data-n-a-ts=["'](\d+)["']/i)?.[1];
+    if (!signature || !timestamp) return null;
+
+    const request = JSON.stringify([
+      "garturlreq",
+      [["X", "X", ["X", "X"], null, null, 1, 1, "US:en", null, 1, null, null, null, null, null, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0],
+      articleId,
+      Number(timestamp),
+      signature,
+    ]);
+    const rpc = await fetcher("https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        "User-Agent": GOOGLE_NEWS_USER_AGENT,
+        Referer: "https://news.google.com/",
+      },
+      body: `f.req=${encodeURIComponent(JSON.stringify([[ ["Fbv4je", request, null, "generic"] ]]))}`,
+      signal: AbortSignal.timeout(GOOGLE_RESOLVE_TIMEOUT_MS),
+    });
+    if (!rpc.ok) return null;
+    const response = await readBounded(rpc, 40_000);
+    const marker = 'garturlres\\",\\"';
+    const start = response.indexOf(marker);
+    if (start < 0) return null;
+    const valueStart = start + marker.length;
+    const end = response.indexOf('\\",', valueStart);
+    if (end <= valueStart) return null;
+    const resolved = response.slice(valueStart, end)
+      .replaceAll("\\u003d", "=")
+      .replaceAll("\\u0026", "&")
+      .replaceAll("\\/", "/");
+    const publisherUrl = new URL(resolved).toString();
+    return isExpectedPublisherUrl(publisherUrl, publisherHost) ? publisherUrl : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchNewsFeed(query: string, latest: boolean, fetcher: typeof fetch): Promise<NewsHit[]> {
   const effectiveQuery = latest ? `${query} when:14d` : query;
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(effectiveQuery)}&hl=en-KE&gl=KE&ceid=KE:en`;
@@ -188,9 +266,12 @@ async function fetchNewsFeed(query: string, latest: boolean, fetcher: typeof fet
 }
 
 async function fetchPublisherArticle(hit: NewsHit, fetcher: typeof fetch): Promise<FetchedArticle | null> {
-  let current = hit.url;
+  let current = isGoogleNewsUrl(hit.url)
+    ? await resolveGoogleNewsArticleUrl(hit.url, hit.publisherHost, fetcher)
+    : hit.url;
+  if (!current || !isExpectedPublisherUrl(current, hit.publisherHost)) return null;
   for (let redirect = 0; redirect <= 4; redirect += 1) {
-    if (!isGoogleNewsUrl(current) && !isAllowedNewsUrl(current)) return null;
+    if (!isExpectedPublisherUrl(current, hit.publisherHost)) return null;
     let response: Response;
     try {
       response = await fetcher(current, {
@@ -205,9 +286,10 @@ async function fetchPublisherArticle(hit: NewsHit, fetcher: typeof fetch): Promi
       const location = response.headers.get("location");
       if (!location || redirect === 4) return null;
       try { current = new URL(location, current).toString(); } catch { return null; }
+      if (!isExpectedPublisherUrl(current, hit.publisherHost)) return null;
       continue;
     }
-    if (!response.ok || !isAllowedNewsUrl(current)) return null;
+    if (!response.ok || !isExpectedPublisherUrl(current, hit.publisherHost)) return null;
     const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
     if (!(contentType.includes("text/html") || contentType.includes("application/xhtml+xml"))) return null;
     let html = "";
@@ -266,7 +348,10 @@ export async function retrieveTelegramPublicSources(
     countByPublisher.set(hit.publisherHost, count + 1);
     if (newsSelected.length >= 8) break;
   }
-  const fetched = await Promise.all(newsSelected.map((hit) => fetchPublisherArticle(hit, fetcher)));
+  const fetched: Array<FetchedArticle | null> = Array(newsSelected.length).fill(null);
+  for (let index = 0; index < Math.min(newsSelected.length, MAX_GOOGLE_ARTICLE_RESOLVES); index += 1) {
+    fetched[index] = await fetchPublisherArticle(newsSelected[index], fetcher);
+  }
   const images: Array<{ url: string; title: string; articleUrl: string; publishedAt: string | null }> = [];
   const seen = new Set(sourceRows.map((source) => source.url));
   for (let index = 0; index < newsSelected.length; index += 1) {
