@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpen, CalendarDays, CheckSquare, Clock3, FileText, Library, MessageCircle, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, CheckSquare, Clock3, FileText, Library, MessageCircle, Newspaper, Sparkles, Users } from "lucide-react";
 import type { Assignment, Lesson, Todo } from "./data/types";
 import ClubPosterCarousel from "./ClubPosterCarousel";
 import HomeDesktop from "./HomeDesktop";
@@ -56,6 +56,7 @@ const mobileFeatureLinks = [
   { id: "timetable", label: "Timetable", icon: CalendarDays },
   { id: "reels", label: "Law Reels", icon: Sparkles },
   { id: "library", label: "Library", icon: Library },
+  { id: "news", label: "News", icon: Newspaper },
   { id: "assignments", label: "Assignments", icon: FileText },
   { id: "assistant", label: "Study assistant", icon: Sparkles },
   { id: "groups", label: "Study groups", icon: Users },
