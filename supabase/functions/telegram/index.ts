@@ -318,11 +318,23 @@ async function legislationText(text: string, chat?: number, user?: User) {
   const actSyncError = await syncBundledLegislation("acts");
   const billSyncError = await syncBundledLegislation("bills");
   if (actSyncError || billSyncError) return safe(actSyncError || billSyncError, "I could not synchronize the legislation catalogue.");
-  const [acts, bills] = await Promise.all([
-    db!.from("acts").select("title,short_title,source_url,sections").or(`title.ilike.%${requested}%,short_title.ilike.%${requested}%`).limit(10),
-    db!.from("bills").select("title,short_title,source_url,clauses").or(`title.ilike.%${requested}%,short_title.ilike.%${requested}%`).limit(10),
-  ]);
-  const act = (acts.data ?? []).find((row: any) => String(row.title ?? "").toLowerCase().includes(requested.toLowerCase()) && Array.isArray(row.sections) && row.sections.some((section: any) => String(section.number).toLowerCase() === number));
+  const titleTerms = [...new Set(requested.toLowerCase().split(/[^a-z0-9]+/).filter((term) => term.length >= 2 && !["the", "of", "act", "acts", "bill", "bills"].includes(term)))].slice(0, 8);
+  const actMatches = new Map<string, any>();
+  const billMatches = new Map<string, any>();
+  for (const term of titleTerms.length ? titleTerms : [requested]) {
+    const pattern = `%${term}%`;
+    const [acts, bills] = await Promise.all([
+      db!.from("acts").select("title,short_title,source_url,sections").or(`title.ilike.${pattern},short_title.ilike.${pattern}`).limit(20),
+      db!.from("bills").select("title,short_title,source_url,clauses").or(`title.ilike.${pattern},short_title.ilike.${pattern}`).limit(20),
+    ]);
+    for (const row of acts.data ?? []) actMatches.set(String(row.title), row);
+    for (const row of bills.data ?? []) billMatches.set(String(row.title), row);
+  }
+  const titleMatches = (row: any) => {
+    const haystack = `${row.title ?? ""} ${row.short_title ?? ""}`.toLowerCase();
+    return titleTerms.every((term) => haystack.includes(term));
+  };
+  const act = [...actMatches.values()].find((row: any) => titleMatches(row) && Array.isArray(row.sections) && row.sections.some((section: any) => String(section.number).toLowerCase() === number));
   if (act) {
     const section = act.sections.find((item: any) => String(item.number).toLowerCase() === number);
     const body = String(section.text ?? section.content ?? "").trim().slice(0, 3400);
@@ -331,7 +343,7 @@ async function legislationText(text: string, chat?: number, user?: User) {
     const explanation = /\b(explain|meaning|simple words|understand)\b/i.test(text) ? `\n\n<b>Plain-language explanation</b>\n${await explainLegalSource(user!, String(act.title), `Section ${section.number}`, body)}` : "";
     return `<b>${html(String(act.title))} — Section ${html(String(section.number))}</b>\n\n${html(body || "No text is stored for this section.")}${explanation}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>\n\nAsk “explain that in simple words” to keep discussing this section.`;
   }
-  const bill = (bills.data ?? []).find((row: any) => String(row.title ?? "").toLowerCase().includes(requested.toLowerCase()) && Array.isArray(row.clauses) && row.clauses.some((clause: any) => String(clause.number).toLowerCase() === number));
+  const bill = [...billMatches.values()].find((row: any) => titleMatches(row) && Array.isArray(row.clauses) && row.clauses.some((clause: any) => String(clause.number).toLowerCase() === number));
   if (bill) {
     const clause = bill.clauses.find((item: any) => String(item.number).toLowerCase() === number);
     const body = String(clause.text ?? clause.content ?? "").trim().slice(0, 3400);
