@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Bot, Copy, Link2, ShieldCheck, Unlink } from "lucide-react";
 import { supabase } from "./data/repository";
 
+const TELEGRAM_BOT_URL = "https://t.me/lawhub_ke_bot";
+
 export default function TelegramLinkPage() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);

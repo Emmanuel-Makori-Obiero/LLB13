@@ -25,7 +25,7 @@ const SEARCH_STOP_WORDS = new Set([
 ]);
 
 const ALLOWED_TITLE_WORDS = new Set([
-  "Kenya", "Kenyan", "Constitution", "Article", "Articles", "Act", "Huduma", "NRB", "National", "Registration", "Bureau", "ID", "Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret", "Nyeri", "Kakamega", "Garissa", "Meru", "Machakos", "Kiambu",
+  "Kenya", "Kenyan", "Constitution", "Article", "Articles", "Act", "Bill", "Bills", "Clause", "Section", "Parliament", "President", "Ruto", "William", "Basic", "Education", "Huduma", "NRB", "National", "Registration", "Bureau", "Identity", "Identification", "Government", "Public", "Participation", "Court", "Judiciary", "ID", "Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret", "Nyeri", "Kakamega", "Garissa", "Meru", "Machakos", "Kiambu",
 ]);
 
 function decodeEntities(value: string): string {
@@ -262,6 +262,44 @@ async function searchEngine(engine: "google" | "bing", query: string, category: 
   } catch {
     return [];
   }
+}
+
+export async function retrieveOfficialLegalSources(question: string, fetcher: typeof fetch = fetch): Promise<RetrievedLegalWhatIfSource[]> {
+  const targets = buildLegalWhatIfSearchTargets(question).filter((target) => target.category !== "public_experience");
+  if (!targets.length) return [];
+  const resultsByTarget = await Promise.all(targets.map(async (target) => {
+    const engines = await Promise.all([
+      searchEngine("google", target.query, target.category, fetcher),
+      searchEngine("bing", target.query, target.category, fetcher),
+    ]);
+    return engines.flat();
+  }));
+  const uniqueHits = new Map<string, SearchHit>();
+  for (const hit of resultsByTarget.flat()) if (!uniqueHits.has(hit.url)) uniqueHits.set(hit.url, hit);
+  const hits = [...uniqueHits.values()];
+  const selected = [
+    ...hits.filter((hit) => hit.category === "legal_authority").slice(0, 3),
+    ...hits.filter((hit) => hit.category === "official_service").slice(0, 4),
+  ];
+  const pages = await Promise.all(selected.map((hit) => fetchAllowedPage(hit, fetcher)));
+  const uniquePages = new Map<string, RetrievedLegalWhatIfSource>();
+  for (const page of pages) if (page && !uniquePages.has(page.ref)) uniquePages.set(page.ref, page);
+  return [...uniquePages.values()].slice(0, 6);
+}
+
+export async function retrievePublicExperienceSources(question: string, fetcher: typeof fetch = fetch): Promise<RetrievedLegalWhatIfSource[]> {
+  const target = buildLegalWhatIfSearchTargets(question).find((item) => item.category === "public_experience");
+  if (!target) return [];
+  const engines = await Promise.all([
+    searchEngine("google", target.query, target.category, fetcher),
+    searchEngine("bing", target.query, target.category, fetcher),
+  ]);
+  const unique = new Map<string, SearchHit>();
+  for (const hit of engines.flat()) if (!unique.has(hit.url)) unique.set(hit.url, hit);
+  const pages = await Promise.all([...unique.values()].slice(0, 2).map((hit) => fetchAllowedPage(hit, fetcher)));
+  const uniquePages = new Map<string, RetrievedLegalWhatIfSource>();
+  for (const page of pages) if (page && !uniquePages.has(page.ref)) uniquePages.set(page.ref, page);
+  return [...uniquePages.values()].slice(0, 2);
 }
 
 export async function retrieveLegalWhatIfSources(question: string, fetcher: typeof fetch = fetch): Promise<RetrievedLegalWhatIfSource[]> {

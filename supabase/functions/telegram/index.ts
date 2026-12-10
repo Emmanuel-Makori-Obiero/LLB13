@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { formatTelegramSourceList, hasExplicitGroupContext, htmlToTelegramPlainText, isAccountLinkStatusQuestion, isAllowedTelegramNewsImageUrl, isGreeting, isGroupMembersRequest, isNaturalUnlinkRequest, parseTelegramCommand, sanitizeHistory, splitTelegramText, type ChatTurn } from "./shared.ts";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -11,13 +12,43 @@ type Group = { id: string; name: string; invite_code: string; leader_id: string;
 type Question = { prompt: string; choices: string[]; correct_index: number; explanation: string; time_seconds: number };
 
 const html = (s: string) => s.replace(/[&<>\"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[x] ?? x));
-const safe = (e: unknown, fallback = "I could not complete that request. Please try again shortly.") => { const m = e instanceof Error ? e.message : String(e ?? ""); if (/permission|leader|admin/i.test(m)) return "You do not have permission to do that."; if (/invite|code/i.test(m)) return "That group code was not recognised. Check it and try again."; if (/already/i.test(m)) return "You are already in a group. Leave it before joining another one."; return /uuid|database|provider|api key|supabase|timeout/i.test(m) ? fallback : m.length < 180 ? m : fallback; };
-async function tg(method: string, body: Record<string, unknown>) { const r = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); if (!r.ok) throw new Error("Telegram delivery failed"); return r.json(); }
+const safe = (e: unknown, fallback = "I could not complete that request. Please try again shortly.") => { const m = e instanceof Error ? e.message : String(e ?? ""); if (/permission|leader|admin/i.test(m)) return "You do not have permission to do that."; if (/invite|code/i.test(m)) return "That group code was not recognised. Check it and try again."; if (/already/i.test(m)) return "You are already in a group. Leave it before joining another one."; return /uuid|database|provider|api key|supabase|timeout|telegram|delivery failed/i.test(m) ? fallback : m.length < 180 ? m : fallback; };
+async function tg(method: string, body: Record<string, unknown> | FormData) {
+  const form = body instanceof FormData;
+  const response = await fetch(`https://api.telegram.org/bot${BOT}/${method}`, { method: "POST", ...(form ? { body } : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload?.ok === false) {
+    const description = String(payload?.description ?? "Telegram rejected the request").replace(/[\r\n\t]/g, " ").slice(0, 180);
+    console.error("Telegram API request rejected", { method, status: response.status, description });
+    throw new Error("Telegram delivery failed");
+  }
+  return payload;
+}
 async function save(chat: number, user: string | null, direction: "inbound" | "outbound", message: string) { await db?.from("telegram_conversations").insert({ telegram_chat_id: chat, user_id: user, direction, message: message.slice(0, 12000) }); }
 async function send(chat: number, user: string | null, text: string) { const blocks = text.split("\n\n"); const chunks: string[] = []; let current = ""; for (const block of blocks) { const candidate = current ? `${current}\n\n${block}` : block; if (candidate.length > 3900 && current) { chunks.push(current); current = block; } else current = candidate; } if (current) chunks.push(current); for (const chunk of chunks) { await tg("sendMessage", { chat_id: chat, text: chunk, parse_mode: "HTML", disable_web_page_preview: true }); await save(chat, user, "outbound", chunk); } }
 async function linked(chat: number): Promise<User | null> { const { data } = await db!.from("telegram_links").select("user_id,telegram_username").eq("telegram_chat_id", chat).limit(1).maybeSingle(); if (data) await db!.from("telegram_links").update({ last_seen_at: new Date().toISOString() }).eq("telegram_chat_id", chat); return data as User | null; }
 async function profile(userId: string) { const { data } = await db!.from("user_directory").select("display_name").eq("user_id", userId).limit(1).maybeSingle(); return data?.display_name || "LawHub member"; }
 async function link(chat: number, code: string, name: string | null) { const { data } = await db!.from("telegram_link_codes").select("id,user_id").eq("code", code.toUpperCase()).is("used_at", null).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle(); if (!data) return "That linking code is invalid or expired. Generate a new one in LawHub."; const { error } = await db!.from("telegram_links").upsert({ telegram_chat_id: chat, user_id: data.user_id, telegram_username: name }); if (error) return "I could not complete the link. Generate a new code and try again."; await db!.from("telegram_link_codes").update({ used_at: new Date().toISOString() }).eq("id", data.id); return "Your Telegram chat is now linked to LawHub."; }
+async function unlink(chat: number) {
+  const { error } = await db!.from("telegram_links").delete().eq("telegram_chat_id", chat);
+  if (error) return safe(error, "I could not unlink this chat. Please try again shortly.");
+  return `This Telegram chat is unlinked. Your LawHub account and saved LawHub records are unchanged. To reconnect, generate a new code in <a href="${APP}/telegram">LawHub → Telegram assistant</a> and send <code>/link CODE</code> here.`;
+}
+async function unlinkAndReply(chat: number, userId: string | null) {
+  const result = await unlink(chat);
+  await send(chat, userId, result);
+  if (!result.startsWith("This Telegram chat is unlinked.")) return;
+  const { error } = await db!.from("telegram_conversations").delete().eq("telegram_chat_id", chat);
+  if (error) {
+    console.error("Telegram chat history reset failed", { message: safe(error) });
+    await send(chat, null, "The account link was removed, but I could not clear the saved Telegram chat history. Please contact LawHub support if you need that history removed.");
+  }
+}
+function linkStatus(user: User | null) {
+  return user
+    ? `Yes. This private Telegram chat is linked to your LawHub account. Send <code>/unlink</code> to disconnect it; this will not delete your LawHub account or its records.`
+    : `No. This private Telegram chat is not linked to a LawHub account. Open <a href="${APP}/telegram">LawHub → Telegram assistant</a> to generate a one-time code, then send <code>/link CODE</code> here.`;
+}
 async function group(userId: string): Promise<Group | null> { const { data: m } = await db!.from("study_group_members").select("group_id,joined_at").eq("user_id", userId).limit(1).maybeSingle(); if (!m) return null; const { data: g } = await db!.from("study_groups").select("id,name,invite_code,leader_id").eq("id", m.group_id).limit(1).maybeSingle(); return g ? { ...g, joined_at: m.joined_at } as Group : null; }
 
 async function postAnnouncement(user: User, text: string) {

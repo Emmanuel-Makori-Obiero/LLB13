@@ -1,10 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { materialVisibleToLevel, normalizeLearnerLevel } from "../_shared/cohort.js";
+import { isReferentialFollowup, sanitizeHistory, type ChatTurn } from "../telegram/shared.ts";
+import { isCurrentNewsRequest, isProceduralLegalQuestion, retrieveTelegramPublicSources, type TelegramPublicSource } from "./sources.ts";
+import { replaceVerifiedOfficeMapMarkers, type CitedLegalWhatIfSource } from "../ai/legalWhatIfSources.ts";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const admin = url && serviceKey ? createClient(url, serviceKey) : null;
 
-type Message = { role: "user" | "assistant" | "system"; content: string };
+type Message = { role: "system" | "user" | "assistant"; content: string };
 type Provider = { name: string; baseUrl: string; model: string; keyEnv: string };
 type AssistantMode = "general" | "study";
 
@@ -14,30 +18,47 @@ const providers: Provider[] = [
   { name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "openrouter/free", keyEnv: "OPENROUTER_API_KEY" },
 ];
 
+const STOP = new Set("the and for are but not you all any can had her was one our out has have this that with from they been were what when where which who whom how why does did into than then them these those will would could should about there their your".split(" "));
+const EXPANSIONS: Record<string, string[]> = {
+  contract: ["contract", "agreement", "offer", "acceptance", "consideration", "terms", "breach"],
+  agreement: ["agreement", "contract", "offer", "acceptance", "consideration"],
+  tort: ["tort", "negligence", "duty", "breach", "damage", "remedy"],
+  negligence: ["negligence", "duty", "breach", "damage", "causation", "remedy"],
+  constitution: ["constitution", "article", "rights", "principles", "government", "sovereignty"],
+  constitutional: ["constitutional", "constitution", "article", "rights", "principles"],
+  property: ["property", "land", "ownership", "title", "possession", "transfer"],
+  criminal: ["criminal", "offence", "actus", "reus", "mens", "rea", "defence", "sentence"],
+  evidence: ["evidence", "proof", "admissibility", "witness", "document", "burden"],
+  employment: ["employment", "labour", "worker", "employee", "employer", "contract", "termination"],
+};
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
-function clip(value: unknown, length: number) { return String(value ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, length); }
-function terms(text: string) { return [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((term) => term.length >= 3))].slice(0, 8); }
-function keys(name: string) {
+
+function clip(value: unknown, length: number): string {
+  return String(value ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, length);
+}
+
+function keys(name: string): string[] {
   const result: string[] = [];
-  for (let i = 1; i <= 20; i += 1) { const value = Deno.env.get(`${name}_${i}`)?.trim(); if (value) result.push(value); }
-  const legacy = Deno.env.get(name)?.trim(); if (legacy) result.push(legacy);
+  for (let i = 1; i <= 20; i += 1) {
+    const value = Deno.env.get(`${name}_${i}`)?.trim();
+    if (value) result.push(value);
+  }
+  const legacy = Deno.env.get(name)?.trim();
+  if (legacy) result.push(legacy);
   return [...new Set(result)];
 }
-async function libraryContext(question: string) {
-  if (!admin) return [];
-  const found = new Map<string, { title: string; citation: string | null; url: string | null }>();
-  for (const term of terms(question)) {
-    const pattern = `%${term}%`;
-    const [materials, documents] = await Promise.all([
-      admin.from("materials").select("id,title,author,type,topic,source,url").or(`title.ilike.${pattern},author.ilike.${pattern},topic.ilike.${pattern},type.ilike.${pattern},source.ilike.${pattern}`).limit(8),
-      admin.from("ai_documents").select("id,title,citation").eq("scope", "library").or(`title.ilike.${pattern},citation.ilike.${pattern}`).limit(8),
-    ]);
-    for (const item of materials.data ?? []) found.set(String(item.id), { title: clip(item.title, 180), citation: [item.author, item.type, item.topic, item.source].filter(Boolean).join(" · ") || null, url: item.url ?? null });
-    for (const item of documents.data ?? []) found.set(String(item.id), { title: clip(item.title, 180), citation: clip(item.citation, 300) || null, url: null });
+
+function toTsQuery(text: string): string {
+  const raw = (text.toLowerCase().match(/[a-z]{3,}|\d{1,3}/g) ?? []).filter((term) => !STOP.has(term));
+  const terms = new Set<string>();
+  for (const token of raw) {
+    terms.add(token);
+    for (const related of EXPANSIONS[token] ?? []) terms.add(related);
   }
-  return [...found.values()].slice(0, 8);
+  return [...terms].slice(0, 24).join(" | ");
 }
 async function callProvider(provider: Provider, key: string, messages: Message[], mode: AssistantMode) {
   const response = await fetch(`${provider.baseUrl}/chat/completions`, {
@@ -48,8 +69,8 @@ async function callProvider(provider: Provider, key: string, messages: Message[]
   });
   if (!response.ok) throw new Error(`${provider.name} returned ${response.status}`);
   const payload = await response.json();
-  const answer = clip(payload?.choices?.[0]?.message?.content, 7000);
-  if (!answer) throw new Error(`${provider.name} returned no answer`);
+  const answer = cleanAnswer(clip(payload?.choices?.[0]?.message?.content, 8000));
+  if (!answer) throw new Error(`${provider.name} returned no usable user-facing answer`);
   return answer;
 }
 async function answer(userId: string, question: string, history: Message[], mode: AssistantMode, verifiedContext: string) {
