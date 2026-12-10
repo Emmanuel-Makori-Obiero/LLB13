@@ -30,6 +30,7 @@ import {
   FolderOpen,
   Image as ImageIcon,
   KeyRound,
+  LockKeyhole,
   Gavel,
   GraduationCap,
   Grip,
@@ -419,6 +420,7 @@ const viewFromPath = () => {
   if (path.startsWith("units/")) return "unit";
   if (path.startsWith("library/materials/")) return "reader";
   if (path.startsWith("playlist/")) return "public-playlist";
+  if (path.startsWith("share/reel/")) return "reels";
   return path && validViews.has(path) ? path : "dashboard";
 };
 const statusOrder: AssignmentStatus[] = [
@@ -1345,6 +1347,32 @@ function App() {
     );
   if (recovering && userEmail)
     return <ResetPasswordPage onDone={() => setRecovering(false)} />;
+  if (!userEmail && view === "reader") {
+    const returnToDocument = () => window.sessionStorage.setItem("group13-post-auth-path", `${window.location.pathname}${window.location.search}`);
+    return (
+      <main className="auth-page" aria-labelledby="document-access-title">
+        <section className="auth-card card card-pad document-access-card">
+          <LockKeyhole size={30} aria-hidden="true" />
+          <p className="eyebrow">LawHub Library</p>
+          <h1 id="document-access-title">This document is available to LawHub members</h1>
+          <p>The link opens the exact Library document and its original Supabase file inside LawHub. Create a free account first, or sign in if you already have one, so we can check your access and keep the document private.</p>
+          <h2>How to use the LawHub Telegram bot</h2>
+          <ol>
+            <li>Create your LawHub account or sign in.</li>
+            <li>Open the <a href="https://t.me/lawhub_ke_bot" target="_blank" rel="noreferrer">LawHub Telegram bot</a>.</li>
+            <li>In LawHub, open Telegram assistant, generate a one-time code, and send the bot the command <code>/link YOUR_CODE</code>.</li>
+            <li>Return to this document link. Your account access will be checked before the exact file opens.</li>
+          </ol>
+          <a className="secondary-button" href="https://t.me/lawhub_ke_bot" target="_blank" rel="noreferrer">Open LawHub Telegram bot</a>
+          <div className="auth-actions">
+            <button className="primary-button" type="button" onClick={() => { returnToDocument(); setPage("signup"); }}>Create an account</button>
+            <button className="secondary-button" type="button" onClick={() => { returnToDocument(); setPage("login"); }}>Sign in</button>
+          </div>
+          <button className="link-button" type="button" onClick={() => setPage("dashboard")}>Back to LawHub home</button>
+        </section>
+      </main>
+    );
+  }
   if (userEmail && usernameChecked && !usernamePromptOpen && showLandingPreview && window.location.pathname === "/")
     return (
       <LandingPage

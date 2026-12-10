@@ -18,7 +18,7 @@ function loadBookmarks(): string[] {
   try { const value: unknown = JSON.parse(localStorage.getItem(bookmarksKey) || "[]"); return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []; } catch { return []; }
 }
 function rowToBill(row: Record<string, unknown>): Bill {
-  return { id: String(row.id), title: String(row.title ?? ""), shortTitle: String(row.short_title ?? ""), billNumber: String(row.bill_number ?? ""), gazetteIssue: String(row.gazette_issue ?? ""), gazetteDate: String(row.gazette_date ?? ""), edition: String(row.edition ?? ""), source: String(row.source ?? ""), sourceUrl: String(row.source_url ?? ""), preamble: String(row.preamble ?? ""), memorandum: String(row.memorandum ?? ""), clauses: (row.clauses ?? []) as BillClause[], proposedText: (row.proposed_text ?? {}) as Bill["proposedText"], created_by: typeof row.created_by === "string" ? row.created_by : undefined };
+  return { id: String(row.id), title: String(row.title ?? ""), shortTitle: String(row.short_title ?? ""), billNumber: String(row.bill_number ?? ""), gazetteIssue: String(row.gazette_issue ?? ""), gazetteDate: String(row.gazette_date ?? ""), edition: String(row.edition ?? ""), source: String(row.source ?? ""), sourceUrl: String(row.source_url ?? ""), preamble: String(row.preamble ?? ""), memorandum: String(row.memorandum ?? ""), clauses: (row.clauses ?? []) as BillClause[], proposedText: (row.proposed_text ?? {}) as Bill["proposedText"], sourceText: String(row.source_text ?? ""), created_by: typeof row.created_by === "string" ? row.created_by : undefined };
 }
 
 export default function BillsPage({ isAdmin }: { isAdmin: boolean }) {
@@ -37,6 +37,7 @@ export default function BillsPage({ isAdmin }: { isAdmin: boolean }) {
     ...selectedBill.clauses.map((clause) => ({ id: `clause-${clause.number}`, kind: "clause" as const, number: clause.number, title: clause.title, target: clause.target, text: clause.text })),
     { id: "memorandum", kind: "memorandum", title: "Memorandum of Objects and Reasons", text: selectedBill.memorandum },
     ...Object.entries(selectedBill.proposedText).map(([key, text]) => ({ id: `proposed-${key}`, kind: "proposed" as const, title: `Proposed text: ${key.replace(/([A-Z])/g, " $1")}`, text })),
+    ...(selectedBill.sourceText ? [{ id: "source-text", kind: "memorandum" as const, title: "Complete preserved source text", text: selectedBill.sourceText }] : []),
   ], [selectedBill]);
   const normalized = query.trim().toLowerCase();
   const matchingEntries = normalized ? entries.filter((entry) => `${entry.number ?? ""} ${entry.title} ${entry.target ?? ""} ${entry.text}`.toLowerCase().includes(normalized)) : entries;
@@ -44,7 +45,7 @@ export default function BillsPage({ isAdmin }: { isAdmin: boolean }) {
 
   const loadBills = async () => {
     if (!supabase) return;
-    const { data, error } = await supabase.from("bills").select("id,title,short_title,bill_number,gazette_issue,gazette_date,edition,source,source_url,preamble,memorandum,clauses,proposed_text,created_by").order("updated_at", { ascending: false }).limit(100);
+    const { data, error } = await supabase.from("bills").select("id,title,short_title,bill_number,gazette_issue,gazette_date,edition,source,source_url,preamble,memorandum,clauses,proposed_text,source_text,created_by").order("updated_at", { ascending: false }).limit(100);
     if (error) { setMessage(`Could not load saved Bills: ${error.message}`); return; }
     const savedBills = (data ?? []).map((row) => rowToBill(row as Record<string, unknown>)).filter((bill) => !seededBills.some((seed) => bill.title === seed.title));
     setBills([...seededBills, ...savedBills]);
@@ -66,7 +67,7 @@ export default function BillsPage({ isAdmin }: { isAdmin: boolean }) {
       setBusyStep("Saving the structured Bill to the library…");
       const { data: user } = await supabase.auth.getUser();
       if (!user.user) throw new Error("Please sign in again before adding a Bill.");
-      const { data, error } = await supabase.from("bills").insert({ title: parsed.title, short_title: parsed.shortTitle, bill_number: parsed.billNumber, gazette_issue: parsed.gazetteIssue, gazette_date: parsed.gazetteDate, edition: parsed.edition, source: parsed.source, source_url: parsed.sourceUrl, preamble: parsed.preamble, memorandum: parsed.memorandum, clauses: parsed.clauses, proposed_text: parsed.proposedText, created_by: user.user.id }).select("id,title,short_title,bill_number,gazette_issue,gazette_date,edition,source,source_url,preamble,memorandum,clauses,proposed_text,created_by").single();
+      const { data, error } = await supabase.from("bills").insert({ title: parsed.title, short_title: parsed.shortTitle, bill_number: parsed.billNumber, gazette_issue: parsed.gazetteIssue, gazette_date: parsed.gazetteDate, edition: parsed.edition, source: parsed.source, source_url: parsed.sourceUrl, preamble: parsed.preamble, memorandum: parsed.memorandum, clauses: parsed.clauses, proposed_text: parsed.proposedText, source_text: parsed.sourceText ?? text, created_by: user.user.id }).select("id,title,short_title,bill_number,gazette_issue,gazette_date,edition,source,source_url,preamble,memorandum,clauses,proposed_text,source_text,created_by").single();
       if (error) throw new Error(error.message);
       const savedBill = rowToBill(data as Record<string, unknown>);
       setBills((current) => [savedBill, ...current.filter((bill) => bill.id !== savedBill.id)]); setSelectedBillId(savedBill.id); setSelectedEntryId(null); setMessage(`${savedBill.title} added with ${savedBill.clauses.length} structured clauses.`);

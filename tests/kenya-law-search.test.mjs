@@ -11,6 +11,15 @@ const searchSources = readFileSync(new URL("../supabase/functions/kenya-law-sear
 const page = readFileSync(new URL("../src/KenyaLawCasesPage.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/kenya-law.css", import.meta.url), "utf8");
 
+test("Telegram internal case searches validate the service key and linked user", () => {
+  assert.match(worker, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(worker, /request\.headers\.get\("x-lawhub-internal-key"\) === serviceKey/);
+  assert.match(worker, /request\.headers\.get\("x-lawhub-user-id"\)/);
+  assert.match(worker, /auth\.admin\.getUserById\(userId\)/);
+  assert.match(worker, /Please sign in before searching case law/);
+  assert.ok(worker.indexOf('request.headers.get("x-lawhub-internal-key") === serviceKey') < worker.indexOf("auth.admin.getUserById(userId)"));
+});
+
 test("case search accepts any official Kenya Law judgment link, including relative links", () => {
   const html = `
     <a href="/akn/ke/judgment/kehc/2024/13655/eng@2024-10-25">Example Constitutional Petition E001 of 2024 [2024] KEHC 13655 (KLR)</a>
