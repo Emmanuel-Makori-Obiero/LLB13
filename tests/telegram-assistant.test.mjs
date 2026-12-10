@@ -22,6 +22,7 @@ import {
   isAllowedArticleImage,
   isAllowedNewsUrl,
   isCurrentNewsRequest,
+  currentNewsSources,
   isProceduralLegalQuestion,
   newsSearchQuery,
   parseGoogleNewsRss,
@@ -109,6 +110,9 @@ test("news retrieval limits sources to known publishers and safe HTTPS images", 
   assert.equal(isAllowedArticleImage("https://images.nation.africa/image.jpg", "https://nation.africa/article"), true);
   assert.equal(isAllowedArticleImage("https://evil.example/image.jpg", "https://nation.africa/article"), false);
   assert.equal(isCurrentNewsRequest("What is the latest news on the Bill?"), true);
+  const mixedSources = [{ kind: "library", title: "Grit" }, { kind: "news_report", title: "Current report" }];
+  assert.deepEqual(currentNewsSources("Latest news", mixedSources), [mixedSources[1]]);
+  assert.deepEqual(currentNewsSources("Explain Grit", mixedSources), mixedSources);
   assert.equal(isProceduralLegalQuestion("How do I replace my national ID?"), true);
   assert.equal(isProceduralLegalQuestion("How do I get a first ID?"), true);
 });

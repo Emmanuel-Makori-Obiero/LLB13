@@ -255,11 +255,14 @@ async function fetchNewsFeed(query: string, latest: boolean, fetcher: typeof fet
     const hits = parseGoogleNewsRss(await readBounded(response, MAX_FEED_BYTES));
     const maxAgeMs = latest ? 14 * 86400000 : 90 * 86400000;
     const now = Date.now();
-    return hits.filter((hit) => {
+    const recentHits = hits.filter((hit) => {
       if (!hit.publishedAt) return !latest;
       const age = now - new Date(hit.publishedAt).getTime();
       return age >= -86400000 && age <= maxAgeMs;
     });
+    return latest
+      ? recentHits.sort((left, right) => new Date(right.publishedAt ?? 0).getTime() - new Date(left.publishedAt ?? 0).getTime())
+      : recentHits;
   } catch {
     return [];
   }
@@ -313,6 +316,10 @@ function toTelegramSource(source: RetrievedLegalWhatIfSource): TelegramPublicSou
 
 export function isCurrentNewsRequest(question: string): boolean {
   return LATEST_RE.test(question);
+}
+
+export function currentNewsSources<T extends { kind: string }>(question: string, sources: T[]): T[] {
+  return isCurrentNewsRequest(question) ? sources.filter((source) => source.kind === "news_report") : sources;
 }
 
 export function isProceduralLegalQuestion(question: string): boolean {

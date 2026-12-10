@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { materialVisibleToLevel, normalizeLearnerLevel } from "../_shared/cohort.js";
 import { isReferentialFollowup, sanitizeHistory, type ChatTurn } from "../telegram/shared.ts";
-import { isCurrentNewsRequest, isProceduralLegalQuestion, retrieveTelegramPublicSources, type TelegramPublicSource } from "./sources.ts";
+import { currentNewsSources, isCurrentNewsRequest, isProceduralLegalQuestion, retrieveTelegramPublicSources, type TelegramPublicSource } from "./sources.ts";
 import { replaceVerifiedOfficeMapMarkers, type CitedLegalWhatIfSource } from "../ai/legalWhatIfSources.ts";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
@@ -188,8 +188,9 @@ async function answer(userId: string | null, question: string, history: ChatTurn
   const learnerLevel = normalizeLearnerLevel(metadata.learner_level);
   const preference = metadata.learning_preference;
   const contextQuery = libraryQuestion(question, history);
+  const currentNews = isCurrentNewsRequest(question);
   const [library, publicResult] = await Promise.all([
-    libraryContext(contextQuery, learnerLevel),
+    currentNews ? Promise.resolve([] as Source[]) : libraryContext(contextQuery, learnerLevel),
     retrieveTelegramPublicSources(question, history).catch(() => ({ sources: [], images: [] })),
   ]);
   let nextSource = library.length + 1;
@@ -202,7 +203,15 @@ async function answer(userId: string | null, question: string, history: ChatTurn
     kind: source.kind,
     publishedAt: source.publishedAt,
   }));
-  const sources = [...library, ...external].slice(0, 14);
+  const sources = currentNewsSources(question, [...library, ...external].slice(0, 14));
+  if (currentNews && sources.length === 0) {
+    return {
+      answer: "I couldn’t retrieve a recent, verified Kenyan news report just now. Please try again shortly, or ask about a topic such as education, Parliament, or courts.",
+      sources: [],
+      images: [],
+      provider: "none",
+    };
+  }
   const system = systemInstruction(sources, question, learnerLevel, preference);
   const messages: Message[] = [system, ...sanitizeHistory(history, 6, 1800), { role: "user", content: question }];
   const attempts: string[] = [];
