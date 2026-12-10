@@ -293,8 +293,25 @@ async function legislationCatalog(text: string) {
   if (wantsBills) sections.push(`<b>Available Bills (${allBills.length})</b>\n${allBills.map((row: any, i: number) => `${i + 1}. <b>${html(String(row.title))}</b>${row.short_title || row.shortTitle ? ` — ${html(String(row.short_title || row.shortTitle))}` : ""}${row.bill_number || row.billNumber ? `\nBill number: ${html(String(row.bill_number || row.billNumber))}` : ""}${row.gazette_date || row.gazetteDate ? ` · Gazette: ${html(String(row.gazette_date || row.gazetteDate))}` : ""}${row.source_url || row.sourceUrl ? `\n<a href="${html(String(row.source_url || row.sourceUrl))}">Source</a>` : ""}`).join("\n\n") || "No Bills are currently stored."}`);
   return `${sections.join("\n\n")}\n\nTo read text, say: <i>open section 3 of the Penal Code Act</i> or <i>open clause 2 of the Finance Bill</i>.`;
 }
-async function legislationText(text: string) {
-  const match = text.match(/\b(?:open|read|show)\s+(?:section|clause)\s+([\w().-]+)\s+of\s+(?:the\s+)?(.+?)(?:\s+act|\s+bill)?\s*$/i);
+async function saveLegalContext(chat: number, user: User, title: string, label: string, body: string, source: string) {
+  await db!.from("telegram_context").upsert({ telegram_chat_id: chat, user_id: user.user_id, document_title: title, source, source_url: source, provision_label: label, provision_number: Number(label.match(/\d+/)?.[0] ?? "0") || null, source_text: body, updated_at: new Date().toISOString() });
+}
+async function legalFollowUp(chat: number, user: User, text: string) {
+  if (!/\b(explain that|explain this|what does (that|this) mean|in simple words|repeat (that|the source))\b/i.test(text)) return null;
+  const { data } = await db!.from("telegram_context").select("document_title,source,provision_label,source_text").eq("telegram_chat_id", chat).eq("user_id", user.user_id).limit(1).maybeSingle();
+  if (!data) return "I do not have a previous legal provision in this chat. Ask for a section or clause first.";
+  const explanation = /\b(explain|what does|simple words)\b/i.test(text) ? `\n\n<b>Plain-language explanation</b>\n${await explainLegalSource(user, String(data.document_title), String(data.provision_label), String(data.source_text))}` : "";
+  return `<b>${html(String(data.document_title))}</b>\n\n<b>${html(String(data.provision_label))}</b>\n\n${html(String(data.source_text).slice(0, 3400))}${explanation}\n\nSource: <a href="${html(String(data.source))}">${html(String(data.source))}</a>`;
+}
+async function explainLegalSource(user: User, title: string, label: string, sourceText: string) {
+  try {
+    return html(await ai(user, `Explain the following verified ${label} from ${title} in simple language for a law student. Use only the quoted source. Do not add facts, authorities, or conclusions that are not supported by it. State clearly if the wording is incomplete or unclear.\n\nVERIFIED SOURCE:\n${sourceText.slice(0, 9000)}`));
+  } catch {
+    return `This provision states a rule or legal effect in ${html(title)}. The quoted wording is the verified source; this explanation is only a study aid and does not replace the full Act, Bill, or later amendments.`;
+  }
+}
+async function legislationText(text: string, chat?: number, user?: User) {
+  const match = text.match(/\b(?:(?:open|read|show|find|get|what\s+is)\s+)?(?:section|clause)\s+([\w().-]+)\s+of\s+(?:the\s+)?(.+?)(?:\s+act|\s+bill)?\s*$/i);
   if (!match) return "Tell me the section or clause and title, for example: <i>open section 3 of the Penal Code Act</i>.";
   const number = match[1].toLowerCase();
   const requested = match[2].trim();
@@ -310,14 +327,18 @@ async function legislationText(text: string) {
     const section = act.sections.find((item: any) => String(item.number).toLowerCase() === number);
     const body = String(section.text ?? section.content ?? "").trim().slice(0, 3400);
     const source = act.source_url || act.sourceUrl || `${APP}/acts`;
-    return `<b>${html(String(act.title))} — Section ${html(String(section.number))}</b>\n\n${html(body || "No text is stored for this section.")}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>`;
+    if (chat && user) await saveLegalContext(chat, user, String(act.short_title || act.title), `Section ${section.number}`, body || "No text is stored for this section.", String(source));
+    const explanation = /\b(explain|meaning|simple words|understand)\b/i.test(text) ? `\n\n<b>Plain-language explanation</b>\n${await explainLegalSource(user!, String(act.title), `Section ${section.number}`, body)}` : "";
+    return `<b>${html(String(act.title))} — Section ${html(String(section.number))}</b>\n\n${html(body || "No text is stored for this section.")}${explanation}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>\n\nAsk “explain that in simple words” to keep discussing this section.`;
   }
   const bill = (bills.data ?? []).find((row: any) => String(row.title ?? "").toLowerCase().includes(requested.toLowerCase()) && Array.isArray(row.clauses) && row.clauses.some((clause: any) => String(clause.number).toLowerCase() === number));
   if (bill) {
     const clause = bill.clauses.find((item: any) => String(item.number).toLowerCase() === number);
     const body = String(clause.text ?? clause.content ?? "").trim().slice(0, 3400);
     const source = bill.source_url || bill.sourceUrl || `${APP}/bills`;
-    return `<b>${html(String(bill.title))} — Clause ${html(String(clause.number))}</b>\n\n${html(body || "No text is stored for this clause.")}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>`;
+    if (chat && user) await saveLegalContext(chat, user, String(bill.short_title || bill.title), `Clause ${clause.number}`, body || "No text is stored for this clause.", String(source));
+    const explanation = /\b(explain|meaning|simple words|understand)\b/i.test(text) ? `\n\n<b>Plain-language explanation</b>\n${await explainLegalSource(user!, String(bill.title), `Clause ${clause.number}`, body)}` : "";
+    return `<b>${html(String(bill.title))} — Clause ${html(String(clause.number))}</b>\n\n${html(body || "No text is stored for this clause.")}${explanation}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>\n\nAsk “explain that in simple words” to keep discussing this clause.`;
   }
   return `I could not find section/clause ${html(match[1])} in <i>${html(requested)}</i>. Say <i>list Acts</i> or <i>list Bills</i> to see the exact available titles.`;
 }
@@ -375,7 +396,8 @@ async function handle(update: any) { const message = update.message; const chat 
    if (/\b(scheduled|upcoming|cause list|court schedule)\b/i.test(text)) { const result = await scheduledCases(text); const rows = result.results.map((x: any, i: number) => `${i + 1}. <b>${html(String(x.title ?? "Court schedule"))}</b>\n${html(String(x.court ?? "Kenyan court"))}${x.dateRange ? ` · ${html(String(x.dateRange))}` : ""}\n<a href="${html(String(x.url))}">Open official cause list</a>`); return send(chat, user.user_id, rows.length ? `<b>Official scheduled court cases</b>\n\n${rows.join("\n\n")}\n\n<a href="https://causelist.court.go.ke/causelist">Open Judiciary portal</a>` : "No matching public cause lists were returned. Try ‘upcoming court cases’ or a station name."); }
    const gr = await groups(user, text); if (gr) return send(chat, user.user_id, gr);
    if (/\b(which|what|show|tell).{0,30}\b(group|groups)\b|\bmy group\b/i.test(text)) { const g = await group(user.user_id); return send(chat, user.user_id, g ? `<b>${html(g.name)}</b>` : "You are not currently in a LawHub study group."); }
-   if (/\b(?:open|read|show)\s+(?:section|clause)\s+[\w().-]+\s+of\s+/i.test(text)) return send(chat, user.user_id, await legislationText(text));
+   const followUpAnswer = await legalFollowUp(chat, user, text); if (followUpAnswer) return send(chat, user.user_id, followUpAnswer);
+   if (/\b(?:(?:open|read|show|find|get|what\s+is)\s+)?(?:section|clause)\s+[\w().-]+\s+of\s+/i.test(text)) return send(chat, user.user_id, await legislationText(text, chat, user));
    if (/\b(?:list|show|view|display|what)\b.{0,30}\b(?:all\s+)?(?:acts?|bills?)\b|\b(?:acts?|bills?)\b.{0,25}\b(?:available|catalogue|catalog|library)\b/i.test(text)) return send(chat, user.user_id, await legislationCatalog(text));
    if (/\b(?:how many|number of|count of|total|totals?)\b.{0,40}\b(?:acts?|bills?)\b|\b(?:acts?|bills?)\b.{0,40}\b(?:how many|number|count|total)\b/i.test(text)) return send(chat, user.user_id, await legislationCounts(text));
    if (/\b(case|cases|case law|judgment|authority)\b/i.test(text) && needsAiReasoning(text)) return send(chat, user.user_id, html(await ai(user, `Reason carefully about this Kenyan legal question. Distinguish established law from uncertainty, avoid inventing authorities, and structure the answer clearly with issue, rule, application, and conclusion where appropriate. Question: ${text}`)));
