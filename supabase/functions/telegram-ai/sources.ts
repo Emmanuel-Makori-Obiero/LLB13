@@ -247,24 +247,28 @@ export async function resolveGoogleNewsArticleUrl(
 
 async function fetchNewsFeed(query: string, latest: boolean, fetcher: typeof fetch): Promise<NewsHit[]> {
   const effectiveQuery = latest ? `${query} when:14d` : query;
-  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(effectiveQuery)}&hl=en-KE&gl=KE&ceid=KE:en`;
-  try {
-    const response = await fetcher(url, { headers: { Accept: "application/rss+xml,application/xml,text/xml", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
-    if (!response.ok) return [];
-    const hits = parseGoogleNewsRss(await readBounded(response, MAX_FEED_BYTES));
-    const maxAgeMs = latest ? 14 * 86400000 : 90 * 86400000;
-    const now = Date.now();
-    const recentHits = hits.filter((hit) => {
-      if (!hit.publishedAt) return !latest;
-      const age = now - new Date(hit.publishedAt).getTime();
-      return age >= -86400000 && age <= maxAgeMs;
-    });
-    return latest
-      ? recentHits.sort((left, right) => new Date(right.publishedAt ?? 0).getTime() - new Date(left.publishedAt ?? 0).getTime())
-      : recentHits;
-  } catch {
-    return [];
+  const feedUrls = [
+    `https://news.google.com/rss/search?q=${encodeURIComponent(effectiveQuery)}&hl=en-KE&gl=KE&ceid=KE:en`,
+    `https://news.google.com/rss/search?q=${encodeURIComponent(effectiveQuery)}&hl=en-US&gl=US&ceid=US:en`,
+  ];
+  const maxAgeMs = latest ? 14 * 86400000 : 90 * 86400000;
+  const now = Date.now();
+  for (const url of feedUrls) {
+    try {
+      const response = await fetcher(url, { headers: { Accept: "application/rss+xml,application/xml,text/xml", "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
+      if (!response.ok) continue;
+      const hits = parseGoogleNewsRss(await readBounded(response, MAX_FEED_BYTES));
+      const recentHits = hits.filter((hit) => {
+        if (!hit.publishedAt) return !latest;
+        const age = now - new Date(hit.publishedAt).getTime();
+        return age >= -86400000 && age <= maxAgeMs;
+      });
+      if (recentHits.length) return latest
+        ? recentHits.sort((left, right) => new Date(right.publishedAt ?? 0).getTime() - new Date(left.publishedAt ?? 0).getTime())
+        : recentHits;
+    } catch { /* try the next regional feed */ }
   }
+  return [];
 }
 
 async function fetchPublisherArticle(hit: NewsHit, fetcher: typeof fetch): Promise<FetchedArticle | null> {
