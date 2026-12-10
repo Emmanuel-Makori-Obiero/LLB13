@@ -15,6 +15,7 @@ const SEARCH_STOP_WORDS = new Set([
 
 const SAFE_PUBLIC_SEARCH_TERMS = new Set([
   "Kenya", "Kenyan", "Basic", "Education", "Bill", "Bills", "Clause", "Section", "Article", "Articles", "Act", "Acts", "Parliament", "President", "Ruto", "William", "Raila", "Odinga", "Kindiki", "Kithure", "Gachagua", "Rigathi", "Mudavadi", "Musalia", "Wetangula", "Moses", "Constitution", "Government", "Public", "Participation", "Court", "Judiciary", "Huduma", "National", "Registration", "Bureau", "Identity", "Identification", "Nairobi", "Mombasa", "Kisumu", "Nakuru", "Eldoret", "Nyeri", "Kakamega", "Garissa", "Meru", "Machakos", "Kiambu", "Reuters", "BBC", "AP",
+  "Economy", "Economic", "Economics", "Business", "Finance", "Financial", "Markets", "Inflation", "Trade", "Technology", "Tech", "Science", "Health", "Sports", "Football", "Climate", "Environment", "Energy", "Agriculture", "World", "Africa", "Culture", "Entertainment", "Security", "Transport", "Infrastructure", "AI", "Artificial", "Intelligence", "OpenAI", "Google", "Apple", "Microsoft", "Samsung", "Tesla",
 ]);
 
 export const VERIFIED_TELEGRAM_NEWS_DOMAINS = [
@@ -90,7 +91,7 @@ export function sanitizeHistory(turns: ChatTurn[], limit = 6, contentLimit = 160
     .slice(-limit);
 }
 
-export function topicOnlySearchQuery(question: string): string {
+export function topicOnlySearchQuery(question: string, allowProperNouns = false): string {
   let safe = question
     .replace(/https?:\/\/\S+/gi, " ")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, " ")
@@ -102,7 +103,7 @@ export function topicOnlySearchQuery(question: string): string {
   const words = safe.match(/[A-Za-z][A-Za-z'-]*/g) ?? [];
   const terms = words.filter((word) => {
     if (SEARCH_STOP_WORDS.has(word.toLowerCase())) return false;
-    return !/^[A-Z][a-z]{2,}$/.test(word) || SAFE_PUBLIC_SEARCH_TERMS.has(word);
+    return allowProperNouns || !/^[A-Z][a-z]{2,}$/.test(word) || SAFE_PUBLIC_SEARCH_TERMS.has(word);
   }).slice(0, 12);
   return terms.join(" ").slice(0, 180).trim();
 }

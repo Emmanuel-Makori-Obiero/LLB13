@@ -24,6 +24,7 @@ import {
   isCurrentNewsRequest,
   currentNewsSources,
   isProceduralLegalQuestion,
+  extractTelegramNewsArticle,
   newsSearchQuery,
   parseGoogleNewsRss,
   resolveGoogleNewsArticleUrl,
@@ -96,8 +97,15 @@ test("public search topics retain legal actors while omitting personal identifie
   assert.match(topic, /Ruto/);
   assert.match(topic, /Basic Education Bill/);
   assert.doesNotMatch(topic, /Alice|Obiero|alice@example\.com|123456789/);
-  assert.match(newsSearchQuery("latest news about Ruto"), /Ruto.*Kenya/);
-  assert.match(newsSearchQuery("Latest bill signed"), /bill.*signed.*Kenya/i);
+  assert.match(newsSearchQuery("latest news about Ruto"), /Ruto/);
+  assert.doesNotMatch(newsSearchQuery("latest news about Ruto"), /Kenya/i);
+  assert.match(newsSearchQuery("/news economics"), /economics/i);
+  assert.match(newsSearchQuery("/news technology"), /technology/i);
+  assert.match(newsSearchQuery("/news Apple"), /Apple/);
+  assert.match(newsSearchQuery("/news Donald Trump"), /Donald Trump/);
+  assert.match(newsSearchQuery("/news Lionel Messi"), /Lionel Messi/);
+  assert.match(newsSearchQuery("Latest bill signed"), /bill.*signed/i);
+  assert.doesNotMatch(newsSearchQuery("Latest bill signed"), /Kenya/i);
   assert.match(newsSearchQuery("summarize that", [{ role: "user", content: "Ruto signed the Basic Education Bill" }]), /Ruto.*Basic.*Education.*Bill/);
   assert.match(newsSearchQuery("Summarize and explain it", [{ role: "user", content: "What does clause 4 of the Basic Education Bill say?" }]), /clause.*Basic.*Education.*Bill/i);
 });
@@ -180,4 +188,31 @@ test("Google News article IDs resolve only to the listed publisher and yield saf
   assert.equal(result.images[0].articleUrl, articleUrl);
   assert.equal(calls.filter((url) => url.includes("batchexecute")).length, 1);
   assert.equal(await resolveGoogleNewsArticleUrl(rssUrl, "nation.africa", fetcher), null);
+});
+
+test("direct article extraction returns verified publisher text and image without calling search", async () => {
+  const articleUrl = "https://reuters.com/world/example-story";
+  const imageUrl = "https://reuters.com/world/image.jpg";
+  let calls = 0;
+  const fetcher = async (input) => {
+    calls += 1;
+    assert.equal(new URL(typeof input === "string" ? input : input.url).toString(), articleUrl);
+    return new Response(`<html><head><title>Example article</title><meta property="og:image" content="${imageUrl}"></head><article>${"Verified article text. ".repeat(14)}</article></html>`, { headers: { "content-type": "text/html" } });
+  };
+  const result = await retrieveTelegramPublicSources(`/extractnews ${articleUrl}`, [], fetcher);
+  assert.equal(calls, 1);
+  assert.equal(result.sources[0].kind, "news_report");
+  assert.equal(result.sources[0].url, articleUrl);
+  assert.match(result.sources[0].content, /Verified article text/);
+  assert.equal(result.images[0].url, imageUrl);
+  assert.equal(result.images[0].articleUrl, articleUrl);
+  assert.equal(isCurrentNewsRequest(`/extractnews ${articleUrl}`), true);
+});
+
+test("direct article extraction rejects non-HTTPS and unapproved publishers before fetching", async () => {
+  let calls = 0;
+  const fetcher = async () => { calls += 1; return new Response("Not found", { status: 404 }); };
+  assert.equal(await extractTelegramNewsArticle("https://fake-news.example/article", fetcher), null);
+  assert.equal(await extractTelegramNewsArticle("http://nation.africa/article", fetcher), null);
+  assert.equal(calls, 0);
 });

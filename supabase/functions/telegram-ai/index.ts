@@ -206,7 +206,7 @@ async function answer(userId: string | null, question: string, history: ChatTurn
   const sources = currentNewsSources(question, [...library, ...external].slice(0, 14));
   if (currentNews && sources.length === 0) {
     return {
-      answer: "I couldn’t retrieve a recent, verified Kenyan news report just now. Please try again shortly, or ask about a topic such as education, Parliament, or courts.",
+      answer: "I couldn’t retrieve a recent, verified news report just now. Please try again shortly, or ask about a topic such as economics, technology, health, sports, or education.",
       sources: [],
       images: [],
       provider: "none",
@@ -247,10 +247,21 @@ Deno.serve(async (request) => {
   if (!admin) return json({ error: "AI service is unavailable" }, 503);
   const internalKey = request.headers.get("x-lawhub-internal-key") ?? "";
   const requestedUserId = request.headers.get("x-lawhub-user-id")?.trim() ?? "";
+  const telegramChatId = request.headers.get("x-lawhub-telegram-chat-id")?.trim() ?? "";
   if (!internalKey || internalKey !== serviceKey || (requestedUserId && !/^[0-9a-f-]{36}$/i.test(requestedUserId))) return json({ error: "Sign in to use the assistant." }, 401);
   if (requestedUserId) {
     const { data: account } = await admin.auth.admin.getUserById(requestedUserId);
     if (!account.user) return json({ error: "Sign in to use the assistant." }, 401);
+  } else {
+    if (!/^-?\d{1,20}$/.test(telegramChatId)) return json({ error: "Open a private chat with the assistant." }, 401);
+    const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count, error } = await admin.from("telegram_conversations").select("id", { count: "exact", head: true })
+      .eq("telegram_chat_id", Number(telegramChatId)).is("user_id", null).eq("direction", "inbound").gte("created_at", since);
+    if (error) {
+      console.error("Telegram public-chat rate limit lookup failed", error.message);
+      return json({ error: "The public assistant is temporarily unavailable. Please try again shortly." }, 503);
+    }
+    if ((count ?? 0) > 12) return json({ error: "This public assistant has reached its hourly question limit. Please try again later." }, 429);
   }
   let body: { question?: unknown; history?: unknown };
   try { body = await request.json(); } catch { return json({ error: "I could not read that question." }, 400); }

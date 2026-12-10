@@ -32,9 +32,12 @@ test("Kenya Case Laws requests reduce to the legal topic and are classified sepa
 
 test("scheduled court searches extract Nairobi and use the official cause-list endpoint", () => {
   assert.equal(scheduledCaseLocationQuery("Is there any case in a Nairobi court tomorrow?"), "Nairobi cause list");
-  assert.match(telegram, /kenyaLawRequest\(user, \{ query, scope: "kenya" \}\)/);
-  assert.match(telegram, /"x-lawhub-internal-key": KEY, "x-lawhub-user-id": user\.user_id/);
-  assert.match(telegram, /officialCauseListUrl/);
+  assert.match(telegram, /async function scheduledCases\(text: string\)/);
+  assert.match(telegram, /functions\/v1\/kenya-law-search/);
+  assert.match(telegram, /async function caseSearch\(user: User, text: string\)/);
+  assert.match(telegram, /"x-lawhub-internal-key": KEY/);
+  assert.match(telegram, /"x-lawhub-user-id": user\.user_id/);
+  assert.match(telegram, /https:\/\/causelist\.court\.go\.ke\/causelist/);
   assert.doesNotMatch(caseWorker.slice(caseWorker.indexOf("function parseCauseLists"), caseWorker.indexOf("function causeListDates")), /"nairobi",\s*"milimani"/);
 });
 
@@ -52,5 +55,6 @@ test("Kenya Law internal access remains server-only and keeps the signed-in-user
   assert.match(caseWorker, /request\.headers\.get\("x-lawhub-internal-key"\) === serviceKey/);
   assert.match(caseWorker, /serviceClient\.auth\.admin\.getUserById\(userId\)/);
   assert.match(caseWorker, /if \(!data\.user\) return json\(\{ error: "Please sign in before searching case law\." \}, 401\)/);
-  assert.match(telegram, /isKenyaJudgmentSource\(url\)/);
+  assert.match(telegram, /async function caseSearch\(user: User, text: string\)/);
+  assert.match(telegram, /body: JSON\.stringify\(\{ query, scope: "kenya" \}\)/);
 });

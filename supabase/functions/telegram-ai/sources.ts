@@ -90,10 +90,9 @@ export function newsSearchQuery(question: string, history: ChatTurn[] = []): str
   const combined = isReferentialFollowup(question) && previousUserQuestion
     ? `${previousUserQuestion} ${question}`
     : question;
-  const topic = topicOnlySearchQuery(combined);
+  const topic = topicOnlySearchQuery(combined, true);
   if (!topic) return "Kenya latest national news";
-  const hasKenya = /\bKenya\b/i.test(topic);
-  return `${topic}${hasKenya ? "" : " Kenya"}`.slice(0, 220).trim();
+  return topic.slice(0, 220).trim();
 }
 
 export function parseGoogleNewsRss(xml: string): NewsHit[] {
@@ -304,6 +303,37 @@ async function fetchPublisherArticle(hit: NewsHit, fetcher: typeof fetch): Promi
   return null;
 }
 
+export async function extractTelegramNewsArticle(value: string, fetcher: typeof fetch = fetch): Promise<FetchedArticle | null> {
+  try {
+    const url = new URL(value);
+    if (!isAllowedTelegramNewsImageUrl(url.toString())) return null;
+    const publisherHost = url.hostname.toLowerCase().replace(/^www\./, "");
+    const hit: NewsHit = {
+      title: url.pathname.split("/").filter(Boolean).at(-1)?.replace(/[-_]+/g, " ") || "News article",
+      url: url.toString(),
+      publisher: publisherHost,
+      publisherHost,
+      publishedAt: null,
+      snippet: "",
+    };
+    return await fetchPublisherArticle(hit, fetcher);
+  } catch {
+    return null;
+  }
+}
+
+function requestedArticleUrl(question: string): string | null {
+  if (!/^\s*https?:\/\//i.test(question) && !/\/extractnews\b|\b(?:extract|summari[sz]e|read)\b/i.test(question)) return null;
+  const value = question.match(/https?:\/\/[^\s<>]+/i)?.[0]?.replace(/[.,;!?)}\]]+$/, "");
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return isAllowedTelegramNewsImageUrl(url.toString()) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function toTelegramSource(source: RetrievedLegalWhatIfSource): TelegramPublicSource {
   return {
     title: source.title,
@@ -315,7 +345,7 @@ function toTelegramSource(source: RetrievedLegalWhatIfSource): TelegramPublicSou
 }
 
 export function isCurrentNewsRequest(question: string): boolean {
-  return LATEST_RE.test(question);
+  return LATEST_RE.test(question) || /\/extractnews\b|^\s*https?:\/\//i.test(question);
 }
 
 export function currentNewsSources<T extends { kind: string }>(question: string, sources: T[]): T[] {
@@ -337,15 +367,22 @@ export async function retrieveTelegramPublicSources(
     ? `${previousUserQuestion} ${question}`
     : question;
   const query = newsSearchQuery(question, history);
-  const latest = LATEST_RE.test(searchQuestion);
+  const articleUrl = requestedArticleUrl(searchQuestion);
+  const latest = LATEST_RE.test(searchQuestion) || Boolean(articleUrl);
   const needsOfficial = LEGAL_RE.test(searchQuestion) || isProceduralLegalQuestion(searchQuestion);
-  const needsNews = NEWS_RE.test(searchQuestion);
-  const [official, experiences, newsHits] = await Promise.all([
+  const needsNews = NEWS_RE.test(searchQuestion) || Boolean(articleUrl);
+  const [official, experiences, newsHits, extractedArticle] = await Promise.all([
     needsOfficial ? retrieveOfficialLegalSources(searchQuestion, fetcher).catch(() => []) : Promise.resolve([]),
     isProceduralLegalQuestion(searchQuestion) ? retrievePublicExperienceSources(searchQuestion, fetcher).catch(() => []) : Promise.resolve([]),
-    needsNews ? fetchNewsFeed(query, latest, fetcher) : Promise.resolve([]),
+    needsNews && !articleUrl ? fetchNewsFeed(query, latest, fetcher) : Promise.resolve([]),
+    articleUrl ? extractTelegramNewsArticle(articleUrl, fetcher).catch(() => null) : Promise.resolve(null),
   ]);
   const sourceRows: TelegramPublicSource[] = [...official, ...experiences].map(toTelegramSource);
+  const images: Array<{ url: string; title: string; articleUrl: string; publishedAt: string | null }> = [];
+  if (extractedArticle) {
+    sourceRows.push({ title: extractedArticle.title, url: extractedArticle.url, content: extractedArticle.content, kind: "news_report", publishedAt: null });
+    if (extractedArticle.imageUrl) images.push({ url: extractedArticle.imageUrl, title: extractedArticle.title, articleUrl: extractedArticle.url, publishedAt: null });
+  }
   const newsSelected: NewsHit[] = [];
   const countByPublisher = new Map<string, number>();
   for (const hit of newsHits) {
@@ -359,7 +396,6 @@ export async function retrieveTelegramPublicSources(
   for (let index = 0; index < Math.min(newsSelected.length, MAX_GOOGLE_ARTICLE_RESOLVES); index += 1) {
     fetched[index] = await fetchPublisherArticle(newsSelected[index], fetcher);
   }
-  const images: Array<{ url: string; title: string; articleUrl: string; publishedAt: string | null }> = [];
   const seen = new Set(sourceRows.map((source) => source.url));
   for (let index = 0; index < newsSelected.length; index += 1) {
     const article = fetched[index];
