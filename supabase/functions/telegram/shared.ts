@@ -10,7 +10,7 @@ const HISTORY_REDACTIONS = [
 ];
 
 const SEARCH_STOP_WORDS = new Set([
-  "a", "about", "after", "all", "am", "an", "and", "are", "as", "at", "be", "been", "before", "being", "can", "could", "did", "do", "does", "for", "from", "get", "give", "had", "has", "have", "help", "how", "i", "if", "in", "is", "it", "me", "my", "of", "on", "or", "please", "should", "steps", "tell", "that", "the", "this", "to", "want", "was", "what", "when", "where", "which", "who", "with", "would", "you", "your", "just", "today", "latest", "news", "update", "updates", "breaking", "current", "recent",
+  "a", "about", "after", "all", "am", "an", "and", "are", "as", "at", "be", "been", "before", "being", "can", "could", "did", "do", "does", "find", "for", "from", "get", "give", "had", "has", "have", "help", "how", "i", "if", "in", "is", "it", "look", "me", "my", "of", "on", "or", "please", "search", "show", "should", "steps", "tell", "that", "the", "this", "to", "want", "was", "what", "when", "where", "which", "who", "with", "would", "you", "your", "just", "today", "latest", "news", "update", "updates", "breaking", "current", "recent",
 ]);
 
 const SAFE_PUBLIC_SEARCH_TERMS = new Set([
