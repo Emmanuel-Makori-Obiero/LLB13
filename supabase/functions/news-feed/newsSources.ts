@@ -1,16 +1,140 @@
-export type NewsArticle = { title: string; url: string; summary: string; publisher: string; publishedAt: string | null; imageUrl: string | null };
+export type NewsArticle = {
+  title: string;
+  url: string;
+  summary: string;
+  publisher: string;
+  publisherHost: string;
+  publishedAt: string | null;
+  imageUrl: string | null;
+};
+
+type Candidate = NewsArticle;
 
 const VERIFIED_DOMAINS = [
-  "nation.africa", "standardmedia.co.ke", "citizen.digital", "the-star.co.ke", "businessdailyafrica.com", "capitalfm.co.ke", "kbc.co.ke", "ntvkenya.co.ke", "ktnnews.com", "theeastafrican.co.ke", "peopledaily.digital", "tuko.co.ke", "kenyans.co.ke", "theelephant.info", "thekenyatimes.com", "kenyanwallstreet.com", "mwakilishi.com", "mpasho.co.ke", "pulselive.co.ke", "nairobinews.nation.africa", "theexchange.africa", "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "aljazeera.com", "dw.com", "france24.com", "rfi.fr", "voanews.com", "africanews.com", "allafrica.com", "theafricareport.com", "euronews.com", "sky.com", "theconversation.com", "afro.who.int", "who.int", "ilo.org", "theguardian.com", "nytimes.com", "washingtonpost.com", "cnn.com", "npr.org", "pbs.org", "abcnews.go.com", "cbsnews.com", "nbcnews.com", "cnbc.com", "ft.com", "bloomberg.com", "time.com", "politico.com", "economist.com", "forbes.com", "fortune.com", "marketwatch.com", "businessinsider.com", "investing.com", "techcrunch.com", "theverge.com", "wired.com", "arstechnica.com", "zdnet.com", "engadget.com", "technologyreview.com", "sciencemag.org", "nature.com", "scientificamerican.com", "statnews.com", "medicalnewstoday.com", "espn.com", "skysports.com", "theathletic.com", "olympics.com", "fifa.com", "insidehighered.com", "chronicle.com", "edweek.org", "educationweek.org", "health.go.ke", "education.go.ke", "mod.go.ke", "parliament.go.ke", "president.go.ke", "judiciary.go.ke", "knbs.or.ke", "centralbank.go.ke", "mmust.ac.ke",
-] as const;
+  "nation.africa", "standardmedia.co.ke", "citizen.digital", "the-star.co.ke", "businessdailyafrica.com", "capitalfm.co.ke", "kbc.co.ke", "ntvkenya.co.ke", "ktnnews.co.ke", "theeastafrican.co.ke", "peopledaily.digital", "tuko.co.ke", "kenyans.co.ke", "theelephant.info", "thekenyatimes.com", "kenyanwallstreet.com", "mwakilishi.com", "mpasho.co.ke", "pulselive.co.ke", "nairobinews.nation.africa", "theexchange.africa", "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "aljazeera.com", "dw.com", "france24.com", "rfi.fr", "voanews.com", "africanews.com", "allafrica.com", "theafricareport.com", "euronews.com", "sky.com", "theconversation.com", "afro.who.int", "who.int", "ilo.org", "theguardian.com", "nytimes.com", "washingtonpost.com", "cnn.com", "npr.org", "pbs.org", "abcnews.go.com", "cbsnews.com", "nbcnews.com", "cnbc.com", "ft.com", "bloomberg.com", "time.com", "politico.com", "economist.com", "forbes.com", "fortune.com", "marketwatch.com", "businessinsider.com", "techcrunch.com", "theverge.com", "wired.com", "arstechnica.com", "zdnet.com", "engadget.com", "technologyreview.com", "sciencemag.org", "nature.com", "scientificamerican.com", "statnews.com", "medicalnewstoday.com", "espn.com", "skysports.com", "theathletic.com", "olympics.com", "fifa.com", "insidehighered.com", "chronicle.com", "edweek.org", "educationweek.org", "health.go.ke", "education.go.ke", "mod.go.ke", "parliament.go.ke", "president.go.ke", "judiciary.go.ke", "knbs.or.ke", "centralbank.go.ke", "mmust.ac.ke",
+];
 const GOOGLE_NEWS = "news.google.com";
-const allowed = (value: string) => { try { const url = new URL(value); const host = url.hostname.toLowerCase().replace(/^www\./, ""); return url.protocol === "https:" && !url.username && !url.password && !url.port && VERIFIED_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`)); } catch { return false; } };
-const googleUrl = (value: string) => { try { const url = new URL(value); return url.protocol === "https:" && url.hostname === GOOGLE_NEWS; } catch { return false; } };
-const decode = (value: string) => value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-const field = (block: string, name: string) => decode(block.match(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)<\\/${name}\\s*>`, "i"))?.[1] ?? "");
-async function text(response: Response, max: number) { const value = await response.text(); return value.slice(0, max); }
-function imageFromPage(html: string, articleUrl: string): string | null { const match = html.match(/<meta\b[^>]*(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)["'][^>]*>/i) ?? html.match(/<meta\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*>/i); if (!match?.[1]) return null; try { const url = new URL(decode(match[1]), articleUrl).toString(); return allowed(url) && allowed(articleUrl) ? url : null; } catch { return null; } }
-function articleText(html: string) { return decode((html.match(/<article\b[^>]*>([\s\S]*?)<\/article\s*>/i)?.[1] ?? html).replace(/<(script|style|noscript|svg|iframe|nav|footer|header|aside)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ").replace(/<\/(?:p|div|li|h[1-6]|br|section|article)\s*>/gi, "\n")).replace(/\s+/g, " ").trim(); }
-function articleTitle(html: string, fallback: string) { return decode(html.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)?.[1] ?? fallback).slice(0, 220) || fallback; }
-async function resolveGoogle(value: string, publisherHost: string): Promise<string | null> { try { const source = new URL(value); const id = source.pathname.split("/").filter(Boolean).at(-1) ?? ""; if (!googleUrl(value) || source.pathname.split("/").filter(Boolean).at(-2) !== "articles" || !/^[a-z0-9_-]{10,500}$/i.test(id)) return null; const page = await fetch(`https://news.google.com/rss/articles/${id}`, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(10000) }); if (!page.ok) return null; const html = await text(page, 800000); const signature = html.match(/data-n-a-sg=["']([^"']+)["']/i)?.[1]; const timestamp = html.match(/data-n-a-ts=["'](\d+)["']/i)?.[1]; if (!signature || !timestamp) return null; const request = JSON.stringify(["garturlreq", [["X", "X", ["X", "X"], null, null, 1, 1, "US:en", null, 1, null, null, null, null, null, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], id, Number(timestamp), signature]); const rpc = await fetch("https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "User-Agent": "Mozilla/5.0", Referer: "https://news.google.com/" }, body: `f.req=${encodeURIComponent(JSON.stringify([[ ["Fbv4je", request, null, "generic"] ]]))}`, signal: AbortSignal.timeout(10000) }); if (!rpc.ok) return null; const raw = await text(rpc, 40000); const marker = 'garturlres\\",\\"'; const start = raw.indexOf(marker); const end = raw.indexOf('\\",', start + marker.length); if (start < 0 || end <= start) return null; const resolved = raw.slice(start + marker.length, end).replaceAll("\\u003d", "=").replaceAll("\\u0026", "&").replaceAll("\\/", "/"); const url = new URL(resolved); const host = url.hostname.toLowerCase().replace(/^www\./, ""); return allowed(url.toString()) && (host === publisherHost || host.endsWith(`.${publisherHost}`)) ? url.toString() : null; } catch { return null; } }
-export async function retrieveNews(topic: string): Promise<NewsArticle[]> { const query = `${topic} when:14d`; const feeds = [`https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-KE&gl=KE&ceid=KE:en`, `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`, `https://news.google.com/rss/search?q=${encodeURIComponent(topic)}&hl=en-KE&gl=KE&ceid=KE:en`]; for (const feedUrl of feeds) { try { const response = await fetch(feedUrl, { headers: { Accept: "application/rss+xml,application/xml", "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(12000) }); if (!response.ok) continue; const xml = await text(response, 350000); const candidates = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item\s*>/gi)].map((match) => match[1]).flatMap((block) => { const title = field(block, "title"); const source = block.match(/<source\b[^>]*url=["']([^"']+)["'][^>]*>/i)?.[1] ?? ""; const url = field(block, "link"); const rawDate = field(block, "pubDate"); let publisherHost = ""; try { publisherHost = new URL(source).hostname.toLowerCase().replace(/^www\./, ""); } catch { return []; } if (title.length < 8 || !allowed(source) || !googleUrl(url)) return []; return [{ title, url, publisherHost, publishedAt: Number.isNaN(Date.parse(rawDate)) ? null : new Date(rawDate).toISOString(), summary: field(block, "description") }]; }).slice(0, 8); const rows: NewsArticle[] = []; for (const hit of candidates) { const articleUrl = await resolveGoogle(hit.url, hit.publisherHost); if (!articleUrl) { if (hit.summary.length >= 60) rows.push({ title: hit.title, url: hit.url, summary: hit.summary.slice(0, 420), publisher: hit.publisherHost, publishedAt: hit.publishedAt, imageUrl: null }); continue; } try { const page = await fetch(articleUrl, { headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(10000) }); if (!page.ok) continue; const html = await text(page, 300000); const summary = articleText(html).slice(0, 420); rows.push({ title: articleTitle(html, hit.title), url: articleUrl, summary: summary || hit.summary.slice(0, 420), publisher: hit.publisherHost, publishedAt: hit.publishedAt, imageUrl: imageFromPage(html, articleUrl) }); } catch { /* retain other verified stories */ } if (rows.length >= 8) break; } if (rows.length) return rows; } catch { /* try the next regional feed */ } } return []; }
+const FEED_TIMEOUT_MS = 4_500;
+const MAX_FEED_BYTES = 250_000;
+
+function safePublisher(value: string): string | null {
+  try {
+    const url = new URL(value);
+    const rawHost = url.hostname.toLowerCase();
+    const host = rawHost.startsWith("www.") ? rawHost.slice(4) : rawHost;
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    return VERIFIED_DOMAINS.find((domain) => host === domain || host.endsWith(`.${domain}`)) ?? null;
+  } catch { return null; }
+}
+
+function safeGoogleArticle(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.hostname !== GOOGLE_NEWS || !url.pathname.startsWith("/rss/articles/")) return null;
+    return url.toString();
+  } catch { return null; }
+}
+
+function decode(value: string): string {
+  return value
+    .replaceAll("<![CDATA[", "").replaceAll("]]>", "")
+    .replaceAll("&amp;", "&").replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'").replaceAll("&apos;", "'")
+    .replaceAll("&lt;", "<").replaceAll("&gt;", ">")
+    .replaceAll("&#39;", "'").trim();
+}
+
+function extractTag(block: string, tag: string): string {
+  const lower = block.toLowerCase();
+  const open = lower.indexOf(`<${tag.toLowerCase()}`);
+  if (open < 0) return "";
+  const contentStart = lower.indexOf(">", open);
+  const close = lower.indexOf(`</${tag.toLowerCase()}>`, contentStart + 1);
+  if (contentStart < 0 || close < 0) return "";
+  return decode(block.slice(contentStart + 1, close)).replaceAll("<", " ").replaceAll(">", " ").trim();
+}
+
+function extractSourceUrl(block: string): string {
+  const lower = block.toLowerCase();
+  const open = lower.indexOf("<source");
+  if (open < 0) return "";
+  const end = lower.indexOf(">", open);
+  if (end < 0) return "";
+  const header = block.slice(open, end);
+  const urlAt = header.toLowerCase().indexOf("url=");
+  if (urlAt < 0) return "";
+  const quote = header[urlAt + 4];
+  if (quote !== String.fromCharCode(34) && quote !== "'") return "";
+  const valueStart = urlAt + 5;
+  const valueEnd = header.indexOf(quote, valueStart);
+  return valueEnd > valueStart ? header.slice(valueStart, valueEnd) : "";
+}
+
+export function parseNewsRss(xml: string): Candidate[] {
+  const items: Candidate[] = [];
+  const lower = xml.toLowerCase();
+  let cursor = 0;
+  while (items.length < 8) {
+    const open = lower.indexOf("<item", cursor);
+    if (open < 0) break;
+    const contentStart = lower.indexOf(">", open);
+    const close = lower.indexOf("</item>", contentStart + 1);
+    if (contentStart < 0 || close < 0) break;
+    const block = xml.slice(contentStart + 1, close);
+    cursor = close + 7;
+
+    const title = extractTag(block, "title");
+    const publisher = safePublisher(extractSourceUrl(block));
+    const url = safeGoogleArticle(extractTag(block, "link"));
+    const rawDate = extractTag(block, "pubDate");
+    const summary = extractTag(block, "description").slice(0, 420);
+    if (!publisher || !url || title.length < 8) continue;
+    items.push({
+      title: title.slice(0, 220),
+      url,
+      summary,
+      publisher,
+      publisherHost: publisher,
+      publishedAt: Number.isNaN(Date.parse(rawDate)) ? null : new Date(rawDate).toISOString(),
+      imageUrl: null,
+    });
+  }
+  return items;
+}
+
+async function fetchFeed(topic: string, locale: "KE" | "US"): Promise<Candidate[]> {
+  const query = `${topic}${locale === "KE" ? " when:14d" : ""}`;
+  const params = locale === "KE" ? "hl=en-KE&gl=KE&ceid=KE:en" : "hl=en-US&gl=US&ceid=US:en";
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&${params}`;
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/rss+xml,application/xml", "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
+    });
+    if (!response.ok || !response.body) return [];
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let bytes = 0;
+    let xml = "";
+    while (bytes < MAX_FEED_BYTES) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, MAX_FEED_BYTES - bytes);
+      bytes += chunk.byteLength;
+      xml += decoder.decode(chunk, { stream: bytes < MAX_FEED_BYTES });
+      if (chunk.byteLength < value.byteLength) {
+        await reader.cancel().catch(() => {});
+        break;
+      }
+    }
+    xml += decoder.decode();
+    return parseNewsRss(xml);
+  } catch { return []; }
+}
+
+export async function retrieveNews(topic: string): Promise<NewsArticle[]> {
+  const safeTopic = topic.trim().slice(0, 160) || "Kenya latest national news";
+  const kenyan = await fetchFeed(safeTopic, "KE");
+  if (kenyan.length) return kenyan;
+  return await fetchFeed(safeTopic, "US");
+}

@@ -23,6 +23,7 @@ function isSafePublisherUrl(value: string): boolean {
   try {
     const url = new URL(value);
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
+    if (url.protocol === "https:" && host === "news.google.com" && url.pathname.startsWith("/rss/articles/")) return true;
     return url.protocol === "https:" && !url.username && !url.password && !url.port && VERIFIED_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`));
   } catch { return false; }
 }
