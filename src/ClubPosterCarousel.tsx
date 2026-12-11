@@ -47,15 +47,34 @@ const organizeAnalysis = (analysis: string) => {
 
 export default function ClubPosterCarousel() {
   const [posters, setPosters] = useState<ClubPoster[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const [imageOpen, setImageOpen] = useState(false);
   const [imageZoom, setImageZoom] = useState(1);
   useEffect(() => {
-    void repository
-      .getActiveClubPosters()
-      .then(setPosters)
-      .catch(() => setPosters([]));
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const rows = await repository.getActiveClubPosters();
+        if (!cancelled) {
+          setPosters(rows);
+          setActive(0);
+        }
+      } catch (cause) {
+        if (!cancelled) {
+          setPosters([]);
+          setError(cause instanceof Error ? cause.message : "News could not be loaded.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
   }, []);
   useEffect(() => {
     if (posters.length < 2 || open || imageOpen) return;
@@ -65,9 +84,12 @@ export default function ClubPosterCarousel() {
     );
     return () => window.clearInterval(timer);
   }, [imageOpen, open, posters.length]);
+  if (loading) return <section className="home-poster-carousel home-poster-state" aria-label="LawHub news"><div><span className="home-poster-kicker">LAWHUB NEWS</span><h2>Loading current notices…</h2><p>Fetching the latest verified announcements.</p></div></section>;
+  if (error) return <section className="home-poster-carousel home-poster-state" aria-label="LawHub news"><div><span className="home-poster-kicker">LAWHUB NEWS</span><h2>News is temporarily unavailable</h2><p>{error}</p><button type="button" className="home-poster-details" onClick={() => window.location.reload()}>Try again <ArrowUpRight size={14} /></button></div></section>;
   if (!posters.length) return null;
   const poster = posters[active % posters.length];
   const organized = organizeAnalysis(poster.ai_analysis);
+  const imageUrl = poster.image_url || (poster.storage_path ? `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/club-posters/${poster.storage_path}` : "");
   const move = (direction: number) => {
     setActive(
       (current) => (current + direction + posters.length) % posters.length,
@@ -77,7 +99,7 @@ export default function ClubPosterCarousel() {
     setImageZoom(1);
   };
   return (
-    <section className="home-poster-carousel" aria-label="Club notices">
+    <section className="home-poster-carousel" aria-label="LawHub news and notices">
       <button
         type="button"
         className="home-poster-image-wrap"
@@ -88,12 +110,13 @@ export default function ClubPosterCarousel() {
         }}
       >
         <img
-          src={poster.image_url}
+          src={imageUrl}
           alt={poster.title}
           className="home-poster-image"
+          onError={(event) => { event.currentTarget.style.visibility = "hidden"; }}
         />
         <div className="home-poster-badge">
-          <Sparkles size={13} /> CLUB NOTICE
+          <Sparkles size={13} /> LAWHUB NEWS
         </div>
         <span className="home-poster-expand-hint">
           <Maximize2 size={13} /> View full image
@@ -138,9 +161,10 @@ export default function ClubPosterCarousel() {
           </div>
         ) : (
           <>
-            <p className="home-poster-teaser">
-              <Clock3 size={14} /> AI-read details available
-            </p>
+            <div className="home-poster-summary">
+              <p>{organized["What is happening"] || "New LawHub notice"}</p>
+              {organized["Date and time"] && <small><Clock3 size={13} /> {organized["Date and time"]}</small>}
+            </div>
             <button
               className="home-poster-details"
               onClick={() => setOpen(true)}
