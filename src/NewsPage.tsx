@@ -14,6 +14,8 @@ type NewsArticle = {
 
 type NewsResponse = { articles?: NewsArticle[]; error?: string; updatedAt?: string };
 
+const NEWS_ENDPOINT = `${String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "")}/functions/v1/news-feed`;
+
 const TOPICS = ["Kenya", "Economics", "Technology", "Health", "Education", "Sports", "World"];
 const VERIFIED_HOSTS = [
   "nation.africa", "standardmedia.co.ke", "citizen.digital", "the-star.co.ke", "businessdailyafrica.com", "capitalfm.co.ke", "kbc.co.ke", "ntvkenya.co.ke", "ktnnews.com", "theeastafrican.co.ke", "peopledaily.digital", "tuko.co.ke", "kenyans.co.ke", "theelephant.info", "thekenyatimes.com", "kenyanwallstreet.com", "mwakilishi.com", "mpasho.co.ke", "pulselive.co.ke", "nairobinews.nation.africa", "theexchange.africa", "reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "aljazeera.com", "dw.com", "france24.com", "rfi.fr", "voanews.com", "africanews.com", "allafrica.com", "theafricareport.com", "euronews.com", "sky.com", "theconversation.com", "afro.who.int", "who.int", "ilo.org", "theguardian.com", "nytimes.com", "washingtonpost.com", "cnn.com", "npr.org", "pbs.org", "abcnews.go.com", "cbsnews.com", "nbcnews.com", "cnbc.com", "ft.com", "bloomberg.com", "time.com", "politico.com", "economist.com", "forbes.com", "fortune.com", "marketwatch.com", "businessinsider.com", "investing.com", "techcrunch.com", "theverge.com", "wired.com", "arstechnica.com", "zdnet.com", "engadget.com", "technologyreview.com", "sciencemag.org", "nature.com", "scientificamerican.com", "statnews.com", "medicalnewstoday.com", "espn.com", "skysports.com", "theathletic.com", "olympics.com", "fifa.com", "insidehighered.com", "chronicle.com", "edweek.org", "educationweek.org", "health.go.ke", "education.go.ke", "mod.go.ke", "parliament.go.ke", "president.go.ke", "judiciary.go.ke", "knbs.or.ke", "centralbank.go.ke", "mmust.ac.ke",
@@ -50,13 +52,29 @@ export default function NewsPage() {
       setLoading(false);
       return;
     }
-    const { data, error: invokeError } = await supabase.functions.invoke<NewsResponse>("news-feed", { body: { topic: requestedTopic } });
-    if (invokeError || data?.error || !data?.articles?.length) {
-      setError(data?.error ?? invokeError?.message ?? "No verified news articles are available right now.");
-      setArticles([]);
+    let data: NewsResponse | null = null;
+    let requestError = "";
+    const { data: invokedData, error: invokeError } = await supabase.functions.invoke<NewsResponse>("news-feed", { body: { topic: requestedTopic } });
+    data = invokedData;
+    requestError = invokeError?.message ?? data?.error ?? "";
+
+    // Mobile browsers can keep a stale function invocation connection open. Retry
+    // the same public endpoint with GET so current stories still render.
+    if (!data?.articles?.length && NEWS_ENDPOINT) {
+      try {
+        const response = await fetch(`${NEWS_ENDPOINT}?topic=${encodeURIComponent(requestedTopic)}`, { headers: { Accept: "application/json" } });
+        const fallbackData = await response.json() as NewsResponse;
+        if (response.ok) { data = fallbackData; requestError = fallbackData.error ?? ""; }
+      } catch { /* Keep the clearer original error below. */ }
+    }
+
+    const safeArticles = data?.articles?.filter((article) => isSafePublisherUrl(article.url)) ?? [];
+    if (safeArticles.length) {
+      setArticles(safeArticles);
+      setUpdatedAt(data?.updatedAt ?? new Date().toISOString());
     } else {
-      setArticles(data.articles.filter((article) => isSafePublisherUrl(article.url)));
-      setUpdatedAt(data.updatedAt ?? new Date().toISOString());
+      setError(requestError || "No verified news articles are available right now. Please try again shortly.");
+      setArticles([]);
     }
     setLoading(false);
   }, [topic]);
