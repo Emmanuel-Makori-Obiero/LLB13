@@ -17,6 +17,7 @@ test("news RSS keeps dated items from allowlisted HTTPS publishers", () => {
   assert.equal(items[0].title, "Kenya publishes a public service update");
   assert.equal(items[0].publisherHost, "nation.africa");
   assert.equal(items[0].publishedAt, "2026-12-10T08:00:00.000Z");
+  assert.match(items[0].imageUrl, /google\.com\/s2\/favicons\?domain=nation\.africa/);
 });
 
 test("news RSS rejects publishers outside the HTTPS allowlist and non-Google links", () => {

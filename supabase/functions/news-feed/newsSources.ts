@@ -70,6 +70,25 @@ function extractSourceUrl(block: string): string {
   return valueEnd > valueStart ? header.slice(valueStart, valueEnd) : "";
 }
 
+function extractAttribute(block: string, tags: string[]): string {
+  for (const tag of tags) {
+    const match = block.match(new RegExp(`<${tag}\\b[^>]*\\burl=["']([^"']+)["']`, "i"));
+    if (match?.[1]) return match[1];
+  }
+  return "";
+}
+
+function safeImageUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.port ? url.toString() : null;
+  } catch { return null; }
+}
+
+function publisherImage(publisher: string): string {
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(publisher)}&sz=128`;
+}
+
 export function parseNewsRss(xml: string): Candidate[] {
   const items: Candidate[] = [];
   const lower = xml.toLowerCase();
@@ -89,6 +108,7 @@ export function parseNewsRss(xml: string): Candidate[] {
     const rawDate = extractTag(block, "pubDate");
     const summary = extractTag(block, "description").slice(0, 420);
     if (!publisher || !url || title.length < 8) continue;
+    const imageUrl = safeImageUrl(extractAttribute(block, ["media:content", "media:thumbnail", "enclosure"])) ?? publisherImage(publisher);
     items.push({
       title: title.slice(0, 220),
       url,
@@ -96,7 +116,7 @@ export function parseNewsRss(xml: string): Candidate[] {
       publisher,
       publisherHost: publisher,
       publishedAt: Number.isNaN(Date.parse(rawDate)) ? null : new Date(rawDate).toISOString(),
-      imageUrl: null,
+      imageUrl,
     });
   }
   return items;
