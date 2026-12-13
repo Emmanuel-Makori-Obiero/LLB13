@@ -506,9 +506,9 @@ function MaintenanceNotice() {
           <span>LAWHUB</span>
         </div>
         <p className="maintenance-kicker"><span /> Site maintenance</p>
-        <h1 id="maintenance-title">LawHub is temporarily inactive.</h1>
+        <h1 id="maintenance-title">Maintenance notice.</h1>
         <p className="maintenance-copy">
-          We’re carrying out maintenance. The website and learning app are expected to return on Wednesday, December 16, 2026.
+          LawHub is temporarily inactive for maintenance and is expected to return on Wednesday, December 16, 2026. We’re sorry for the interruption. Please check here for updates.
         </p>
         <div className="maintenance-return">
           <span>Expected return</span>
