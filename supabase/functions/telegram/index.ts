@@ -8,7 +8,7 @@ const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const APP = Deno.env.get("LAWHUB_APP_URL") ?? "https://llb-13.vercel.app";
 const MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
-const MAINTENANCE_NOTICE = "<b>LawHub service notice</b>\nLawHub is temporarily inactive for maintenance and is expected to return on Wednesday, December 16, 2026. We’re sorry for the interruption. Please check here for updates.\n\nThe Telegram assistant remains available.";
+const MAINTENANCE_NOTICE = "<b>LawHub service notice</b>\nLawHub is temporarily inactive for maintenance and is expected to return on Wednesday, December 16, 2026. We’re sorry for the interruption. Please check here for updates.";
 const db = URL && KEY ? createClient(URL, KEY) : null;
 type User = { user_id: string; telegram_username: string | null };
 type Group = { id: string; name: string; invite_code: string; leader_id: string; joined_at?: string };
@@ -545,6 +545,47 @@ async function groups(user: User, text: string): Promise<string | null> { const 
  if (/\b(shared|group)\b.{0,30}\b(materials?|resources?|recordings?)\b/i.test(text)) { if (!g) return "You are not currently in a study group."; const { data } = await db!.from("group_material_shares").select("title,share_scope,unit_name,content_kind").eq("group_id", g.id).order("created_at", { ascending: false }).limit(10); return data?.length ? `<b>Shared materials</b>\n\n${data.map((x) => `• <b>${html(x.title)}</b> — ${html(x.content_kind || "resource")}`).join("\n")}` : "Your group has not shared any materials yet."; } return null; }
 
 async function handle(update: any) {
+  // During maintenance, stop before account lookups, commands, AI, or other features.
+  if (Date.now() < MAINTENANCE_END_AT) {
+    const incomingMessage = update.message ?? update.edited_message;
+    const callback = update.callback_query;
+    const chat = incomingMessage?.chat?.id ?? callback?.message?.chat?.id;
+
+    if (chat) {
+      try {
+        await tg("sendMessage", {
+          chat_id: chat,
+          text: MAINTENANCE_NOTICE,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        });
+      } catch (error) {
+        console.error("Maintenance notice delivery failed", error);
+      }
+      if (callback?.id) {
+        try {
+          await tg("answerCallbackQuery", { callback_query_id: callback.id });
+        } catch (error) {
+          console.error("Maintenance callback acknowledgment failed", error);
+        }
+      }
+      return;
+    }
+
+    if (callback?.id) {
+      try {
+        await tg("answerCallbackQuery", {
+          callback_query_id: callback.id,
+          text: "LawHub is temporarily inactive for maintenance until Wednesday, December 16, 2026.",
+          show_alert: true,
+        });
+      } catch (error) {
+        console.error("Maintenance callback acknowledgment failed", error);
+      }
+    }
+    return;
+  }
+
   const message = update.message;
   const chat = message?.chat?.id;
   const text = message?.text?.trim() ?? message?.caption?.trim() ?? "";
