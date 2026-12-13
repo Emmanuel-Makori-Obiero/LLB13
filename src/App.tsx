@@ -494,7 +494,52 @@ declare global {
   }
 }
 
+const MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
+
+function MaintenanceNotice() {
+  return (
+    <main className="maintenance-page" aria-labelledby="maintenance-title">
+      <div className="maintenance-orbit" aria-hidden="true" />
+      <section className="maintenance-card">
+        <div className="maintenance-brand">
+          <img src="/brand/llb13-law-hub-logo.png" alt="LawHub logo" />
+          <span>LAWHUB</span>
+        </div>
+        <p className="maintenance-kicker"><span /> Site maintenance</p>
+        <h1 id="maintenance-title">LawHub is temporarily inactive.</h1>
+        <p className="maintenance-copy">
+          We’re carrying out maintenance. The website and learning app are expected to return on Wednesday, December 16, 2026.
+        </p>
+        <div className="maintenance-return">
+          <span>Expected return</span>
+          <strong>Wednesday · 16 December 2026</strong>
+        </div>
+        <p className="maintenance-help">For questions or updates, contact LawHub on Telegram.</p>
+        <a className="maintenance-telegram" href="https://t.me/lawhub_ke_bot" target="_blank" rel="noreferrer noopener">
+          Open LawHub on Telegram
+        </a>
+      </section>
+      <p className="maintenance-footer">LawHub · Kenya legal learning</p>
+    </main>
+  );
+}
+
 function App() {
+  const [maintenanceActive, setMaintenanceActive] = useState(() => Date.now() < MAINTENANCE_END_AT);
+
+  useEffect(() => {
+    if (!maintenanceActive) return;
+    const timer = window.setTimeout(
+      () => setMaintenanceActive(false),
+      Math.max(0, MAINTENANCE_END_AT - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [maintenanceActive]);
+
+  return maintenanceActive ? <MaintenanceNotice /> : <LawHubApp />;
+}
+
+function LawHubApp() {
   const { theme, themeId, setTheme } = useTheme();
   const [authLoading, setAuthLoading] = useState(true);
   const [showLandingPreview, setShowLandingPreview] = useState(false);

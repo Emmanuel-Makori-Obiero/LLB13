@@ -7,6 +7,8 @@ const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const APP = Deno.env.get("LAWHUB_APP_URL") ?? "https://llb-13.vercel.app";
+const MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
+const MAINTENANCE_NOTICE = "<b>LawHub service notice</b>\nThe website and learning app are temporarily inactive for maintenance and are expected to return on Wednesday, December 16, 2026. The Telegram assistant remains available.";
 const db = URL && KEY ? createClient(URL, KEY) : null;
 type User = { user_id: string; telegram_username: string | null };
 type Group = { id: string; name: string; invite_code: string; leader_id: string; joined_at?: string };
@@ -47,7 +49,22 @@ async function tg(method: string, body: Record<string, unknown> | FormData) {
   return payload;
 }
 async function save(chat: number, user: string | null, direction: "inbound" | "outbound", message: string) { await db?.from("telegram_conversations").insert({ telegram_chat_id: chat, user_id: user, direction, message: message.slice(0, 12000) }); }
-async function send(chat: number, user: string | null, text: string, log = true) { const blocks = text.split("\n\n"); const chunks: string[] = []; let current = ""; for (const block of blocks) { const candidate = current ? `${current}\n\n${block}` : block; if (candidate.length > 3900 && current) { chunks.push(current); current = block; } else current = candidate; } if (current) chunks.push(current); for (const chunk of chunks) { await tg("sendMessage", { chat_id: chat, text: chunk, parse_mode: "HTML", disable_web_page_preview: true }); if (log) await save(chat, user, "outbound", chunk); } }
+async function send(chat: number, user: string | null, text: string, log = true) {
+  const visibleText = Date.now() < MAINTENANCE_END_AT ? `${MAINTENANCE_NOTICE}\n\n${text}` : text;
+  const blocks = visibleText.split("\n\n");
+  const chunks: string[] = [];
+  let current = "";
+  for (const block of blocks) {
+    const candidate = current ? `${current}\n\n${block}` : block;
+    if (candidate.length > 3900 && current) { chunks.push(current); current = block; }
+    else current = candidate;
+  }
+  if (current) chunks.push(current);
+  for (const chunk of chunks) {
+    await tg("sendMessage", { chat_id: chat, text: chunk, parse_mode: "HTML", disable_web_page_preview: true });
+    if (log) await save(chat, user, "outbound", chunk);
+  }
+}
 async function linked(chat: number): Promise<User | null> { const { data } = await db!.from("telegram_links").select("user_id,telegram_username").eq("telegram_chat_id", chat).limit(1).maybeSingle(); if (data) await db!.from("telegram_links").update({ last_seen_at: new Date().toISOString() }).eq("telegram_chat_id", chat); return data as User | null; }
 async function profile(userId: string) { const { data } = await db!.from("user_directory").select("display_name").eq("user_id", userId).limit(1).maybeSingle(); return data?.display_name || "LawHub member"; }
 async function link(chat: number, code: string, name: string | null) { const { data } = await db!.from("telegram_link_codes").select("id,user_id").eq("code", code.toUpperCase()).is("used_at", null).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle(); if (!data) return "That linking code is invalid or expired. Generate a new one in LawHub."; const { error } = await db!.from("telegram_links").upsert({ telegram_chat_id: chat, user_id: data.user_id, telegram_username: name }); if (error) return "I could not complete the link. Generate a new code and try again."; await db!.from("telegram_link_codes").update({ used_at: new Date().toISOString() }).eq("id", data.id); return "Your Telegram chat is now linked to LawHub."; }
