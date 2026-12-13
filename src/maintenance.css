@@ -1,121 +1,92 @@
-/* Temporary public maintenance screen */
+/* A plain, editorial maintenance notice using LawHub's existing landing-page palette and type. */
 .maintenance-page {
-  position: relative;
-  isolation: isolate;
   display: flex;
   min-height: 100vh;
   min-height: 100svh;
   box-sizing: border-box;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: 32px 18px 22px;
-  background: radial-gradient(circle at 18% 12%, #24564a 0, transparent 36%), #102c26;
-  color: #f7f4ec;
-  font-family: "DM Sans", sans-serif;
+  padding: 0 clamp(22px, 5.4vw, 82px);
+  background: #000;
+  color: #fff;
+  font-family: "DM Sans", Arial, sans-serif;
 }
 .maintenance-page *,
 .maintenance-page *::before,
 .maintenance-page *::after { box-sizing: border-box; }
-.maintenance-orbit {
-  position: absolute;
-  z-index: -1;
-  top: -38vw;
-  right: -22vw;
-  width: min(88vw, 720px);
-  aspect-ratio: 1;
-  border: 1px solid rgb(255 255 255 / 9%);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(221 190 126 / 10%), transparent 68%);
-  pointer-events: none;
-}
-.maintenance-card {
-  width: min(100%, 570px);
-  padding: clamp(26px, 6vw, 48px);
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: 26px;
-  background: #f7f4ec;
-  box-shadow: 0 28px 90px rgb(0 0 0 / 28%);
-  color: #173a32;
+.maintenance-header {
+  display: flex;
+  min-height: 84px;
+  align-items: center;
+  border-bottom: 1px solid #292929;
 }
 .maintenance-brand {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 11px;
-  margin-bottom: 38px;
-  color: #173a32;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: .16em;
+  color: #fff;
 }
-.maintenance-brand img { width: 38px; height: 38px; object-fit: contain; }
-.maintenance-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 16px;
-  color: #697c70;
-  font-size: 11px;
+.maintenance-brand img {
+  display: block;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.maintenance-brand-copy {
+  display: grid;
+  gap: 2px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: .13em;
+  letter-spacing: .2em;
+  line-height: 1.25;
+}
+.maintenance-brand-copy small {
+  color: #aaa;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: .19em;
+}
+.maintenance-content {
+  width: min(100%, 760px);
+  margin: auto 0;
+  padding: clamp(74px, 12vh, 132px) 0;
+}
+.maintenance-kicker {
+  margin: 0 0 23px;
+  color: #bda987;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .19em;
   text-transform: uppercase;
 }
-.maintenance-kicker span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #b97a35;
-  box-shadow: 0 0 0 4px rgb(185 122 53 / 13%);
-}
-.maintenance-card h1 {
-  max-width: 440px;
+.maintenance-content h1 {
+  max-width: 740px;
   margin: 0;
-  color: #173a32;
-  font-family: "Fraunces", "Source Serif 4", Georgia, serif;
-  font-size: clamp(34px, 8vw, 48px);
+  color: #fff;
+  font-family: "Source Serif 4", Georgia, serif;
+  font-size: clamp(42px, 6.8vw, 82px);
   font-weight: 500;
   letter-spacing: -.035em;
-  line-height: 1.08;
+  line-height: 1.02;
 }
 .maintenance-copy {
-  margin: 18px 0 24px;
-  color: #56645d;
+  max-width: 600px;
+  margin: 25px 0 0;
+  color: #d0d0d0;
   font-size: 15px;
-  line-height: 1.7;
+  line-height: 1.8;
 }
-.maintenance-return {
-  display: grid;
-  gap: 6px;
-  padding: 15px 17px;
-  border: 1px solid #d9ded5;
-  border-radius: 14px;
-  background: #fffdf8;
+.maintenance-footer {
+  margin: 0;
+  padding: 18px 0 22px;
+  border-top: 1px solid #292929;
+  color: #999;
+  font-size: 11px;
+  letter-spacing: .03em;
 }
-.maintenance-return span { color: #718076; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.maintenance-return strong { color: #173a32; font-size: 14px; }
-.maintenance-help { margin: 22px 0 13px; color: #56645d; font-size: 13px; line-height: 1.55; }
-.maintenance-telegram {
-  display: inline-flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 18px;
-  border: 1px solid #173a32;
-  border-radius: 999px;
-  background: #173a32;
-  color: #fffdf8;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  transition: background .18s ease, transform .18s ease;
-}
-.maintenance-telegram:hover { transform: translateY(-1px); background: #24564a; }
-.maintenance-telegram:focus-visible { outline: 3px solid #c5954e; outline-offset: 3px; }
-.maintenance-footer { margin: 18px 0 0; color: rgb(247 244 236 / 68%); font-size: 11px; letter-spacing: .04em; }
-@media (max-width: 480px) {
-  .maintenance-page { padding: 20px 14px; }
-  .maintenance-card { border-radius: 22px; }
-  .maintenance-brand { margin-bottom: 30px; }
+@media (max-width: 600px) {
+  .maintenance-page { padding-inline: 22px; }
+  .maintenance-header { min-height: 72px; }
+  .maintenance-content { padding-block: 80px; }
+  .maintenance-content h1 { max-width: 520px; font-size: clamp(40px, 12vw, 58px); }
   .maintenance-copy { font-size: 14px; }
 }

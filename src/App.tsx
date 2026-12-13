@@ -499,25 +499,21 @@ const MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
 function MaintenanceNotice() {
   return (
     <main className="maintenance-page" aria-labelledby="maintenance-title">
-      <div className="maintenance-orbit" aria-hidden="true" />
-      <section className="maintenance-card">
+      <header className="maintenance-header">
         <div className="maintenance-brand">
           <img src="/brand/llb13-law-hub-logo.png" alt="LawHub logo" />
-          <span>LAWHUB</span>
+          <span className="maintenance-brand-copy">
+            <strong>LAW STUDENT</strong>
+            <small>COMMUNITY HUB</small>
+          </span>
         </div>
-        <p className="maintenance-kicker"><span /> Site maintenance</p>
-        <h1 id="maintenance-title">Maintenance notice.</h1>
+      </header>
+      <section className="maintenance-content">
+        <p className="maintenance-kicker">Service update</p>
+        <h1 id="maintenance-title">Maintenance in progress.</h1>
         <p className="maintenance-copy">
           LawHub is temporarily inactive for maintenance and is expected to return on Wednesday, December 16, 2026. We’re sorry for the interruption. Please check here for updates.
         </p>
-        <div className="maintenance-return">
-          <span>Expected return</span>
-          <strong>Wednesday · 16 December 2026</strong>
-        </div>
-        <p className="maintenance-help">For questions or updates, contact LawHub on Telegram.</p>
-        <a className="maintenance-telegram" href="https://t.me/lawhub_ke_bot" target="_blank" rel="noreferrer noopener">
-          Open LawHub on Telegram
-        </a>
       </section>
       <p className="maintenance-footer">LawHub · Kenya legal learning</p>
     </main>
