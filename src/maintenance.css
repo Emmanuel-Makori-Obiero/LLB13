@@ -76,10 +76,6 @@
   line-height: 1.8;
 }
 .maintenance-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   margin: 0;
   padding: 18px 0 22px;
   border-top: 1px solid #292929;
@@ -87,93 +83,10 @@
   font-size: 11px;
   letter-spacing: .03em;
 }
-.maintenance-admin-link {
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: #bda987;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.maintenance-admin-status,
-.maintenance-admin-help {
-  color: #aaa;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.maintenance-admin-status { margin: 20px 0 0; }
-.maintenance-admin-form {
-  display: grid;
-  max-width: 410px;
-  gap: 14px;
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px solid #292929;
-}
-.maintenance-admin-help { margin: 0; }
-.maintenance-admin-form label {
-  display: grid;
-  gap: 7px;
-  color: #ccc;
-  font-size: 12px;
-}
-.maintenance-admin-form input {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 1px solid #555;
-  border-radius: 0;
-  outline: none;
-  background: #090909;
-  color: #fff;
-  font: inherit;
-}
-.maintenance-admin-form input:focus-visible,
-.maintenance-admin-link:focus-visible,
-.maintenance-admin-actions button:focus-visible {
-  outline: 2px solid #bda987;
-  outline-offset: 3px;
-}
-.maintenance-admin-error {
-  margin: 0;
-  color: #f0a59a;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.maintenance-admin-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.maintenance-admin-submit {
-  min-height: 42px;
-  padding: 0 16px;
-  border: 1px solid #fff;
-  background: #fff;
-  color: #000;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.maintenance-admin-submit:disabled,
-.maintenance-admin-cancel:disabled { opacity: .6; cursor: wait; }
-.maintenance-admin-cancel {
-  padding: 8px 0;
-  border: 0;
-  background: transparent;
-  color: #aaa;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
 @media (max-width: 600px) {
   .maintenance-page { padding-inline: 22px; }
   .maintenance-header { min-height: 72px; }
   .maintenance-content { padding-block: 80px; }
   .maintenance-content h1 { max-width: 520px; font-size: clamp(40px, 12vw, 58px); }
   .maintenance-copy { font-size: 14px; }
-  .maintenance-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
 }

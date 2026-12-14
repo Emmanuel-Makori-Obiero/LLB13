@@ -5,7 +5,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type FormEvent,
   type MouseEvent,
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
@@ -497,19 +496,9 @@ declare global {
 
 const MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
 
-const ADMIN_ACCESS_END_AT = Date.parse("2026-12-15T00:00:00+03:00");
+const PUBLIC_ACCESS_END_AT = Date.parse("2026-12-15T00:00:00+03:00");
 
-function MaintenanceNotice({
-  children,
-  allowAdminSignIn = false,
-  adminSignInOpen = false,
-  onToggleAdminSignIn,
-}: {
-  children?: ReactNode;
-  allowAdminSignIn?: boolean;
-  adminSignInOpen?: boolean;
-  onToggleAdminSignIn?: () => void;
-}) {
+function MaintenanceNotice() {
   return (
     <main className="maintenance-page" aria-labelledby="maintenance-title">
       <header className="maintenance-header">
@@ -527,216 +516,9 @@ function MaintenanceNotice({
         <p className="maintenance-copy">
           LawHub is temporarily inactive for maintenance and is expected to return on Wednesday, December 16, 2026. We’re sorry for the interruption. Please check here for updates.
         </p>
-        {children}
       </section>
-      <footer className="maintenance-footer">
-        <span>LawHub · Kenya legal learning</span>
-        {allowAdminSignIn && (
-          <button
-            type="button"
-            className="maintenance-admin-link"
-            aria-expanded={adminSignInOpen}
-            onClick={onToggleAdminSignIn}
-          >
-            {adminSignInOpen ? "Close sign in" : "Administrator sign in"}
-          </button>
-        )}
-      </footer>
+      <p className="maintenance-footer">LawHub · Kenya legal learning</p>
     </main>
-  );
-}
-
-type MaintenanceSession = { user: { id: string } } | null;
-
-function AdminMaintenanceSignIn({
-  onAuthorized,
-  onCancel,
-}: {
-  onAuthorized: () => void;
-  onCancel: () => void;
-}) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
-
-    if (Date.now() >= ADMIN_ACCESS_END_AT) {
-      setError("The temporary administrator access window has ended.");
-      return;
-    }
-    if (!supabase) {
-      setError("Administrator sign-in is unavailable right now.");
-      return;
-    }
-
-    setPending(true);
-    let signedIn = false;
-    try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (signInError || !data.user) {
-        setError("Email or password was not accepted.");
-        return;
-      }
-      signedIn = true;
-
-      const isAdmin = await repository.isSuperAdmin();
-      if (!isAdmin || Date.now() >= ADMIN_ACCESS_END_AT) {
-        await supabase.auth.signOut();
-        signedIn = false;
-        setError("This account does not have administrator access.");
-        return;
-      }
-
-      setPassword("");
-      onAuthorized();
-    } catch {
-      if (signedIn) {
-        try {
-          await supabase.auth.signOut();
-        } catch {
-          // The app remains behind the maintenance gate if verification fails.
-        }
-      }
-      setError("Could not verify administrator access. Please try again.");
-    } finally {
-      setPending(false);
-    }
-  };
-
-  return (
-    <form className="maintenance-admin-form" onSubmit={(event) => void handleSubmit(event)}>
-      <p className="maintenance-admin-help">
-        Temporary administrator access is available until midnight EAT.
-      </p>
-      <label>
-        Email
-        <input
-          type="email"
-          autoComplete="username"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-      </label>
-      <label>
-        Password
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
-      </label>
-      {error && <p className="maintenance-admin-error" role="alert">{error}</p>}
-      <div className="maintenance-admin-actions">
-        <button type="submit" className="maintenance-admin-submit" disabled={pending}>
-          {pending ? "Checking access…" : "Sign in"}
-        </button>
-        <button
-          type="button"
-          className="maintenance-admin-cancel"
-          onClick={onCancel}
-          disabled={pending}
-        >
-          Cancel
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function AdminMaintenanceAccess() {
-  const [adminAuthorized, setAdminAuthorized] = useState(false);
-  const [adminCheckComplete, setAdminCheckComplete] = useState(false);
-  const [signInOpen, setSignInOpen] = useState(false);
-
-  useEffect(() => {
-    if (!supabase) {
-      setAdminCheckComplete(true);
-      return;
-    }
-
-    let active = true;
-    let latestCheckId = 0;
-
-    const verifySession = async (session: MaintenanceSession) => {
-      if (!active) return;
-      const checkId = ++latestCheckId;
-      if (!session?.user || Date.now() >= ADMIN_ACCESS_END_AT) {
-        setAdminAuthorized(false);
-        setAdminCheckComplete(true);
-        return;
-      }
-
-      setAdminCheckComplete(false);
-      try {
-        const isAdmin = await repository.isSuperAdmin();
-        if (!active || checkId !== latestCheckId) return;
-        setAdminAuthorized(isAdmin && Date.now() < ADMIN_ACCESS_END_AT);
-      } catch (verificationError) {
-        console.error("Could not verify temporary admin access.", verificationError);
-        if (!active || checkId !== latestCheckId) return;
-        setAdminAuthorized(false);
-      } finally {
-        if (active && checkId === latestCheckId) setAdminCheckComplete(true);
-      }
-    };
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      window.setTimeout(() => void verifySession(session), 0);
-    });
-
-    void supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (error) throw error;
-        void verifySession(data.session);
-      })
-      .catch((sessionError) => {
-        console.error("Could not load the current session.", sessionError);
-        if (active) {
-          setAdminAuthorized(false);
-          setAdminCheckComplete(true);
-        }
-      });
-
-    return () => {
-      active = false;
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
-
-  if (adminAuthorized && Date.now() < ADMIN_ACCESS_END_AT) return <LawHubApp />;
-
-  return (
-    <MaintenanceNotice
-      allowAdminSignIn={Date.now() < ADMIN_ACCESS_END_AT}
-      adminSignInOpen={signInOpen}
-      onToggleAdminSignIn={() => setSignInOpen((open) => !open)}
-    >
-      {adminCheckComplete ? null : (
-        <p className="maintenance-admin-status" role="status">
-          Checking administrator access…
-        </p>
-      )}
-      {signInOpen && Date.now() < ADMIN_ACCESS_END_AT && (
-        <AdminMaintenanceSignIn
-          onAuthorized={() => {
-            setAdminAuthorized(true);
-            setSignInOpen(false);
-          }}
-          onCancel={() => setSignInOpen(false)}
-        />
-      )}
-    </MaintenanceNotice>
   );
 }
 
@@ -745,8 +527,8 @@ function App() {
 
   useEffect(() => {
     if (now >= MAINTENANCE_END_AT) return;
-    const nextGateChange = now < ADMIN_ACCESS_END_AT
-      ? ADMIN_ACCESS_END_AT
+    const nextGateChange = now < PUBLIC_ACCESS_END_AT
+      ? PUBLIC_ACCESS_END_AT
       : MAINTENANCE_END_AT;
     const timer = window.setTimeout(
       () => setNow(Date.now()),
@@ -755,9 +537,10 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [now]);
 
-  if (now >= MAINTENANCE_END_AT) return <LawHubApp />;
-  if (now >= ADMIN_ACCESS_END_AT) return <MaintenanceNotice />;
-  return <AdminMaintenanceAccess />;
+  if (now < PUBLIC_ACCESS_END_AT || now >= MAINTENANCE_END_AT) {
+    return <LawHubApp />;
+  }
+  return <MaintenanceNotice />;
 }
 
 function LawHubApp() {
