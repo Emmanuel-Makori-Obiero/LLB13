@@ -98,6 +98,7 @@ import MeetingRoom from "./MeetingRoom";
 import LoginPage, { ResetPasswordPage } from "./AuthPage";
 import LandingPage, { HelpButton } from "./LandingPage";
 import { downloadInfo, readerUrl, safeUrl, toEmbedUrl, youtubeVideoId } from "./links";
+import GlobalMaintenanceGate from "./GlobalMaintenanceGate";
 import AdminPage from "./AdminPage";
 import InstallButton from "./InstallButton";
 import { DataRightsCard, DeleteAccountCard } from "./AccountPage";
@@ -494,53 +495,12 @@ declare global {
   }
 }
 
-const MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
-
-const PUBLIC_ACCESS_END_AT = Date.parse("2026-12-15T00:00:00+03:00");
-
-function MaintenanceNotice() {
-  return (
-    <main className="maintenance-page" aria-labelledby="maintenance-title">
-      <header className="maintenance-header">
-        <div className="maintenance-brand">
-          <img src="/brand/llb13-law-hub-logo.png" alt="LawHub logo" />
-          <span className="maintenance-brand-copy">
-            <strong>LAW STUDENT</strong>
-            <small>COMMUNITY HUB</small>
-          </span>
-        </div>
-      </header>
-      <section className="maintenance-content">
-        <p className="maintenance-kicker">Service update</p>
-        <h1 id="maintenance-title">Maintenance in progress.</h1>
-        <p className="maintenance-copy">
-          LawHub is temporarily inactive for maintenance and is expected to return on Wednesday, December 16, 2026. We’re sorry for the interruption. Please check here for updates.
-        </p>
-      </section>
-      <p className="maintenance-footer">LawHub · Kenya legal learning</p>
-    </main>
-  );
-}
-
 function App() {
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (now >= MAINTENANCE_END_AT) return;
-    const nextGateChange = now < PUBLIC_ACCESS_END_AT
-      ? PUBLIC_ACCESS_END_AT
-      : MAINTENANCE_END_AT;
-    const timer = window.setTimeout(
-      () => setNow(Date.now()),
-      Math.max(0, nextGateChange - Date.now()),
-    );
-    return () => window.clearTimeout(timer);
-  }, [now]);
-
-  if (now < PUBLIC_ACCESS_END_AT || now >= MAINTENANCE_END_AT) {
-    return <LawHubApp />;
-  }
-  return <MaintenanceNotice />;
+  return (
+    <GlobalMaintenanceGate>
+      <LawHubApp />
+    </GlobalMaintenanceGate>
+  );
 }
 
 function LawHubApp() {

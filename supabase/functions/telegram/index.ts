@@ -7,9 +7,30 @@ const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const APP = Deno.env.get("LAWHUB_APP_URL") ?? "https://llb-13.vercel.app";
-const MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
+const GLOBAL_MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
 const MAINTENANCE_NOTICE = "<b>LawHub service notice</b>\nLawHub is temporarily inactive for maintenance and is expected to return on Wednesday, December 16, 2026. We’re sorry for the interruption. Please check here for updates.";
 const db = URL && KEY ? createClient(URL, KEY) : null;
+
+async function shouldShowMaintenanceNotice(): Promise<boolean> {
+  if (!db) return true;
+  const now = Date.now();
+  const { data, error } = await db
+    .from("lawhub_maintenance_control")
+    .select("mode,override_until")
+    .eq("id", 1)
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) {
+    console.error("Could not read shared LawHub maintenance status", error?.message ?? "No status row");
+    return true;
+  }
+  const mode = data.mode;
+  const overrideUntil = data.override_until ? Date.parse(data.override_until) : NaN;
+  const overrideActive = mode !== "auto" && Number.isFinite(overrideUntil) && overrideUntil > now;
+  if (overrideActive) return mode === "closed";
+  return now < GLOBAL_MAINTENANCE_END_AT;
+}
+
 type User = { user_id: string; telegram_username: string | null };
 type Group = { id: string; name: string; invite_code: string; leader_id: string; joined_at?: string };
 type Question = { prompt: string; choices: string[]; correct_index: number; explanation: string; time_seconds: number };
@@ -50,8 +71,7 @@ async function tg(method: string, body: Record<string, unknown> | FormData) {
 }
 async function save(chat: number, user: string | null, direction: "inbound" | "outbound", message: string) { await db?.from("telegram_conversations").insert({ telegram_chat_id: chat, user_id: user, direction, message: message.slice(0, 12000) }); }
 async function send(chat: number, user: string | null, text: string, log = true) {
-  const visibleText = Date.now() < MAINTENANCE_END_AT ? `${MAINTENANCE_NOTICE}\n\n${text}` : text;
-  const blocks = visibleText.split("\n\n");
+  const blocks = text.split("\n\n");
   const chunks: string[] = [];
   let current = "";
   for (const block of blocks) {
@@ -546,7 +566,7 @@ async function groups(user: User, text: string): Promise<string | null> { const 
 
 async function handle(update: any) {
   // During maintenance, stop before account lookups, commands, AI, or other features.
-  if (Date.now() < MAINTENANCE_END_AT) {
+  if (await shouldShowMaintenanceNotice()) {
     const incomingMessage = update.message ?? update.edited_message;
     const callback = update.callback_query;
     const chat = incomingMessage?.chat?.id ?? callback?.message?.chat?.id;

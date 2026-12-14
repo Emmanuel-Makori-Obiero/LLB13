@@ -12,6 +12,14 @@ import AdminKahootRooms from "./AdminKahootRooms";
 import AdminClubPosters from "./AdminClubPosters";
 import PlatformAppearanceAdmin from "./PlatformAppearanceAdmin";
 import { extractText } from "./lib/ai";
+import {
+  getTelegramAccessLabel,
+  getWebsiteAccessLabel,
+  readGlobalMaintenanceControl,
+  setGlobalMaintenanceMode,
+  type GlobalMaintenanceControl,
+  type GlobalMaintenanceMode,
+} from "./lib/lawhubMaintenance";
 import "./admin.css";
 
 type Props = {
@@ -57,6 +65,116 @@ const formatDate = (value: string | null) =>
         year: "numeric",
       })
     : "never";
+
+function GlobalServiceControls({ setNotice }: { setNotice: (notice: string) => void }) {
+  const [control, setControl] = useState<GlobalMaintenanceControl | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const current = await readGlobalMaintenanceControl();
+        if (active) {
+          setControl(current);
+          setError("");
+        }
+      } catch (caught) {
+        if (active) setError(caught instanceof Error ? caught.message : "Could not read service status.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void refresh();
+    const client = supabase;
+    if (!client) return () => { active = false; };
+    const channel = client
+      .channel("admin-lawhub-global-maintenance")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "lawhub_maintenance_control", filter: "id=eq.1" },
+        () => void refresh(),
+      )
+      .subscribe();
+    return () => {
+      active = false;
+      void client.removeChannel(channel);
+    };
+  }, []);
+
+  const changeMode = async (mode: GlobalMaintenanceMode) => {
+    if (busy) return;
+    const confirmation = mode === "closed"
+      ? "Close the LawHub website for everyone and make Telegram reply only with the maintenance notice?"
+      : mode === "open"
+        ? "Open the LawHub website and restore normal Telegram features for everyone?"
+        : "Return to the scheduled access plan? Telegram will remain on its scheduled maintenance notice until Dec 16.";
+    if (!window.confirm(confirmation)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await setGlobalMaintenanceMode(mode);
+      setControl(next);
+      setNotice(mode === "closed"
+        ? "LawHub is now closed to everyone. The site and Telegram show the maintenance notice."
+        : mode === "open"
+          ? "LawHub and normal Telegram features are open to everyone."
+          : "LawHub has returned to its scheduled access plan.");
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : "Could not change service mode.";
+      setError(message);
+      setNotice(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card card-pad" aria-labelledby="global-service-controls-title">
+      <div className="card-header">
+        <span className="section-label" id="global-service-controls-title">Global service access</span>
+        <span className="quiet">Super-admin control</span>
+      </div>
+      {loading ? <p className="field-hint">Checking the shared service setting…</p> : control ? (
+        <div className="field-hint" aria-live="polite">
+          <div><strong>Website:</strong> {getWebsiteAccessLabel(control)}</div>
+          <div style={{ marginTop: 5 }}><strong>Telegram:</strong> {getTelegramAccessLabel(control)}</div>
+          {control.mode !== "auto" && control.override_until && (
+            <div style={{ marginTop: 5 }}>
+              This override expires {new Date(control.override_until).toLocaleString("en-KE", {
+                timeZone: "Africa/Nairobi",
+                dateStyle: "medium",
+                timeStyle: "short",
+              })} EAT, then the scheduled plan resumes.
+            </div>
+          )}
+        </div>
+      ) : null}
+      {(error || (!loading && !control)) && (
+        <div className="connection-error" role="alert" style={{ marginTop: 10 }}>
+          <strong>Service setting unavailable</strong>
+          <span>{error || "Could not read the saved setting. No change has been made."}</span>
+        </div>
+      )}
+      <p className="field-hint" style={{ marginTop: 12 }}>
+        The shared switch is saved in Supabase. Closing stops public site access and puts Telegram in notice-only mode; opening restores normal access. Existing LawHub records remain stored. Temporary open/closed choices expire at 00:00 EAT on Dec 16, 2026.
+      </p>
+      <div className="admin-inline" style={{ marginTop: 12 }}>
+        <button className="primary-button" type="button" disabled={busy || loading || !control} onClick={() => void changeMode("open")}>
+          {busy ? "Saving…" : "Open all services"}
+        </button>
+        <button className="small-danger" type="button" disabled={busy || loading || !control} onClick={() => void changeMode("closed")}>
+          Close for everyone
+        </button>
+        <button className="small-admin-action" type="button" disabled={busy || loading || !control} onClick={() => void changeMode("auto")}>
+          Resume scheduled access
+        </button>
+      </div>
+    </section>
+  );
+}
 
 export default function AdminPage({
   units,
@@ -345,6 +463,7 @@ export default function AdminPage({
       </div>
 
       <div className="admin-stack">
+        <GlobalServiceControls setNotice={setNotice} />
         <AdminEngagement />
         <AdminKahootRooms setNotice={setNotice} />
         {canManageAdmins && <PlatformAppearanceAdmin setNotice={setNotice} />}
