@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowRight,
   BookOpen,
+  Menu,
   CalendarDays,
   CheckCircle2,
   ChevronLeft,
@@ -66,6 +67,106 @@ function DesignToggle({ design, onDesignChange }: DesignToggleProps) {
   );
 }
 
+type LandingMobileMenuProps = {
+  design: LandingDesign;
+  open: boolean;
+  onClose: () => void;
+  onDesignChange: (design: LandingDesign) => void;
+  onSignIn: () => void;
+  onSignUp: () => void;
+  signedInPreview?: boolean;
+  onEnterWorkspace?: () => void;
+  theme?: string;
+  onToggleTheme?: () => void;
+};
+
+function useCloseMobileMenuOnEscape(open: boolean, setOpen: (open: boolean) => void) {
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open, setOpen]);
+}
+
+function LandingMobileMenu({
+  design,
+  open,
+  onClose,
+  onDesignChange,
+  onSignIn,
+  onSignUp,
+  signedInPreview = false,
+  onEnterWorkspace,
+  theme,
+  onToggleTheme,
+}: LandingMobileMenuProps) {
+  const panelId = design === "new" ? "lawhub-new-mobile-menu" : "lawhub-old-mobile-menu";
+  const run = (action: () => void) => {
+    onClose();
+    action();
+  };
+  const changeDesign = (next: LandingDesign) => run(() => onDesignChange(next));
+
+  return (
+    <div id={panelId} className={`landing-mobile-menu landing-mobile-menu--${design}`} hidden={!open}>
+      <nav className="landing-mobile-menu-links" aria-label="Mobile navigation">
+        {design === "new" ? (
+          <>
+            <a href="#lawhub-features" onClick={onClose}>Explore features</a>
+            <a href="/library" onClick={onClose}>Library</a>
+            <a href="/cases" onClick={onClose}>Case law</a>
+            <a href="/features" onClick={onClose}>Community features</a>
+          </>
+        ) : (
+          <>
+            <a href="#the-method" onClick={onClose}>The method</a>
+            <a href="#inside" onClick={onClose}>Inside the hub</a>
+            <a href="/clubs" onClick={onClose}>Law clubs</a>
+            <a href="/features" onClick={onClose}>All features</a>
+            <a href="/cases" onClick={onClose}>Case law</a>
+          </>
+        )}
+      </nav>
+      {onToggleTheme && (
+        <button
+          type="button"
+          className="landing-mobile-theme-toggle"
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          onClick={() => run(onToggleTheme)}
+        >
+          {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          <span>{theme === "dark" ? "Light appearance" : "Dark appearance"}</span>
+        </button>
+      )}
+      <div className="landing-mobile-menu-tools">
+        <span>Landing page</span>
+        <DesignToggle design={design} onDesignChange={changeDesign} />
+      </div>
+      <div className="landing-mobile-menu-actions">
+        {signedInPreview ? (
+          <button
+            type="button"
+            className="landing-mobile-action landing-mobile-action--primary"
+            onClick={() => run(onEnterWorkspace ?? onSignIn)}
+          >
+            Open workspace <ArrowRight size={15} />
+          </button>
+        ) : (
+          <>
+            <button type="button" className="landing-mobile-action" onClick={() => run(onSignIn)}>Sign in</button>
+            <button type="button" className="landing-mobile-action landing-mobile-action--primary" onClick={() => run(onSignUp)}>
+              Create account <ArrowRight size={15} />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 type HelpButtonProps = {
   onNavigate?: (page: string) => void;
   onSignUp?: () => void;
@@ -99,9 +200,9 @@ const chapters = [
   },
 ];
 
-function Brand() {
+function Brand({ className = "" }: { className?: string }) {
   return (
-    <a className="landing-brand" href="/" aria-label="Law Student Community Hub home">
+    <a className={`landing-brand ${className}`.trim()} href="/" aria-label="Law Student Community Hub home">
       <img className="landing-brand-mark" src="/brand/llb13-law-hub-logo.png" alt="" />
       <span className="landing-brand-copy">
         <strong>LAW STUDENT</strong>
@@ -258,6 +359,8 @@ function OldLandingPage({
   onDesignChange,
 }: LandingPageProps & DesignToggleProps) {
   const { theme, toggleTheme } = useTheme();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useCloseMobileMenuOnEscape(mobileMenuOpen, setMobileMenuOpen);
   const [activeChapter, setActiveChapter] = useState(0);
   const [bookOpen, setBookOpen] = useState(false);
   const [gavelImpact, setGavelImpact] = useState(false);
@@ -344,6 +447,29 @@ function OldLandingPage({
             </>
           )}
         </div>
+        <button
+          type="button"
+          className="landing-mobile-menu-toggle landing-mobile-menu-toggle--old"
+          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="lawhub-old-mobile-menu"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+          <span>{mobileMenuOpen ? "Close" : "Menu"}</span>
+        </button>
+        <LandingMobileMenu
+          design={design}
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          onDesignChange={onDesignChange}
+          onSignIn={onSignIn}
+          onSignUp={onSignUp}
+          signedInPreview={signedInPreview}
+          onEnterWorkspace={onEnterWorkspace}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
       </header>
 
       <main>
@@ -597,6 +723,8 @@ function NewLandingPage({
   const [libraryBookLoading, setLibraryBookLoading] = useState(true);
   const [readerPage, setReaderPage] = useState(0);
   const [readerOpen, setReaderOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useCloseMobileMenuOnEscape(mobileMenuOpen, setMobileMenuOpen);
   const reelRef = useRef<HTMLVideoElement>(null);
   const featuredReel = featuredReels[activeReelIndex] ?? null;
   const readerPages = [
@@ -699,7 +827,7 @@ function NewLandingPage({
   return (
     <div className={`lawhub-new-landing${signedInPreview ? " is-preview" : ""}`}>
       <header className="lawhub-new-header">
-        <Brand />
+        <Brand className="lawhub-new-brand" />
         <nav aria-label="Main navigation">
           <a href="/library">Library</a>
           <a href="/cases">Case law</a>
@@ -716,6 +844,27 @@ function NewLandingPage({
             </>
           )}
         </div>
+        <button
+          type="button"
+          className="landing-mobile-menu-toggle landing-mobile-menu-toggle--new"
+          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="lawhub-new-mobile-menu"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+          <span>{mobileMenuOpen ? "Close" : "Menu"}</span>
+        </button>
+        <LandingMobileMenu
+          design={design}
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          onDesignChange={onDesignChange}
+          onSignIn={onSignIn}
+          onSignUp={onSignUp}
+          signedInPreview={signedInPreview}
+          onEnterWorkspace={onEnterWorkspace}
+        />
       </header>
 
       <main>
