@@ -343,3 +343,21 @@
     font-size: 10px;
   }
 }
+
+/* Give common phone widths enough room for readable study-desk cards. */
+@media (max-width:760px) {
+  .home-dashboard-focused { padding-inline:14px; }
+}
+@media (max-width:520px) {
+  .home-desk-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .home-desk-card { padding:14px; }
+  .home-desk-card-heading { gap:10px; padding-bottom:10px; }
+  .home-desk-card-heading h3 { font-size:13px; }
+  .home-desk-card-heading small { font-size:10px; }
+  .home-desk-card-heading > button { width:32px; height:32px; }
+  .home-desk-row { gap:9px; padding:11px 0; }
+  .home-desk-row-date { max-width:50px; font-size:10px; }
+  .home-desk-row-icon { width:30px; height:30px; }
+  .home-desk-row-copy strong { font-size:12px; }
+  .home-desk-row-copy small,.home-desk-empty { font-size:10px; line-height:1.45; }
+}
