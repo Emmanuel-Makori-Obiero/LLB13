@@ -796,7 +796,7 @@
 .lawhub-new-reader-paper { position:relative; z-index:1; min-height:335px; padding:34px 28px 25px; border-radius:16px; background:#fffefa; box-shadow:inset 12px 0 24px rgb(23 22 20 / 6%); }
 .lawhub-new-reader-cover { position:absolute; z-index:3; inset:10px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:18px; padding:34px 28px; border:0; border-radius:16px; background:linear-gradient(145deg,#294b42,#163a34 65%,#102a25); color:var(--lh-white); text-align:left; transform-origin:left center; transition:transform .9s cubic-bezier(.2,.75,.2,1), box-shadow .9s ease; box-shadow:inset 7px 0 rgb(255 255 255 / 8%), 8px 8px 18px rgb(23 22 20 / 18%); cursor:pointer; }
 .lawhub-new-reader-cover span { font-size:9px; font-weight:800; letter-spacing:.14em; }
-.lawhub-new-reader-cover strong { font-family:"Source Serif 4",Georgia,serif; font-size:38px; line-height:.94; letter-spacing:-.05em; }
+.lawhub-new-reader-cover strong { max-height:180px; overflow:hidden; font-family:"Source Serif 4",Georgia,serif; font-size:clamp(22px,3.1vw,38px); line-height:.98; letter-spacing:-.05em; }
 .lawhub-new-reader-cover small { margin-top:auto; font-size:9px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
 .lawhub-new-reader.is-open .lawhub-new-reader-cover { transform:rotateY(-165deg); box-shadow:none; pointer-events:none; }
 .lawhub-new-reader.is-open .lawhub-new-reader-paper { box-shadow:inset 12px 0 24px rgb(23 22 20 / 6%), inset -12px 0 24px rgb(23 22 20 / 4%); }
@@ -806,6 +806,7 @@
 .lawhub-new-reader-paper i { display:block; width:78%; height:36px; margin-top:28px; background:repeating-linear-gradient(to bottom,transparent 0 8px,#d8d2c7 8px 9px); }
 .lawhub-new-reader-paper > div { position:absolute; right:24px; bottom:18px; display:flex; gap:5px; }
 .lawhub-new-reader-paper button { display:grid; place-items:center; width:30px; height:30px; padding:0; border:1px solid var(--lh-line); border-radius:8px; color:var(--lh-ink); background:var(--lh-white); }
+.lawhub-new-reader-paper .lawhub-new-reader-open { display:inline-flex; align-items:center; gap:5px; width:auto; padding:0 10px; font-size:9px; font-weight:800; }
 @media (max-width:1050px) { .lawhub-new-feature-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media (max-width:780px) { .lawhub-new-manifesto,.lawhub-new-clarity { grid-template-columns:1fr; gap:38px; } .lawhub-new-reel-wrap { justify-self:start; } .lawhub-new-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:430px) { .lawhub-new-feature-card { min-height:205px; padding:13px; } }

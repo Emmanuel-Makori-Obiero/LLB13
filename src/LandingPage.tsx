@@ -29,7 +29,7 @@ import InstallButton from "./InstallButton";
 import { useTheme } from "./theme";
 import FeaturedClubActivities from "./FeaturedClubActivities";
 import { repository } from "./data/repository";
-import type { LawReel } from "./data/types";
+import type { LawReel, Material } from "./data/types";
 import "./landing.css";
 
 type LandingPageProps = {
@@ -593,6 +593,8 @@ function NewLandingPage({
   const [activeReelIndex, setActiveReelIndex] = useState(0);
   const [reelImageFallback, setReelImageFallback] = useState<string | null>(null);
   const [reelLoading, setReelLoading] = useState(true);
+  const [libraryBook, setLibraryBook] = useState<Material | null>(null);
+  const [libraryBookLoading, setLibraryBookLoading] = useState(true);
   const [readerPage, setReaderPage] = useState(0);
   const [readerOpen, setReaderOpen] = useState(false);
   const reelRef = useRef<HTMLVideoElement>(null);
@@ -637,6 +639,27 @@ function NewLandingPage({
     };
   }, []);
   useEffect(() => {
+    let cancelled = false;
+    const loadLibraryBook = async () => {
+      try {
+        const materials = await repository.getMaterials();
+        if (cancelled) return;
+        const readable = materials.filter((material) => Boolean(material.title && (material.url || material.storage_path)));
+        const tortLawBook = readable.find((material) => /\btort\b/i.test(`${material.title} ${material.type} ${material.topic} ${material.unit}`));
+        const bookLikeMaterial = readable.find((material) => /book|textbook|casebook|reading/i.test(`${material.title} ${material.type} ${material.topic}`));
+        setLibraryBook(tortLawBook ?? bookLikeMaterial ?? readable[0] ?? null);
+      } catch {
+        if (!cancelled) setLibraryBook(null);
+      } finally {
+        if (!cancelled) setLibraryBookLoading(false);
+      }
+    };
+    void loadLibraryBook();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  useEffect(() => {
     const video = reelRef.current;
     if (!video) return;
     video.muted = reelMuted;
@@ -651,6 +674,9 @@ function NewLandingPage({
   const advanceReel = () => {
     if (!featuredReels.length) return;
     setActiveReelIndex((index) => (index + 1) % featuredReels.length);
+  };
+  const openLibraryBook = () => {
+    activate(libraryBook ? `/library/materials/${libraryBook.id}` : "/library");
   };
   const activate = (href: string) => {
     if (!signedInPreview && href !== "/features") {
@@ -710,7 +736,7 @@ function NewLandingPage({
 
         <section className="lawhub-new-clarity">
           <div><span className="lawhub-new-eyebrow">LESS SEARCHING. MORE THINKING.</span><h2>Open the right thing at the right time.</h2><p>Keep source material close and give your next study session a clear place to start.</p><button type="button" className="lawhub-new-button dark" onClick={() => activate("/library")}>Open Library <ArrowRight size={15} /></button></div>
-          <div className={`lawhub-new-reader${readerOpen ? " is-open" : ""}`} aria-label="Library reader demo"><button type="button" className="lawhub-new-reader-cover" onClick={() => setReaderOpen(true)} aria-label="Open the Library book"><span>LAW HUB LIBRARY</span><strong>LEGAL<br />METHOD</strong><small>Open the book</small></button><div className="lawhub-new-reader-paper"><span>{readerPages[readerPage][0]}</span><h3>{readerPages[readerPage][1]}</h3><p>{readerPages[readerPage][2]}</p><i aria-hidden="true" /><div><button type="button" aria-label="Previous demo page" onClick={() => setReaderPage((readerPage + 4) % 5)}><ChevronLeft size={15} /></button><button type="button" aria-label="Next demo page" onClick={() => setReaderPage((readerPage + 1) % 5)}><ChevronRight size={15} /></button></div></div></div>
+          <div className={`lawhub-new-reader${readerOpen ? " is-open" : ""}`} aria-label="Library book preview"><button type="button" className="lawhub-new-reader-cover" onClick={() => setReaderOpen(true)} aria-label={libraryBook ? `Open ${libraryBook.title}` : "Open a Library book"}><span>LAW HUB LIBRARY</span><strong>{libraryBook ? libraryBook.title : libraryBookLoading ? "Finding a book…" : "Open Library"}</strong><small>{libraryBook ? `${libraryBook.author || libraryBook.unit || "Published Library material"} · Open the book` : "Choose a real book from the Library"}</small></button><div className="lawhub-new-reader-paper"><span>{libraryBook ? (libraryBook.unit || libraryBook.type || "LawHub Library") : readerPages[readerPage][0]}</span><h3>{libraryBook ? "Open this book in the Library." : readerPages[readerPage][1]}</h3><p>{libraryBook ? `${libraryBook.author ? `By ${libraryBook.author}. ` : ""}Read the complete material in the LawHub reader.` : readerPages[readerPage][2]}</p><i aria-hidden="true" /><div><button type="button" aria-label="Previous demo page" onClick={() => setReaderPage((readerPage + 4) % 5)}><ChevronLeft size={15} /></button><button type="button" aria-label="Next demo page" onClick={() => setReaderPage((readerPage + 1) % 5)}><ChevronRight size={15} /></button><button type="button" className="lawhub-new-reader-open" onClick={openLibraryBook}>{libraryBook ? "Read book" : "Open Library"} <ArrowRight size={13} /></button></div></div></div>
         </section>
 
         <section className="lawhub-new-final">
