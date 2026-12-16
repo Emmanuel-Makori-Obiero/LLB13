@@ -676,7 +676,16 @@ function NewLandingPage({
     setActiveReelIndex((index) => (index + 1) % featuredReels.length);
   };
   const openLibraryBook = () => {
-    activate(libraryBook ? `/library/materials/${libraryBook.id}` : "/library");
+    if (!libraryBook) {
+      activate("/library");
+      return;
+    }
+    try {
+      window.localStorage.setItem(`llb13-reader-style:${libraryBook.id}`, "notebook");
+    } catch {
+      // The reader will still open normally if local storage is unavailable.
+    }
+    activate(`/library/materials/${libraryBook.id}`);
   };
   const activate = (href: string) => {
     if (!signedInPreview && href !== "/features") {
@@ -692,9 +701,9 @@ function NewLandingPage({
       <header className="lawhub-new-header">
         <Brand />
         <nav aria-label="Main navigation">
-          <a href="#lawhub-features">Features</a>
+          <a href="/library">Library</a>
           <a href="/cases">Case law</a>
-          <a href="/clubs">Law clubs</a>
+          <a href="/features">Community features</a>
         </nav>
         <div className="lawhub-new-header-actions">
           <DesignToggle design={design} onDesignChange={onDesignChange} />
