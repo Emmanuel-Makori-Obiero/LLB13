@@ -28,6 +28,8 @@ import {
 import InstallButton from "./InstallButton";
 import { useTheme } from "./theme";
 import FeaturedClubActivities from "./FeaturedClubActivities";
+import { repository } from "./data/repository";
+import type { LawReel } from "./data/types";
 import "./landing.css";
 
 type LandingPageProps = {
@@ -587,6 +589,9 @@ function NewLandingPage({
 }: NewLandingProps) {
   const openWorkspace = onEnterWorkspace ?? onSignIn;
   const [reelMuted, setReelMuted] = useState(true);
+  const [featuredReel, setFeaturedReel] = useState<LawReel | null>(null);
+  const [reelImageFallback, setReelImageFallback] = useState<string | null>(null);
+  const [reelLoading, setReelLoading] = useState(true);
   const [readerPage, setReaderPage] = useState(0);
   const reelRef = useRef<HTMLVideoElement>(null);
   const readerPages = [
@@ -599,6 +604,33 @@ function NewLandingPage({
   useEffect(() => {
     const timer = window.setInterval(() => setReaderPage((page) => (page + 1) % readerPages.length), 4800);
     return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    const loadFeaturedReel = async () => {
+      try {
+        const reels = await repository.getLawReels();
+        if (cancelled) return;
+        const published = reels.filter((reel) => reel.is_published);
+        const videoReel = published.find(
+          (reel) => reel.media_type === "video" && Boolean(reel.video_url),
+        ) ?? null;
+        const imageReel = published.find((reel) => Boolean(reel.image_url || reel.cover_url));
+        setFeaturedReel(videoReel);
+        setReelImageFallback(imageReel?.image_url ?? imageReel?.cover_url ?? null);
+      } catch {
+        if (!cancelled) {
+          setFeaturedReel(null);
+          setReelImageFallback(null);
+        }
+      } finally {
+        if (!cancelled) setReelLoading(false);
+      }
+    };
+    void loadFeaturedReel();
+    return () => {
+      cancelled = true;
+    };
   }, []);
   useEffect(() => {
     const video = reelRef.current;
@@ -654,7 +686,7 @@ function NewLandingPage({
 
         <section className="lawhub-new-manifesto">
           <div><span className="lawhub-new-eyebrow">A CLEARER PLACE TO STUDY</span><h2>The work is demanding.<br /><strong>Your study space should make it clearer.</strong></h2><p>A focused home for the reading, questions and small daily steps that make legal thinking yours.</p></div>
-          <div className="lawhub-new-reel-wrap"><button type="button" className="lawhub-new-reel" onClick={() => activate("/reels")} aria-label="Open Law Reels"><video ref={reelRef} src="/landing-judge-gavel.mp4" poster="/landing-judge-gavel-poster.webp" muted={reelMuted} autoPlay loop playsInline preload="metadata" aria-label="Muted Law Reels preview" /><span className="lawhub-new-reel-mute" onClick={(event) => { event.stopPropagation(); setReelMuted((muted) => !muted); }} aria-label={reelMuted ? "Unmute Reel preview" : "Mute Reel preview"}>{reelMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}</span></button><button type="button" className="lawhub-new-reel-link" onClick={() => activate("/reels")}>Go to Reels <ArrowRight size={14} /></button></div>
+          <div className="lawhub-new-reel-wrap"><button type="button" className="lawhub-new-reel" onClick={() => activate("/reels")} aria-label="Open Law Reels">{featuredReel?.video_url ? <video ref={reelRef} src={featuredReel.video_url} poster={featuredReel.cover_url ?? undefined} muted={reelMuted} autoPlay loop playsInline preload="metadata" aria-label={`Muted preview of ${featuredReel.title}`} /> : reelImageFallback ? <img src={reelImageFallback} alt="Published Law Reel preview" /> : <span className="lawhub-new-reel-fallback">{reelLoading ? "Loading Law Reel" : "Explore Law Reels"}</span>}{featuredReel?.video_url && <span className="lawhub-new-reel-mute" onClick={(event) => { event.stopPropagation(); setReelMuted((muted) => !muted); }} aria-label={reelMuted ? "Unmute Reel preview" : "Mute Reel preview"}>{reelMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}</span>}</button><button type="button" className="lawhub-new-reel-link" onClick={() => activate("/reels")}>Go to Reels <ArrowRight size={14} /></button></div>
         </section>
 
         <section className="lawhub-new-features" id="lawhub-features">
