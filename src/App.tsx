@@ -98,7 +98,6 @@ import MeetingRoom from "./MeetingRoom";
 import LoginPage, { ResetPasswordPage } from "./AuthPage";
 import LandingPage, { HelpButton } from "./LandingPage";
 import { downloadInfo, readerUrl, safeUrl, toEmbedUrl, youtubeVideoId } from "./links";
-import GlobalMaintenanceGate from "./GlobalMaintenanceGate";
 import AdminPage from "./AdminPage";
 import InstallButton from "./InstallButton";
 import { DataRightsCard, DeleteAccountCard } from "./AccountPage";
@@ -496,11 +495,7 @@ declare global {
 }
 
 function App() {
-  return (
-    <GlobalMaintenanceGate>
-      <LawHubApp />
-    </GlobalMaintenanceGate>
-  );
+  return <LawHubApp />;
 }
 
 function LawHubApp() {
