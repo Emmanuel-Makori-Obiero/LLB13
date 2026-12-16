@@ -5,8 +5,12 @@ import {
   BookOpen,
   CalendarDays,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
   CircleHelp,
   FileText,
+  Film,
   GraduationCap,
   Headphones,
   Library,
@@ -17,6 +21,8 @@ import {
   Scale,
   Sun,
   Users,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import InstallButton from "./InstallButton";
@@ -558,12 +564,16 @@ function OldLandingPage({
 type NewLandingProps = LandingPageProps & DesignToggleProps;
 
 const newFeatures = [
-  { icon: BookOpen, title: "View notes", copy: "Keep lecture notes and course reading in one clear study space.", action: "Open notes", href: "/library" },
-  { icon: Scale, title: "View cases", copy: "Search Kenyan case law and return to the authorities that matter.", action: "Search case law", href: "/cases" },
-  { icon: CalendarDays, title: "Know court dates", copy: "See scheduled court cases and stay ready for what is next.", action: "View court calendar", href: "/cases" },
-  { icon: GraduationCap, title: "Build a study path", copy: "Turn long sources into lessons, recall practice and checkpoints.", action: "Start guided study", href: "/guide" },
-  { icon: FileText, title: "Practise with exams", copy: "Test your understanding with focused questions and review.", action: "Open practice", href: "/features" },
-  { icon: Users, title: "Study with your community", copy: "Find law clubs and shared spaces for learning together.", action: "Explore law clubs", href: "/clubs" },
+  { icon: BookOpen, title: "View notes", copy: "Keep lecture notes close. Return to the ideas you need.", action: "Open feature", href: "/library" },
+  { icon: Scale, title: "View cases", copy: "Read Kenyan judgments and build better authorities.", action: "Open feature", href: "/cases" },
+  { icon: CalendarDays, title: "Court dates", copy: "Check scheduled causes without losing your week.", action: "Open feature", href: "/scheduled-cases" },
+  { icon: GraduationCap, title: "Guided study", copy: "Turn source material into clear lessons and practice.", action: "Open feature", href: "/guide" },
+  { icon: FileText, title: "Past papers", copy: "Find exam papers and practise with purpose.", action: "Open feature", href: "/library" },
+  { icon: ClipboardCheck, title: "Exam review", copy: "Test your recall and see where to focus next.", action: "Open feature", href: "/exam-review" },
+  { icon: Film, title: "Law Reels", copy: "Learn in short, memorable visual moments.", action: "Open feature", href: "/reels" },
+  { icon: Users, title: "Law clubs", copy: "Meet peers and make study less solitary.", action: "Open feature", href: "/clubs" },
+  { icon: Headphones, title: "Study assistant", copy: "Ask questions across your study materials.", action: "Open feature", href: "/assistant" },
+  { icon: Library, title: "Find resources", copy: "Browse the complete LawHub feature directory.", action: "Open feature", href: "/features" },
 ];
 
 function NewLandingPage({
@@ -576,9 +586,30 @@ function NewLandingPage({
   onDesignChange,
 }: NewLandingProps) {
   const openWorkspace = onEnterWorkspace ?? onSignIn;
+  const [reelMuted, setReelMuted] = useState(true);
+  const [readerPage, setReaderPage] = useState(0);
+  const reelRef = useRef<HTMLVideoElement>(null);
+  const readerPages = [
+    ["A reading note", "Start with the question.", "Before the rule, name the problem the court is being asked to solve."],
+    ["The source", "Stay close to the authority.", "A good argument can be traced back to the words that support it."],
+    ["The rule", "Separate rule from instinct.", "Write the doctrine plainly, then ask what facts give it work to do."],
+    ["The application", "Make the facts move.", "Compare, distinguish and explain why this fact changes the result."],
+    ["The takeaway", "Leave with a clearer mind.", "Close the book knowing what you can recall, apply and revisit."],
+  ] as const;
+  useEffect(() => {
+    const timer = window.setInterval(() => setReaderPage((page) => (page + 1) % readerPages.length), 4800);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    const video = reelRef.current;
+    if (!video) return;
+    video.muted = reelMuted;
+    if (video.paused) void video.play().catch(() => {});
+  }, [reelMuted]);
   const activate = (href: string) => {
-    if (signedInPreview) {
-      openWorkspace();
+    if (!signedInPreview && href !== "/features") {
+      window.sessionStorage.setItem("group13-post-auth-path", href);
+      onSignUp();
       return;
     }
     window.location.assign(href);
@@ -608,55 +639,32 @@ function NewLandingPage({
 
       <main>
         <section className="lawhub-new-hero">
+          <div className="lawhub-new-hero-photo" aria-hidden="true" />
           <div className="lawhub-new-hero-copy">
-            <span className="lawhub-new-eyebrow"><span /> LAW STUDENT COMMUNITY HUB</span>
-            <h1>Everything you need<br /><strong>to think like a lawyer.</strong></h1>
-            <p>Notes, cases, court dates and study tools in one focused place — so you spend less time finding your work and more time understanding it.</p>
+            <span className="lawhub-new-eyebrow">LAW STUDENT COMMUNITY HUB</span>
+            <h1>Everything you need to think like a lawyer.</h1>
+            <p>Notes, cases, court dates and study tools in one focused place so you spend less time finding your work and more time understanding it.</p>
             <div className="lawhub-new-actions">
               <button type="button" className="lawhub-new-button light" onClick={signedInPreview ? openWorkspace : onSignUp}>{signedInPreview ? "Enter the study hub" : "Create your account"} <ArrowRight size={17} /></button>
-              <a href="#lawhub-features" className="lawhub-new-outline-button">See what is inside <ArrowDown size={15} /></a>
+              <a href="#lawhub-features" className="lawhub-new-outline-button">Explore features</a>
             </div>
-            <p className="lawhub-new-access"><LockKeyhole size={14} /> Private workspace for approved student accounts.</p>
-          </div>
-          <div className="lawhub-new-hero-aside" aria-label="LawHub overview">
-            <div className="lawhub-new-mark">LS</div>
-            <span>READ</span><span>REASON</span><span>REPEAT</span>
+            <p className="lawhub-new-access"><LockKeyhole size={14} /> For approved student accounts</p>
           </div>
         </section>
 
         <section className="lawhub-new-manifesto">
-          <span className="lawhub-new-section-number">01 / THE METHOD</span>
-          <div>
-            <h2>The work is demanding.<br /><strong>Your study space should make it clearer.</strong></h2>
-            <p>Law school asks you to hold a lot at once. LawHub gives each part a place, a next step and a direct way back to your work.</p>
-          </div>
+          <div><span className="lawhub-new-eyebrow">A CLEARER PLACE TO STUDY</span><h2>The work is demanding.<br /><strong>Your study space should make it clearer.</strong></h2><p>A focused home for the reading, questions and small daily steps that make legal thinking yours.</p></div>
+          <div className="lawhub-new-reel-wrap"><button type="button" className="lawhub-new-reel" onClick={() => activate("/reels")} aria-label="Open Law Reels"><video ref={reelRef} src="/landing-judge-gavel.mp4" poster="/landing-judge-gavel-poster.webp" muted={reelMuted} autoPlay loop playsInline preload="metadata" aria-label="Muted Law Reels preview" /><span className="lawhub-new-reel-mute" onClick={(event) => { event.stopPropagation(); setReelMuted((muted) => !muted); }} aria-label={reelMuted ? "Unmute Reel preview" : "Mute Reel preview"}>{reelMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}</span></button><button type="button" className="lawhub-new-reel-link" onClick={() => activate("/reels")}>Go to Reels <ArrowRight size={14} /></button></div>
         </section>
 
         <section className="lawhub-new-features" id="lawhub-features">
-          <div className="lawhub-new-section-heading">
-            <div><span className="lawhub-new-eyebrow"><span /> CLICK TO ACCESS FEATURES</span><h2>Your whole study day,<br /><strong>within reach.</strong></h2></div>
-            <p>Choose where you want to go. The shortest path from question to useful work starts here.</p>
-          </div>
-          <div className="lawhub-new-feature-grid">
-            {newFeatures.map(({ icon: Icon, title, copy, action, href }, index) => (
-              <button type="button" className="lawhub-new-feature-card" key={title} onClick={() => activate(href)}>
-                <span className="lawhub-new-card-index">0{index + 1}</span>
-                <Icon size={22} strokeWidth={1.6} />
-                <strong>{title}</strong>
-                <span>{copy}</span>
-                <em>{action} <ArrowRight size={14} /></em>
-              </button>
-            ))}
-          </div>
+          <div className="lawhub-new-section-heading"><div><span className="lawhub-new-eyebrow">CLICK TO ACCESS FEATURES</span><h2>Find the right place to begin.</h2></div><p>Every card opens the real LawHub feature. Sign in once and keep moving.</p></div>
+          <div className="lawhub-new-feature-grid">{newFeatures.map(({ icon: Icon, title, copy, action, href }) => <button type="button" className="lawhub-new-feature-card" key={title} onClick={() => activate(href)}><Icon size={18} strokeWidth={1.8} /><strong>{title}</strong><span>{copy}</span><em>{action} <ArrowRight size={13} /></em></button>)}</div>
         </section>
 
         <section className="lawhub-new-clarity">
-          <div><span className="lawhub-new-eyebrow"><span /> LESS SEARCHING. MORE THINKING.</span><h2>Open the right thing<br /><strong>at the right time.</strong></h2></div>
-          <div className="lawhub-new-clarity-list">
-            <p><Search size={18} /><span><strong>Find it quickly.</strong> Search material, cases and notes without leaving your study space.</span></p>
-            <p><CheckCircle2 size={18} /><span><strong>Know what is next.</strong> Move from reading to recall to exam practice with less friction.</span></p>
-            <p><Headphones size={18} /><span><strong>Keep learning moving.</strong> Use audio and assistant tools when your day does not look like a desk.</span></p>
-          </div>
+          <div><span className="lawhub-new-eyebrow">LESS SEARCHING. MORE THINKING.</span><h2>Open the right thing at the right time.</h2><p>Keep source material close and give your next study session a clear place to start.</p><button type="button" className="lawhub-new-button dark" onClick={() => activate("/library")}>Open Library <ArrowRight size={15} /></button></div>
+          <div className="lawhub-new-reader" aria-label="Five-page Library reader demo"><div className="lawhub-new-reader-paper"><span>{readerPages[readerPage][0]}</span><h3>{readerPages[readerPage][1]}</h3><p>{readerPages[readerPage][2]}</p><i aria-hidden="true" /><small>PAGE {String(readerPage + 1).padStart(2, "0")} / 05</small><div><button type="button" aria-label="Previous demo page" onClick={() => setReaderPage((readerPage + 4) % 5)}><ChevronLeft size={15} /></button><button type="button" aria-label="Next demo page" onClick={() => setReaderPage((readerPage + 1) % 5)}><ChevronRight size={15} /></button></div></div></div>
         </section>
 
         <section className="lawhub-new-final">
