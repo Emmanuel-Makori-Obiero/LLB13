@@ -589,11 +589,14 @@ function NewLandingPage({
 }: NewLandingProps) {
   const openWorkspace = onEnterWorkspace ?? onSignIn;
   const [reelMuted, setReelMuted] = useState(true);
-  const [featuredReel, setFeaturedReel] = useState<LawReel | null>(null);
+  const [featuredReels, setFeaturedReels] = useState<LawReel[]>([]);
+  const [activeReelIndex, setActiveReelIndex] = useState(0);
   const [reelImageFallback, setReelImageFallback] = useState<string | null>(null);
   const [reelLoading, setReelLoading] = useState(true);
   const [readerPage, setReaderPage] = useState(0);
+  const [readerOpen, setReaderOpen] = useState(false);
   const reelRef = useRef<HTMLVideoElement>(null);
+  const featuredReel = featuredReels[activeReelIndex] ?? null;
   const readerPages = [
     ["A reading note", "Start with the question.", "Before the rule, name the problem the court is being asked to solve."],
     ["The source", "Stay close to the authority.", "A good argument can be traced back to the words that support it."],
@@ -612,15 +615,16 @@ function NewLandingPage({
         const reels = await repository.getLawReels();
         if (cancelled) return;
         const published = reels.filter((reel) => reel.is_published);
-        const videoReel = published.find(
+        const videoReels = published.filter(
           (reel) => reel.media_type === "video" && Boolean(reel.video_url),
-        ) ?? null;
+        );
         const imageReel = published.find((reel) => Boolean(reel.image_url || reel.cover_url));
-        setFeaturedReel(videoReel);
+        setFeaturedReels(videoReels);
+        setActiveReelIndex(0);
         setReelImageFallback(imageReel?.image_url ?? imageReel?.cover_url ?? null);
       } catch {
         if (!cancelled) {
-          setFeaturedReel(null);
+          setFeaturedReels([]);
           setReelImageFallback(null);
         }
       } finally {
@@ -637,7 +641,17 @@ function NewLandingPage({
     if (!video) return;
     video.muted = reelMuted;
     if (video.paused) void video.play().catch(() => {});
-  }, [reelMuted]);
+  }, [reelMuted, activeReelIndex, featuredReel?.video_url]);
+  const playReel = () => {
+    const video = reelRef.current;
+    if (!video) return;
+    video.muted = reelMuted;
+    void video.play().catch(() => {});
+  };
+  const advanceReel = () => {
+    if (!featuredReels.length) return;
+    setActiveReelIndex((index) => (index + 1) % featuredReels.length);
+  };
   const activate = (href: string) => {
     if (!signedInPreview && href !== "/features") {
       window.sessionStorage.setItem("group13-post-auth-path", href);
@@ -686,7 +700,7 @@ function NewLandingPage({
 
         <section className="lawhub-new-manifesto">
           <div><span className="lawhub-new-eyebrow">A CLEARER PLACE TO STUDY</span><h2>The work is demanding.<br /><strong>Your study space should make it clearer.</strong></h2><p>A focused home for the reading, questions and small daily steps that make legal thinking yours.</p></div>
-          <div className="lawhub-new-reel-wrap"><button type="button" className="lawhub-new-reel" onClick={() => activate("/reels")} aria-label="Open Law Reels">{featuredReel?.video_url ? <video ref={reelRef} src={featuredReel.video_url} poster={featuredReel.cover_url ?? undefined} muted={reelMuted} autoPlay loop playsInline preload="metadata" aria-label={`Muted preview of ${featuredReel.title}`} /> : reelImageFallback ? <img src={reelImageFallback} alt="Published Law Reel preview" /> : <span className="lawhub-new-reel-fallback">{reelLoading ? "Loading Law Reel" : "Explore Law Reels"}</span>}{featuredReel?.video_url && <span className="lawhub-new-reel-mute" onClick={(event) => { event.stopPropagation(); setReelMuted((muted) => !muted); }} aria-label={reelMuted ? "Unmute Reel preview" : "Mute Reel preview"}>{reelMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}</span>}</button><button type="button" className="lawhub-new-reel-link" onClick={() => activate("/reels")}>Go to Reels <ArrowRight size={14} /></button></div>
+          <div className="lawhub-new-reel-wrap"><button type="button" className="lawhub-new-reel" onClick={() => activate("/reels")} aria-label="Open Law Reels">{featuredReel?.video_url ? <video ref={reelRef} src={featuredReel.video_url} poster={featuredReel.cover_url ?? undefined} muted={reelMuted} autoPlay playsInline preload="metadata" onCanPlay={playReel} onEnded={advanceReel} aria-label={`Muted preview of ${featuredReel.title}`} /> : reelImageFallback ? <img src={reelImageFallback} alt="Published Law Reel preview" /> : <span className="lawhub-new-reel-fallback">{reelLoading ? "Loading Law Reel" : "Explore Law Reels"}</span>}{featuredReel?.video_url && <span className="lawhub-new-reel-mute" onClick={(event) => { event.stopPropagation(); setReelMuted((muted) => !muted); }} aria-label={reelMuted ? "Unmute Reel preview" : "Mute Reel preview"}>{reelMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}</span>}</button><button type="button" className="lawhub-new-reel-link" onClick={() => activate("/reels")}>Go to Reels <ArrowRight size={14} /></button></div>
         </section>
 
         <section className="lawhub-new-features" id="lawhub-features">
@@ -696,7 +710,7 @@ function NewLandingPage({
 
         <section className="lawhub-new-clarity">
           <div><span className="lawhub-new-eyebrow">LESS SEARCHING. MORE THINKING.</span><h2>Open the right thing at the right time.</h2><p>Keep source material close and give your next study session a clear place to start.</p><button type="button" className="lawhub-new-button dark" onClick={() => activate("/library")}>Open Library <ArrowRight size={15} /></button></div>
-          <div className="lawhub-new-reader" aria-label="Five-page Library reader demo"><div className="lawhub-new-reader-paper"><span>{readerPages[readerPage][0]}</span><h3>{readerPages[readerPage][1]}</h3><p>{readerPages[readerPage][2]}</p><i aria-hidden="true" /><small>PAGE {String(readerPage + 1).padStart(2, "0")} / 05</small><div><button type="button" aria-label="Previous demo page" onClick={() => setReaderPage((readerPage + 4) % 5)}><ChevronLeft size={15} /></button><button type="button" aria-label="Next demo page" onClick={() => setReaderPage((readerPage + 1) % 5)}><ChevronRight size={15} /></button></div></div></div>
+          <div className={`lawhub-new-reader${readerOpen ? " is-open" : ""}`} aria-label="Library reader demo"><button type="button" className="lawhub-new-reader-cover" onClick={() => setReaderOpen(true)} aria-label="Open the Library book"><span>LAW HUB LIBRARY</span><strong>LEGAL<br />METHOD</strong><small>Open the book</small></button><div className="lawhub-new-reader-paper"><span>{readerPages[readerPage][0]}</span><h3>{readerPages[readerPage][1]}</h3><p>{readerPages[readerPage][2]}</p><i aria-hidden="true" /><div><button type="button" aria-label="Previous demo page" onClick={() => setReaderPage((readerPage + 4) % 5)}><ChevronLeft size={15} /></button><button type="button" aria-label="Next demo page" onClick={() => setReaderPage((readerPage + 1) % 5)}><ChevronRight size={15} /></button></div></div></div>
         </section>
 
         <section className="lawhub-new-final">
