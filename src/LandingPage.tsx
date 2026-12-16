@@ -3,15 +3,20 @@ import {
   ArrowDown,
   ArrowRight,
   BookOpen,
+  CalendarDays,
   CheckCircle2,
   CircleHelp,
+  FileText,
   GraduationCap,
   Headphones,
   Library,
   LockKeyhole,
   Moon,
   RotateCcw,
+  Search,
+  Scale,
   Sun,
+  Users,
   X,
 } from "lucide-react";
 import InstallButton from "./InstallButton";
@@ -26,6 +31,32 @@ type LandingPageProps = {
   signedInPreview?: boolean;
   onEnterWorkspace?: () => void;
 };
+
+type LandingDesign = "new" | "old";
+
+type DesignToggleProps = {
+  design: LandingDesign;
+  onDesignChange: (design: LandingDesign) => void;
+};
+
+function DesignToggle({ design, onDesignChange }: DesignToggleProps) {
+  return (
+    <div className="lawhub-design-toggle" role="group" aria-label="Landing page design">
+      <span className="lawhub-design-toggle-label">View</span>
+      {(["new", "old"] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          className={design === option ? "is-active" : ""}
+          aria-pressed={design === option}
+          onClick={() => onDesignChange(option)}
+        >
+          {option === "new" ? "New design" : "Old design"}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 type HelpButtonProps = {
   onNavigate?: (page: string) => void;
@@ -209,13 +240,15 @@ export function HelpButton({
   );
 }
 
-export default function LandingPage({
+function OldLandingPage({
   configured,
   onSignIn,
   onSignUp,
   signedInPreview = false,
   onEnterWorkspace,
-}: LandingPageProps) {
+  design,
+  onDesignChange,
+}: LandingPageProps & DesignToggleProps) {
   const { theme, toggleTheme } = useTheme();
   const [activeChapter, setActiveChapter] = useState(0);
   const [bookOpen, setBookOpen] = useState(false);
@@ -293,6 +326,7 @@ export default function LandingPage({
           <HelpButton onSignUp={signedInPreview ? undefined : onSignUp} onNavigate={exploreSection} />
         </nav>
         <div className="g13-header-actions">
+          <DesignToggle design={design} onDesignChange={onDesignChange} />
           {signedInPreview ? (
             <button className="g13-signup-button" type="button" onClick={openWorkspace}>Open workspace <ArrowRight size={15} /></button>
           ) : (
@@ -519,4 +553,135 @@ export default function LandingPage({
       {!configured && <div className="g13-config-note" role="status">The public overview is available. Sign-in will open as soon as the workspace configuration is complete.</div>}
     </div>
   );
+}
+
+type NewLandingProps = LandingPageProps & DesignToggleProps;
+
+const newFeatures = [
+  { icon: BookOpen, title: "View notes", copy: "Keep lecture notes and course reading in one clear study space.", action: "Open notes", href: "/library" },
+  { icon: Scale, title: "View cases", copy: "Search Kenyan case law and return to the authorities that matter.", action: "Search case law", href: "/cases" },
+  { icon: CalendarDays, title: "Know court dates", copy: "See scheduled court cases and stay ready for what is next.", action: "View court calendar", href: "/cases" },
+  { icon: GraduationCap, title: "Build a study path", copy: "Turn long sources into lessons, recall practice and checkpoints.", action: "Start guided study", href: "/guide" },
+  { icon: FileText, title: "Practise with exams", copy: "Test your understanding with focused questions and review.", action: "Open practice", href: "/features" },
+  { icon: Users, title: "Study with your community", copy: "Find law clubs and shared spaces for learning together.", action: "Explore law clubs", href: "/clubs" },
+];
+
+function NewLandingPage({
+  configured,
+  onSignIn,
+  onSignUp,
+  signedInPreview = false,
+  onEnterWorkspace,
+  design,
+  onDesignChange,
+}: NewLandingProps) {
+  const openWorkspace = onEnterWorkspace ?? onSignIn;
+  const activate = (href: string) => {
+    if (signedInPreview) {
+      openWorkspace();
+      return;
+    }
+    window.location.assign(href);
+  };
+
+  return (
+    <div className={`lawhub-new-landing${signedInPreview ? " is-preview" : ""}`}>
+      <header className="lawhub-new-header">
+        <Brand />
+        <nav aria-label="Main navigation">
+          <a href="#lawhub-features">Features</a>
+          <a href="/cases">Case law</a>
+          <a href="/clubs">Law clubs</a>
+        </nav>
+        <div className="lawhub-new-header-actions">
+          <DesignToggle design={design} onDesignChange={onDesignChange} />
+          {signedInPreview ? (
+            <button type="button" className="lawhub-new-button dark" onClick={openWorkspace}>Open workspace <ArrowRight size={15} /></button>
+          ) : (
+            <>
+              <button type="button" className="lawhub-new-text-button" onClick={onSignIn}>Sign in</button>
+              <button type="button" className="lawhub-new-button dark" onClick={onSignUp}>Create account <ArrowRight size={15} /></button>
+            </>
+          )}
+        </div>
+      </header>
+
+      <main>
+        <section className="lawhub-new-hero">
+          <div className="lawhub-new-hero-copy">
+            <span className="lawhub-new-eyebrow"><span /> LAW STUDENT COMMUNITY HUB</span>
+            <h1>Everything you need<br /><strong>to think like a lawyer.</strong></h1>
+            <p>Notes, cases, court dates and study tools in one focused place — so you spend less time finding your work and more time understanding it.</p>
+            <div className="lawhub-new-actions">
+              <button type="button" className="lawhub-new-button light" onClick={signedInPreview ? openWorkspace : onSignUp}>{signedInPreview ? "Enter the study hub" : "Create your account"} <ArrowRight size={17} /></button>
+              <a href="#lawhub-features" className="lawhub-new-outline-button">See what is inside <ArrowDown size={15} /></a>
+            </div>
+            <p className="lawhub-new-access"><LockKeyhole size={14} /> Private workspace for approved student accounts.</p>
+          </div>
+          <div className="lawhub-new-hero-aside" aria-label="LawHub overview">
+            <div className="lawhub-new-mark">LS</div>
+            <span>READ</span><span>REASON</span><span>REPEAT</span>
+          </div>
+        </section>
+
+        <section className="lawhub-new-manifesto">
+          <span className="lawhub-new-section-number">01 / THE METHOD</span>
+          <div>
+            <h2>The work is demanding.<br /><strong>Your study space should make it clearer.</strong></h2>
+            <p>Law school asks you to hold a lot at once. LawHub gives each part a place, a next step and a direct way back to your work.</p>
+          </div>
+        </section>
+
+        <section className="lawhub-new-features" id="lawhub-features">
+          <div className="lawhub-new-section-heading">
+            <div><span className="lawhub-new-eyebrow"><span /> CLICK TO ACCESS FEATURES</span><h2>Your whole study day,<br /><strong>within reach.</strong></h2></div>
+            <p>Choose where you want to go. The shortest path from question to useful work starts here.</p>
+          </div>
+          <div className="lawhub-new-feature-grid">
+            {newFeatures.map(({ icon: Icon, title, copy, action, href }, index) => (
+              <button type="button" className="lawhub-new-feature-card" key={title} onClick={() => activate(href)}>
+                <span className="lawhub-new-card-index">0{index + 1}</span>
+                <Icon size={22} strokeWidth={1.6} />
+                <strong>{title}</strong>
+                <span>{copy}</span>
+                <em>{action} <ArrowRight size={14} /></em>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="lawhub-new-clarity">
+          <div><span className="lawhub-new-eyebrow"><span /> LESS SEARCHING. MORE THINKING.</span><h2>Open the right thing<br /><strong>at the right time.</strong></h2></div>
+          <div className="lawhub-new-clarity-list">
+            <p><Search size={18} /><span><strong>Find it quickly.</strong> Search material, cases and notes without leaving your study space.</span></p>
+            <p><CheckCircle2 size={18} /><span><strong>Know what is next.</strong> Move from reading to recall to exam practice with less friction.</span></p>
+            <p><Headphones size={18} /><span><strong>Keep learning moving.</strong> Use audio and assistant tools when your day does not look like a desk.</span></p>
+          </div>
+        </section>
+
+        <section className="lawhub-new-final">
+          <span className="lawhub-new-eyebrow"><span /> {signedInPreview ? "YOUR WORKSPACE IS READY" : "START WITH A CLEARER SPACE"}</span>
+          <h2>{signedInPreview ? <>Pick up your work.<br /><strong>Keep going.</strong></> : <>Read closely.<br /><strong>Think boldly.</strong></>}</h2>
+          <button type="button" className="lawhub-new-button light" onClick={signedInPreview ? openWorkspace : onSignUp}>{signedInPreview ? "Open your workspace" : "Create your account"} <ArrowRight size={17} /></button>
+          {!signedInPreview && <button type="button" className="lawhub-new-final-signin" onClick={onSignIn}>Already have an account? Sign in</button>}
+        </section>
+      </main>
+      <footer className="lawhub-new-footer"><Brand /><span>Private academic workspace · Law Hub</span><a href="#lawhub-features">Explore features ↑</a></footer>
+      <HelpButton floating onSignUp={signedInPreview ? undefined : onSignUp} />
+      {!configured && <div className="lawhub-new-config-note" role="status">The public overview is available. Sign-in will open as soon as the workspace configuration is complete.</div>}
+    </div>
+  );
+}
+
+export default function LandingPage(props: LandingPageProps) {
+  const [design, setDesign] = useState<LandingDesign>(() => {
+    if (typeof window === "undefined") return "new";
+    return window.localStorage.getItem("lawhub-landing-design") === "old" ? "old" : "new";
+  });
+  const changeDesign = (next: LandingDesign) => {
+    setDesign(next);
+    window.localStorage.setItem("lawhub-landing-design", next);
+  };
+  const branchProps = { ...props, design, onDesignChange: changeDesign };
+  return design === "new" ? <NewLandingPage {...branchProps} /> : <OldLandingPage {...branchProps} />;
 }
