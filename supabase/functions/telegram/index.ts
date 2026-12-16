@@ -1,14 +1,15 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { classifyTelegramNewsIntent, formatTelegramSourceList, hasExplicitGroupContext, htmlToTelegramPlainText, isAccountLinkStatusQuestion, isAllowedTelegramNewsImageUrl, isGreeting, isGroupMembersRequest, parseTelegramCommand, sanitizeHistory, splitTelegramText, type ChatTurn } from "./shared.ts";
 import { parseTodoDeleteRequest } from "./intents.ts";
+import { findLegalDocument, formatLegalDocumentCatalogue, isLegalDocumentRequest, legalDocumentCatalogue } from "./legal-documents.ts";
+import { isTelegramMaintenanceActive } from "./maintenance.ts";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const APP = Deno.env.get("LAWHUB_APP_URL") ?? "https://llb-13.vercel.app";
-const GLOBAL_MAINTENANCE_END_AT = Date.parse("2026-12-16T00:00:00+03:00");
-const MAINTENANCE_NOTICE = "<b>LawHub service notice</b>\nLawHub is temporarily inactive for maintenance and is expected to return on Wednesday, December 16, 2026. We’re sorry for the interruption. Please check here for updates.";
+const MAINTENANCE_NOTICE = `<b>LawHub service notice</b>\nThe Telegram assistant is temporarily unavailable while LawHub checks its service status. Please try again shortly or visit <a href="${APP}">LawHub</a> for updates.`;
 const db = URL && KEY ? createClient(URL, KEY) : null;
 
 async function shouldShowMaintenanceNotice(): Promise<boolean> {
@@ -24,11 +25,7 @@ async function shouldShowMaintenanceNotice(): Promise<boolean> {
     console.error("Could not read shared LawHub maintenance status", error?.message ?? "No status row");
     return true;
   }
-  const mode = data.mode;
-  const overrideUntil = data.override_until ? Date.parse(data.override_until) : NaN;
-  const overrideActive = mode !== "auto" && Number.isFinite(overrideUntil) && overrideUntil > now;
-  if (overrideActive) return mode === "closed";
-  return now < GLOBAL_MAINTENANCE_END_AT;
+  return isTelegramMaintenanceActive(data, now);
 }
 
 type User = { user_id: string; telegram_username: string | null };
@@ -378,87 +375,49 @@ async function createKahoot(user: User, text: string) {
 }
 
 async function library(text: string) { const terms = [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 3))].slice(0, 6); const found = new Map<string, any>(); for (const term of terms) { const pattern = `%${term}%`; const { data } = await db!.from("materials").select("id,title,author,type,topic,source,url").or(`title.ilike.${pattern},author.ilike.${pattern},topic.ilike.${pattern},type.ilike.${pattern},source.ilike.${pattern}`).limit(8); for (const x of data ?? []) found.set(String(x.id), x); } return [...found.values()].slice(0, 8); }
-async function bundledLegislation(kind: "acts" | "bills") { const files = kind === "acts" ? ["src/data/judicature-act.json", "src/data/legal-statutes-archive.json"] : ["src/data/constitution-amendment-bill-2026.json", "src/data/constitution-amendment-bill-2025.json"]; const rows: any[] = []; for (const file of files) { try { const response = await fetch(`https://raw.githubusercontent.com/Emmanuel-Makori-Obiero/LLB13/main/${file}`); if (!response.ok) continue; const value = await response.json(); rows.push(...(Array.isArray(value) ? value : [value])); } catch { /* bundled data is supplementary to live Supabase records */ } } return rows; }
-function uniqueByTitle(rows: any[]) { const seen = new Set<string>(); return rows.filter((row) => { const key = String(row.title ?? row.short_title ?? "").trim().toLowerCase(); if (!key || seen.has(key)) return false; seen.add(key); return true; }); }
-async function syncBundledLegislation(kind: "acts" | "bills") { const rows = uniqueByTitle(await bundledLegislation(kind)); if (!rows.length) return null; const { data: admins } = await db!.from("admin_users").select("user_id").order("created_at").limit(1); const creator = admins?.[0]?.user_id; if (!creator) return new Error("No administrator is available to import legislation."); const table: any = kind; const { data: existing, error: existingError } = await db!.from(table).select("id,title").limit(200); if (existingError) return existingError; for (const row of rows) { const found = (existing ?? []).find((item: any) => String(item.title).trim().toLowerCase() === String(row.title).trim().toLowerCase()); const payload = kind === "acts" ? { title: row.title, short_title: row.shortTitle ?? "", chapter: row.chapter ?? "", edition: row.edition ?? "", source: row.source ?? "", source_url: row.sourceUrl ?? "", assent_date: row.assentDate ?? "", commencement_date: row.commencementDate ?? "", preamble: row.preamble ?? "", sections: row.sections ?? [], schedules: row.schedules ?? [], created_by: creator } : { title: row.title, short_title: row.shortTitle ?? "", bill_number: row.billNumber ?? "", gazette_issue: row.gazetteIssue ?? "", gazette_date: row.gazetteDate ?? "", edition: row.edition ?? "", source: row.source ?? "", source_url: row.sourceUrl ?? "", preamble: row.preamble ?? "", memorandum: row.memorandum ?? "", clauses: row.clauses ?? [], proposed_text: row.proposedText ?? {}, created_by: creator }; const result = found ? await (db!.from(table) as any).update(payload).eq("id", found.id) : await (db!.from(table) as any).insert(payload); if (result.error) return result.error; } return null; }
-async function legislationCounts(text: string) { const wantsActs = /\bacts?\b/i.test(text); const wantsBills = /\bbills?\b/i.test(text); if (wantsActs) { const error = await syncBundledLegislation("acts"); if (error) return safe(error, "I could not synchronize the Acts catalogue."); } if (wantsBills) { const error = await syncBundledLegislation("bills"); if (error) return safe(error, "I could not synchronize the Bills catalogue."); } const [acts, bills] = await Promise.all([wantsActs ? db!.from("acts").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null, error: null } as any), wantsBills ? db!.from("bills").select("id", { count: "exact", head: true }) : Promise.resolve({ count: null, error: null } as any)]); if (acts.error || bills.error) return safe(acts.error || bills.error, "I could not read the live legislation totals."); const lines: string[] = []; if (wantsActs) lines.push(`<b>Acts available in the live LawHub database:</b> ${acts.count ?? 0}`); if (wantsBills) lines.push(`<b>Bills available in the live LawHub database:</b> ${bills.count ?? 0}`); return `${lines.join("\n")}\n\nThese totals come only from the current Supabase Acts and Bills tables.\n<a href="${APP}/acts">Open Acts</a> · <a href="${APP}/bills">Open Bills</a>`; }
+function isLegalCatalogueListRequest(text: string) {
+  return /\b(?:list|show|view|display|what)\b.{0,30}\b(?:all\s+)?(?:acts?|bills?)\b|\b(?:acts?|bills?)\b.{0,25}\b(?:available|catalogue|catalog|library)\b/i.test(text);
+}
+function isLegalCatalogueCountRequest(text: string) {
+  return /\b(?:how many|number of|count of|total|totals?)\b.{0,40}\b(?:acts?|bills?)\b|\b(?:acts?|bills?)\b.{0,40}\b(?:how many|number|count|total)\b/i.test(text);
+}
+async function legislationCounts(text: string) {
+  const wantsActs = /\bacts?\b/i.test(text);
+  const wantsBills = /\bbills?\b/i.test(text);
+  const [acts, bills] = await Promise.all([
+    wantsActs ? legalDocumentCatalogue(db!, APP, "acts") : Promise.resolve([]),
+    wantsBills ? legalDocumentCatalogue(db!, APP, "bills") : Promise.resolve([]),
+  ]);
+  const lines: string[] = [];
+  if (wantsActs) lines.push(`<b>Acts available in LawHub:</b> ${acts.length}`);
+  if (wantsBills) lines.push(`<b>Bills available in LawHub:</b> ${bills.length}`);
+  return `${lines.join("\n")}\n\nThese catalogue totals include the local bundled materials and stored LawHub records.\n<a href="${APP}/acts">Open Acts</a> · <a href="${APP}/bills">Open Bills</a>`;
+}
 async function legislationCatalog(text: string) {
   const wantsActs = /\bacts?\b/i.test(text);
   const wantsBills = /\bbills?\b/i.test(text);
-  if (wantsActs) { const error = await syncBundledLegislation("acts"); if (error) return safe(error, "I could not synchronize the Acts catalogue."); }
-  if (wantsBills) { const error = await syncBundledLegislation("bills"); if (error) return safe(error, "I could not synchronize the Bills catalogue."); }
   const [acts, bills] = await Promise.all([
-    wantsActs ? db!.from("acts").select("title,short_title,chapter,edition,source_url").order("title").limit(100) : Promise.resolve({ data: [], error: null } as any),
-    wantsBills ? db!.from("bills").select("title,short_title,bill_number,gazette_date,source_url").order("title").limit(100) : Promise.resolve({ data: [], error: null } as any),
+    wantsActs ? legalDocumentCatalogue(db!, APP, "acts") : Promise.resolve([]),
+    wantsBills ? legalDocumentCatalogue(db!, APP, "bills") : Promise.resolve([]),
   ]);
-  if (acts.error || bills.error) return safe(acts.error || bills.error, "I could not load the live legislation catalogue.");
-  const allActs = acts.data ?? [];
-  const allBills = bills.data ?? [];
   const sections: string[] = [];
-  if (wantsActs) sections.push(`<b>Available Acts (${allActs.length})</b>\n${allActs.map((row: any, i: number) => `${i + 1}. <b>${html(String(row.title))}</b>${row.short_title ? ` — ${html(String(row.short_title))}` : ""}${row.chapter ? `\nChapter: ${html(String(row.chapter))}` : ""}${row.source_url || row.sourceUrl ? `\n<a href="${html(String(row.source_url || row.sourceUrl))}">Source</a>` : ""}`).join("\n\n") || "No Acts are currently stored."}`);
-  if (wantsBills) sections.push(`<b>Available Bills (${allBills.length})</b>\n${allBills.map((row: any, i: number) => `${i + 1}. <b>${html(String(row.title))}</b>${row.short_title || row.shortTitle ? ` — ${html(String(row.short_title || row.shortTitle))}` : ""}${row.bill_number || row.billNumber ? `\nBill number: ${html(String(row.bill_number || row.billNumber))}` : ""}${row.gazette_date || row.gazetteDate ? ` · Gazette: ${html(String(row.gazette_date || row.gazetteDate))}` : ""}${row.source_url || row.sourceUrl ? `\n<a href="${html(String(row.source_url || row.sourceUrl))}">Source</a>` : ""}`).join("\n\n") || "No Bills are currently stored."}`);
-  return `${sections.join("\n\n")}\n\nTo read text, say: <i>open section 3 of the Penal Code Act</i> or <i>open clause 2 of the Finance Bill</i>.`;
+  if (wantsActs) sections.push(formatLegalDocumentCatalogue(acts, "acts"));
+  if (wantsBills) sections.push(formatLegalDocumentCatalogue(bills, "bills"));
+  return `${sections.join("\n\n")}\n\nFor an exact quotation, ask for a full title and locator, such as <i>open clause 3 of The Constitution of Kenya (Amendment) Bill, 2026</i>.`;
 }
-async function saveLegalContext(chat: number, user: User, title: string, label: string, body: string, source: string) {
-  await db!.from("telegram_context").upsert({ telegram_chat_id: chat, user_id: user.user_id, document_title: title, source, source_url: source, provision_label: label, provision_number: Number(label.match(/\d+/)?.[0] ?? "0") || null, source_text: body, updated_at: new Date().toISOString() });
-}
-async function legalFollowUp(chat: number, user: User, text: string) {
-  if (!/\b(?:explain (?:that|this|it|the provision|the clause|the section)|what does (?:that|this|it) mean|what does it mean to|in simple words|in plain language|in summary|to people|for students|for learners|repeat (?:that|the source)|summari[sz](?:e|es|ed|ing)?(?: that| this| it)?\b)/i.test(text)) return null;
-  const { data } = await db!.from("telegram_context").select("document_title,source,provision_label,source_text").eq("telegram_chat_id", chat).eq("user_id", user.user_id).limit(1).maybeSingle();
-  if (!data) return "I do not have a previous legal provision in this chat. Ask for a section or clause first.";
-  const explanation = /\b(explain|what does|simple words|plain language|summary|meaning|impact|effect|matter|affect|practical)\b/i.test(text) ? `\n\n<b>Plain-language explanation</b>\n${await explainLegalSource(user, String(data.document_title), String(data.provision_label), String(data.source_text))}` : "";
-  return `<b>${html(String(data.document_title))}</b>\n\n<b>${html(String(data.provision_label))}</b>\n\n${html(String(data.source_text).slice(0, 3400))}${explanation}\n\nSource: <a href="${html(String(data.source))}">${html(String(data.source))}</a>`;
-}
-async function explainLegalSource(user: User, title: string, label: string, sourceText: string) {
+async function legalCatalogueRequest(text: string): Promise<string | null> {
+  if (!isLegalDocumentRequest(text) && !isLegalCatalogueListRequest(text) && !isLegalCatalogueCountRequest(text)) return null;
   try {
-    return html(await ai(user, `Explain the following verified ${label} from ${title} in simple language for a law student. Use only the quoted source. Do not add facts, authorities, or conclusions that are not supported by it. State clearly if the wording is incomplete or unclear.\n\nVERIFIED SOURCE:\n${sourceText.slice(0, 9000)}`));
-  } catch {
-    return `This provision states a rule or legal effect in ${html(title)}. The quoted wording is the verified source; this explanation is only a study aid and does not replace the full Act, Bill, or later amendments.`;
+    if (isLegalDocumentRequest(text)) {
+      const result = await findLegalDocument(db!, APP, text);
+      return result?.response ?? "Please include the exact document title and a Constitution article, Act section, or Bill clause number.";
+    }
+    if (isLegalCatalogueCountRequest(text)) return await legislationCounts(text);
+    return await legislationCatalog(text);
+  } catch (error) {
+    console.error("Telegram legal catalogue lookup failed", error);
+    return safe(error, "I could not read the LawHub legal catalogue just now. Please try again shortly.");
   }
-}
-async function legislationText(text: string, chat?: number, user?: User) {
-  const match = text.match(/\b(?:(?:open|read|show|find|get|what\s+is)\s+)?(?:section|clause)\s+([\w().-]+)\s+of\s+(?:the\s+)?(.+?)(?:\s+act|\s+bill)?\s*$/i);
-  if (!match) return "Tell me the section or clause and title, for example: <i>open section 3 of the Penal Code Act</i>.";
-  const number = match[1].toLowerCase();
-  const requested = match[2].trim();
-  const actSyncError = await syncBundledLegislation("acts");
-  const billSyncError = await syncBundledLegislation("bills");
-  if (actSyncError || billSyncError) return safe(actSyncError || billSyncError, "I could not synchronize the legislation catalogue.");
-  const titleTerms = [...new Set(requested.toLowerCase().split(/[^a-z0-9]+/).filter((term) => term.length >= 2 && !["the", "of", "act", "acts", "bill", "bills"].includes(term)))].slice(0, 8);
-  const actMatches = new Map<string, any>();
-  const billMatches = new Map<string, any>();
-  for (const term of titleTerms.length ? titleTerms : [requested]) {
-    const pattern = `%${term}%`;
-    const [acts, bills] = await Promise.all([
-      db!.from("acts").select("title,short_title,source_url,sections").or(`title.ilike.${pattern},short_title.ilike.${pattern}`).limit(20),
-      db!.from("bills").select("title,short_title,source_url,clauses").or(`title.ilike.${pattern},short_title.ilike.${pattern}`).limit(20),
-    ]);
-    for (const row of acts.data ?? []) actMatches.set(String(row.title), row);
-    for (const row of bills.data ?? []) billMatches.set(String(row.title), row);
-  }
-  const titleMatches = (row: any) => {
-    const haystack = `${row.title ?? ""} ${row.short_title ?? ""}`.toLowerCase();
-    return titleTerms.every((term) => haystack.includes(term));
-  };
-  const act = [...actMatches.values()].find((row: any) => titleMatches(row) && Array.isArray(row.sections) && row.sections.some((section: any) => String(section.number).toLowerCase() === number));
-  if (act) {
-    const section = act.sections.find((item: any) => String(item.number).toLowerCase() === number);
-    const body = String(section.text ?? section.content ?? "").trim().slice(0, 3400);
-    const source = act.source_url || act.sourceUrl || `${APP}/acts`;
-    if (chat && user) await saveLegalContext(chat, user, String(act.short_title || act.title), `Section ${section.number}`, body || "No text is stored for this section.", String(source));
-    const explanation = /\b(explain|meaning|simple words|understand)\b/i.test(text) ? `\n\n<b>Plain-language explanation</b>\n${await explainLegalSource(user!, String(act.title), `Section ${section.number}`, body)}` : "";
-    return `<b>${html(String(act.title))} — Section ${html(String(section.number))}</b>\n\n${html(body || "No text is stored for this section.")}${explanation}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>\n\nAsk “explain that in simple words” to keep discussing this section.`;
-  }
-  const bill = [...billMatches.values()].find((row: any) => titleMatches(row) && Array.isArray(row.clauses) && row.clauses.some((clause: any) => String(clause.number).toLowerCase() === number));
-  if (bill) {
-    const clause = bill.clauses.find((item: any) => String(item.number).toLowerCase() === number);
-    const body = String(clause.text ?? clause.content ?? "").trim().slice(0, 3400);
-    const source = bill.source_url || bill.sourceUrl || `${APP}/bills`;
-    if (chat && user) await saveLegalContext(chat, user, String(bill.short_title || bill.title), `Clause ${clause.number}`, body || "No text is stored for this clause.", String(source));
-    const explanation = /\b(explain|meaning|simple words|understand)\b/i.test(text) ? `\n\n<b>Plain-language explanation</b>\n${await explainLegalSource(user!, String(bill.title), `Clause ${clause.number}`, body)}` : "";
-    return `<b>${html(String(bill.title))} — Clause ${html(String(clause.number))}</b>\n\n${html(body || "No text is stored for this clause.")}${explanation}\n\nSource: <a href="${html(String(source))}">${html(String(source))}</a>\n\nAsk “explain that in simple words” to keep discussing this clause.`;
-  }
-  return `I could not find section/clause ${html(match[1])} in <i>${html(requested)}</i>. Say <i>list Acts</i> or <i>list Bills</i> to see the exact available titles.`;
 }
 async function scheduledCases(text: string) { const today = new Date(); const iso = (date: Date) => date.toISOString().slice(0, 10); const upcoming = /upcoming|next\s+(?:week|14|two weeks)/i.test(text); const body = { query: text.replace(/\b(show|find|search|scheduled|upcoming|court|cases?|cause lists?)\b/gi, " ").replace(/\s+/g, " ").trim().slice(0, 179) || "Kenya court cause list", fromDate: iso(today), toDate: iso(upcoming ? new Date(today.getTime() + 14 * 86400000) : today) }; const response = await fetch(`${URL}/functions/v1/kenya-law-search`, { method: "POST", headers: { "content-type": "application/json", apikey: KEY, authorization: `Bearer ${KEY}` }, body: JSON.stringify(body) }); const result = await response.json().catch(() => ({})); if (!response.ok) throw new Error("The official cause-list search is unavailable right now."); return { ...result, results: Array.isArray(result.results) ? result.results.slice(0, 8) : [] }; }
 async function caseSearch(user: User, text: string) {
@@ -667,6 +626,9 @@ async function handle(update: any) {
     return send(chat, user?.user_id ?? null, html(answer));
   }
 
+  const legalReply = await legalCatalogueRequest(text);
+  if (legalReply) return send(chat, user?.user_id ?? null, legalReply);
+
   if (!user) {
     if (isGroupMembersRequest(text) || /\b(?:my|our)\s+(?:lawhub\s+)?(?:study\s+)?group\b/i.test(text)) {
       return send(chat, null, "That needs access to your LawHub account. Link it in LawHub → Telegram assistant first. I will not look up account or group details in an unlinked chat.");
@@ -702,14 +664,10 @@ async function handle(update: any) {
    if (/\b(?:leader|group[- ]leader)\b.{0,25}\b(?:requests?|applicants?)\b|\b(?:approve|reject|decline)\b.{0,25}\b(?:leader|request)\b/i.test(text)) return send(chat, user.user_id, await leaderRequests(user, text));
    if (/\b(create|make|add)\b.{0,15}\bkahoot\b/i.test(text)) return send(chat, user.user_id, await createKahoot(user, text) ?? "Tell me the Kahoot title and questions. Use /help for the format.");
    if (/\b(scheduled|upcoming|cause list|court schedule)\b/i.test(text)) { const result = await scheduledCases(text); const rows = result.results.map((x: any, i: number) => `${i + 1}. <b>${html(String(x.title ?? "Court schedule"))}</b>\n${html(String(x.court ?? "Kenyan court"))}${x.dateRange ? ` · ${html(String(x.dateRange))}` : ""}\n<a href="${html(String(x.url))}">Open official cause list</a>`); return send(chat, user.user_id, rows.length ? `<b>Official scheduled court cases</b>\n\n${rows.join("\n\n")}\n\n<a href="https://causelist.court.go.ke/causelist">Open Judiciary portal</a>` : "No matching public cause lists were returned. Try ‘upcoming court cases’ or a station name."); }
-   const followUpAnswer = await legalFollowUp(chat, user, text); if (followUpAnswer) return send(chat, user.user_id, followUpAnswer);
    const newsIntent = classifyTelegramNewsIntent(text);
    if (newsIntent === "news") return currentNewsReply(chat, user, text);
    const gr = await groups(user, text); if (gr) return send(chat, user.user_id, gr);
    if (/\b(which|what|show|tell).{0,30}\b(group|groups)\b|\bmy group\b/i.test(text)) { const g = await group(user.user_id); return send(chat, user.user_id, g ? `<b>${html(g.name)}</b>` : "You are not currently in a LawHub study group."); }
-   if (/\b(?:(?:open|read|show|find|get|what\s+is)\s+)?(?:section|clause)\s+[\w().-]+\s+of\s+/i.test(text)) return send(chat, user.user_id, await legislationText(text, chat, user));
-   if (/\b(?:list|show|view|display|what)\b.{0,30}\b(?:all\s+)?(?:acts?|bills?)\b|\b(?:acts?|bills?)\b.{0,25}\b(?:available|catalogue|catalog|library)\b/i.test(text)) return send(chat, user.user_id, await legislationCatalog(text));
-   if (/\b(?:how many|number of|count of|total|totals?)\b.{0,40}\b(?:acts?|bills?)\b|\b(?:acts?|bills?)\b.{0,40}\b(?:how many|number|count|total)\b/i.test(text)) return send(chat, user.user_id, await legislationCounts(text));
    if (/\b(case|cases|case law|judgment|authority)\b/i.test(text) && needsAiReasoning(text)) return send(chat, user.user_id, html(await ai(user, `Reason carefully about this Kenyan legal question. Distinguish established law from uncertainty, avoid inventing authorities, and structure the answer clearly with issue, rule, application, and conclusion where appropriate. Question: ${text}`)));
    if (/\b(case|cases|case law|judgment|authority)\b/i.test(text)) return send(chat, user.user_id, await caseSearch(user, text));
    if (/\b(explain|analyse|analyze|legal|irac|what does)\b/i.test(text) || needsAiReasoning(text)) return send(chat, user.user_id, html(await ai(user, `Answer as a careful LawHub legal study assistant. Reason step by step, distinguish facts from inference, use Kenyan context where relevant, and do not invent sources. If the request needs a live LawHub record or exact document text, say that clearly instead of guessing. Question: ${text}`)));
