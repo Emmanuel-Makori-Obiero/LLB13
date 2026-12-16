@@ -1570,15 +1570,15 @@ const supabaseRepository: Group13Repository = {
     const { data, error } = await query.order("sort_order", { ascending: true }).order("created_at", { ascending: false }).limit(500);
     if (error) throw new Error(`Could not load law reels: ${error.message}`);
     return Promise.all(((data ?? []) as LawReel[]).map(async (reel) => {
-      let videoUrl: string | null = null;
+      let videoUrl: string | null = reel.video_url;
       const imageUrl = reel.image_path ? client.storage.from("media").getPublicUrl(reel.image_path).data.publicUrl : null;
-      if (reel.video_path) {
+      if (!videoUrl && reel.video_path) {
         const video = await client.storage.from("media").createSignedUrl(reel.video_path, 60 * 60);
         if (video.error) throw new Error(`Could not open law reel video: ${video.error.message}`);
         videoUrl = video.data.signedUrl;
       }
       let coverUrl = reel.cover_url;
-      if (reel.cover_path) {
+      if (!coverUrl && reel.cover_path) {
         const cover = await client.storage.from("media").createSignedUrl(reel.cover_path, 60 * 60);
         if (cover.error) throw new Error(`Could not open law reel cover: ${cover.error.message}`);
         coverUrl = cover.data.signedUrl;
