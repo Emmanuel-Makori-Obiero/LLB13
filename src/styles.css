@@ -1627,3 +1627,109 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
   .top-actions .platform-design-toggle > span { display: none; }
   .platform-design-toggle button { padding-inline: 6px; }
 }
+
+/* Final New-design normalization: landing-inspired near-black surfaces, no green accents. */
+.lawhub-platform-new {
+  filter: grayscale(1);
+  --ink: #161714;
+  --forest: #161714;
+  --oxblood: #161714;
+  --clay: #161714;
+  --muted: #555;
+  --line: #161714;
+  --soft: #f1f1ef;
+}
+.lawhub-platform-new .card,
+.lawhub-platform-new [class*="card"],
+.lawhub-platform-new [class*="panel"],
+.lawhub-platform-new [class*="box"],
+.lawhub-platform-new [class*="surface"],
+.lawhub-platform-new [class*="hero"] {
+  border: 1px solid rgb(255 255 255 / 18%) !important;
+  border-radius: 14px !important;
+  background: rgb(22 23 20 / 94%) !important;
+  color: #fff !important;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 12%) !important;
+  --ink: #fff;
+  --muted: #d8d8d5;
+  --forest: #fff;
+  --oxblood: #fff;
+  --clay: #fff;
+  --line: rgb(255 255 255 / 22%);
+  --soft: #252623;
+  --paper: #161714;
+  --white: #161714;
+}
+.lawhub-platform-new .card *,
+.lawhub-platform-new [class*="card"] *,
+.lawhub-platform-new [class*="panel"] *,
+.lawhub-platform-new [class*="box"] *,
+.lawhub-platform-new [class*="surface"] *,
+.lawhub-platform-new [class*="hero"] * {
+  border-color: inherit;
+}
+.lawhub-platform-new .card p,
+.lawhub-platform-new .card span,
+.lawhub-platform-new .card small,
+.lawhub-platform-new .card label,
+.lawhub-platform-new [class*="card"] p,
+.lawhub-platform-new [class*="card"] span,
+.lawhub-platform-new [class*="card"] small,
+.lawhub-platform-new [class*="card"] label,
+.lawhub-platform-new [class*="panel"] p,
+.lawhub-platform-new [class*="panel"] span,
+.lawhub-platform-new [class*="panel"] small,
+.lawhub-platform-new [class*="panel"] label { color: inherit !important; }
+.lawhub-platform-new .card a,
+.lawhub-platform-new [class*="card"] a,
+.lawhub-platform-new [class*="panel"] a,
+.lawhub-platform-new [class*="hero"] a,
+.lawhub-platform-new [class*="box"] a { color: #fff !important; }
+.lawhub-platform-new .card svg,
+.lawhub-platform-new [class*="card"] svg,
+.lawhub-platform-new [class*="panel"] svg,
+.lawhub-platform-new [class*="hero"] svg,
+.lawhub-platform-new [class*="box"] svg { color: #fff !important; stroke: currentColor; }
+.lawhub-platform-new .card input,
+.lawhub-platform-new .card select,
+.lawhub-platform-new .card textarea,
+.lawhub-platform-new [class*="card"] input,
+.lawhub-platform-new [class*="card"] select,
+.lawhub-platform-new [class*="card"] textarea {
+  border: 1px solid rgb(255 255 255 / 35%) !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+  color: #161714 !important;
+}
+.lawhub-platform-new .card button,
+.lawhub-platform-new [class*="card"] button,
+.lawhub-platform-new [class*="panel"] button {
+  border-radius: 9px;
+}
+.lawhub-platform-new .card .primary-button,
+.lawhub-platform-new [class*="card"] .primary-button,
+.lawhub-platform-new [class*="panel"] .primary-button {
+  border-color: #fff !important;
+  background: #fff !important;
+  color: #161714 !important;
+}
+.lawhub-platform-new .card .secondary-button,
+.lawhub-platform-new [class*="card"] .secondary-button,
+.lawhub-platform-new [class*="panel"] .secondary-button {
+  border-color: rgb(255 255 255 / 55%) !important;
+  background: transparent !important;
+  color: #fff !important;
+}
+.lawhub-platform-new > .sidebar,
+.lawhub-platform-new .mobile-nav,
+.lawhub-platform-new .mobile-drawer { background: #161714 !important; }
+.lawhub-platform-new .eyebrow,
+.lawhub-platform-new .section-label,
+.lawhub-platform-new .breadcrumb,
+.lawhub-platform-new .breadcrumb strong,
+.lawhub-platform-new .subheading,
+.lawhub-platform-new .top-actions,
+.lawhub-platform-new .top-actions a { color: #161714 !important; }
+.lawhub-platform-new .lawhub-new-green,
+.lawhub-platform-new [class*="green"],
+.lawhub-platform-new [class*="forest"] { color: inherit !important; background-color: inherit !important; }
