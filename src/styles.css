@@ -1482,7 +1482,7 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
 .lawhub-platform-new {
   --ink: #000;
   --on-dark: #fff;
-  --muted: #4a4a4a;
+  --muted: #555;
   --paper: #fff;
   --white: #fff;
   --forest: #000;
@@ -1491,7 +1491,7 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
   --moss: #f0f0f0;
   --line: #000;
   --soft: #f4f4f4;
-  background: #fff;
+  background: transparent;
   color: #000;
 }
 .lawhub-platform-new .sidebar {
@@ -1502,10 +1502,12 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
 .lawhub-platform-new .nav-item.active,
 .lawhub-platform-new .nav-item:hover { background: #fff; color: #000; }
 .lawhub-platform-new .topbar {
-  background: #fff;
+  background: rgb(255 255 255 / 88%);
   border-bottom: 1px solid #000;
+  backdrop-filter: blur(14px);
 }
-.lawhub-platform-new .content { background: #fff; }
+.lawhub-platform-new .main,
+.lawhub-platform-new .content { background: transparent; }
 .lawhub-platform-new .card,
 .lawhub-platform-new .panel,
 .lawhub-platform-new .form-card,
@@ -1513,9 +1515,28 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
   border-color: #000;
   border-radius: 0;
   box-shadow: none;
-  background: #fff;
+  background: rgb(0 0 0 / 90%);
+  color: #fff;
+  --ink: #fff;
+  --muted: #d6d6d6;
+  --white: #000;
+  --paper: #000;
+  --soft: #171717;
+  --line: #fff;
 }
-.lawhub-platform-new .card-header { border-bottom-color: #000; }
+.lawhub-platform-new .card-header { border-bottom-color: #fff; }
+.lawhub-platform-new .card a,
+.lawhub-platform-new .panel a,
+.lawhub-platform-new .form-card a,
+.lawhub-platform-new .modal-card a { color: #fff; }
+.lawhub-platform-new .card .field-hint,
+.lawhub-platform-new .card .quiet,
+.lawhub-platform-new .card .row-meta,
+.lawhub-platform-new .panel .field-hint,
+.lawhub-platform-new .panel .quiet,
+.lawhub-platform-new .panel .row-meta { color: #d6d6d6; }
+.lawhub-platform-new .card .type-mark,
+.lawhub-platform-new .panel .type-mark { background: #fff; color: #000; }
 .lawhub-platform-new .primary-button,
 .lawhub-platform-new .secondary-button,
 .lawhub-platform-new .danger-button {
@@ -1570,6 +1591,37 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
 .lawhub-platform-new .tabbar { background: #fff; }
 .lawhub-platform-new .tabbar button.active { background: #000; color: #fff; }
 .lawhub-platform-new .mobile-drawer { background: #000; color: #fff; }
+.lawhub-platform-new .home-welcome,
+.lawhub-platform-new .docket,
+.lawhub-platform-new [class*="-hero"] { background: #000 !important; color: #fff; }
+.lawhub-platform-new .home-panel,
+.lawhub-platform-new [class*="-panel"],
+.lawhub-platform-new [class$="-card"] {
+  border-color: #000 !important;
+  border-radius: 0 !important;
+  background: rgb(0 0 0 / 90%) !important;
+  color: #fff !important;
+  --ink: #fff;
+  --muted: #d6d6d6;
+  --forest: #fff;
+  --oxblood: #fff;
+  --clay: #fff;
+  --moss: #1a1a1a;
+  --line: #fff;
+  --soft: #171717;
+}
+.lawhub-platform-new .home-panel a,
+.lawhub-platform-new [class*="-panel"] a,
+.lawhub-platform-new [class$="-card"] a { color: #fff !important; }
+.lawhub-platform-new .home-panel-icon,
+.lawhub-platform-new [class*="-panel-icon"] { background: #fff !important; color: #000 !important; }
+.lawhub-platform-new .home-primary,
+.lawhub-platform-new .home-level-badge { background: #fff; color: #000; border-color: #fff; }
+.lawhub-platform-new .home-section-eyebrow,
+.lawhub-platform-new .home-panel-head small,
+.lawhub-platform-new .home-task-row small,
+.lawhub-platform-new .home-detail-row small,
+.lawhub-platform-new .home-empty-line { color: #d6d6d6; }
 
 @media (max-width: 760px) {
   .top-actions .platform-design-toggle > span { display: none; }
