@@ -188,15 +188,16 @@ async function callProvider(provider: Provider, key: string, messages: Message[]
 
 async function answer(userId: string | null, question: string, history: ChatTurn[], instruction?: string) {
   if (!admin) throw new Error("AI is not configured");
+  const sourceQuestion = question.match(/Current student request:\s*([\s\S]+)$/i)?.[1]?.trim() || question;
   const { data: accountData } = userId ? await admin.auth.admin.getUserById(userId) : { data: null };
   const metadata = accountData?.user?.user_metadata ?? {};
   const learnerLevel = normalizeLearnerLevel(metadata.learner_level);
   const preference = metadata.learning_preference;
-  const contextQuery = libraryQuestion(question, history);
-  const currentNews = isCurrentNewsRequest(question);
+  const contextQuery = libraryQuestion(sourceQuestion, history);
+  const currentNews = isCurrentNewsRequest(sourceQuestion);
   const [library, publicResult] = await Promise.all([
     currentNews ? Promise.resolve([] as Source[]) : libraryContext(contextQuery, learnerLevel),
-    retrieveTelegramPublicSources(question, history).catch(() => ({ sources: [], images: [] })),
+    retrieveTelegramPublicSources(sourceQuestion, history).catch(() => ({ sources: [], images: [] })),
   ]);
   let nextSource = library.length + 1;
   const external: Source[] = publicResult.sources.map((source: TelegramPublicSource) => ({
@@ -208,7 +209,7 @@ async function answer(userId: string | null, question: string, history: ChatTurn
     kind: source.kind,
     publishedAt: source.publishedAt,
   }));
-  const sources = currentNewsSources(question, [...library, ...external].slice(0, 14));
+  const sources = currentNewsSources(sourceQuestion, [...library, ...external].slice(0, 14));
   if (currentNews && sources.length === 0) {
     return {
       answer: "I couldn’t retrieve a recent, verified news report just now. Please try again shortly, or ask about a topic such as economics, technology, health, sports, or education.",
@@ -217,7 +218,7 @@ async function answer(userId: string | null, question: string, history: ChatTurn
       provider: "none",
     };
   }
-  const system = systemInstruction(sources, question, learnerLevel, preference);
+  const system = systemInstruction(sources, sourceQuestion, learnerLevel, preference);
   const messages: Message[] = [system, ...sanitizeHistory(history, 6, 1800), { role: "user", content: instruction || question }];
   const attempts: string[] = [];
   for (const provider of providers) {
