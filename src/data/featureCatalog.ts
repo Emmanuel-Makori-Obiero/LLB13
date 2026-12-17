@@ -249,6 +249,19 @@ export const featureCatalog: FeatureEntry[] = [
     benefit: "Helps students make a visual aid for a topic, presentation, or creative study project without starting from a blank canvas.",
   },
   {
+    id: "learning_videos",
+    title: "Learning videos",
+    category: "Media & creative tools",
+    availability: "live",
+    access: "Sign in with an approved student account.",
+    capabilities: [
+      "Watch legal-learning videos inside LawHub, including embedded YouTube lessons and uploaded videos.",
+      "Add topics such as OSCOLA referencing, share lessons with other students, and copy a LawHub viewing link.",
+    ],
+    howToUse: "Open Learning videos, add a YouTube link or upload a permitted lesson video, then choose Share with students when you want others to watch it.",
+    benefit: "Keeps practical legal-learning lessons in one place so students can watch, revise, and share useful explanations without leaving LawHub.",
+  },
+  {
     id: "video_studio",
     title: "Cloud short-video studio",
     category: "Media & creative tools",

@@ -81,7 +81,7 @@ export default function VideosPage({ media, onCreate }: Props) {
 
   const youtubeVideos = media.filter((item) => item.kind === "youtube" || item.kind === "court");
   return <>
-    <div className="page-heading"><div><span className="eyebrow">WATCH · LEARN · SHARE</span><h1>Videos.</h1><p className="subheading">A focused learning space for legal lessons, including OSCOLA referencing, advocacy, case analysis, and study skills.</p></div></div>
+    <div className="page-heading"><div><span className="eyebrow">WATCH · LEARN · SHARE</span><h1>Learning videos.</h1><p className="subheading">A focused learning space for legal lessons, including OSCOLA referencing, advocacy, case analysis, and study skills.</p></div></div>
     {error && <div className="connection-error" role="alert"><strong>Videos</strong><span>{error}</span></div>}
     {notice && <div className="callout" role="status"><strong>Done.</strong> {notice}</div>}
     <div className="grid grid-two">

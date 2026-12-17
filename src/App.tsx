@@ -199,7 +199,7 @@ const nav = [
   { id: "exam-review", label: "Exam review", icon: ClipboardCheck },
   { id: "review", label: "Review notes", icon: ClipboardCheck },
   { id: "music", label: "Music & media", icon: Music2 },
-  { id: "videos", label: "Videos", icon: Video },
+  { id: "videos", label: "Learning videos", icon: Video },
   { id: "assignment-helper", label: "AI assignment helper", icon: Sparkles },
   { id: "assignment-review", label: "Assignment review", icon: Sparkles },
   { id: "units", label: "Units", icon: BookOpen },
