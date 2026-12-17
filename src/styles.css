@@ -1442,3 +1442,136 @@ html, body { background-color: var(--on-dark); background-image: linear-gradient
 :root, body, button, input, select, textarea { font-family: "DM Sans", Inter, sans-serif; }
 body * { font-family: "DM Sans", Inter, sans-serif !important; }
 body svg.lucide { color: currentColor; stroke-width: 1.8; }
+
+/* Platform design switch: the current rules remain the Old design; this scope is the editorial black-and-white New design. */
+.platform-design-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  white-space: nowrap;
+}
+.platform-design-toggle > span {
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.platform-design-toggle button {
+  min-height: 25px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 9px;
+  cursor: pointer;
+}
+.platform-design-toggle button.is-active {
+  background: var(--ink);
+  color: var(--white);
+}
+.platform-design-toggle button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.lawhub-platform-new {
+  --ink: #000;
+  --on-dark: #fff;
+  --muted: #4a4a4a;
+  --paper: #fff;
+  --white: #fff;
+  --forest: #000;
+  --oxblood: #000;
+  --clay: #000;
+  --moss: #f0f0f0;
+  --line: #000;
+  --soft: #f4f4f4;
+  background: #fff;
+  color: #000;
+}
+.lawhub-platform-new .sidebar {
+  background: #000;
+  color: #fff;
+}
+.lawhub-platform-new .nav-item { color: #bbb; border-radius: 0; }
+.lawhub-platform-new .nav-item.active,
+.lawhub-platform-new .nav-item:hover { background: #fff; color: #000; }
+.lawhub-platform-new .topbar {
+  background: #fff;
+  border-bottom: 1px solid #000;
+}
+.lawhub-platform-new .content { background: #fff; }
+.lawhub-platform-new .card,
+.lawhub-platform-new .panel,
+.lawhub-platform-new .form-card,
+.lawhub-platform-new .modal-card {
+  border-color: #000;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+}
+.lawhub-platform-new .card-header { border-bottom-color: #000; }
+.lawhub-platform-new .primary-button,
+.lawhub-platform-new .secondary-button,
+.lawhub-platform-new .danger-button {
+  border-radius: 0;
+  border-color: #000;
+}
+.lawhub-platform-new .primary-button {
+  background: #000;
+  color: #fff;
+}
+.lawhub-platform-new .secondary-button {
+  background: #fff;
+  color: #000;
+}
+.lawhub-platform-new .secondary-button:hover,
+.lawhub-platform-new .secondary-button:focus-visible {
+  background: #000;
+  color: #fff;
+}
+.lawhub-platform-new input,
+.lawhub-platform-new select,
+.lawhub-platform-new textarea {
+  border-color: #000;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+}
+.lawhub-platform-new .icon-button,
+.lawhub-platform-new .theme-toggle,
+.lawhub-platform-new .platform-design-toggle {
+  border-color: #000;
+  border-radius: 0;
+}
+.lawhub-platform-new .icon-button { background: #fff; color: #000; }
+.lawhub-platform-new .icon-button:hover { background: #000; color: #fff; }
+.lawhub-platform-new .eyebrow,
+.lawhub-platform-new .section-label,
+.lawhub-platform-new .type-mark,
+.lawhub-platform-new a { color: #000; }
+.lawhub-platform-new .type-mark { background: #f0f0f0; }
+.lawhub-platform-new .page-heading h1,
+.lawhub-platform-new h1,
+.lawhub-platform-new h2,
+.lawhub-platform-new h3 { letter-spacing: -.035em; }
+.lawhub-platform-new .row,
+.lawhub-platform-new .table th,
+.lawhub-platform-new .table td { border-color: #000; }
+.lawhub-platform-new .mobile-nav,
+.lawhub-platform-new .tabbar { border-color: #000; }
+.lawhub-platform-new .mobile-nav { background: #000; color: #fff; }
+.lawhub-platform-new .mobile-menu-button { border-color: #fff; background: #000; color: #fff; }
+.lawhub-platform-new .tabbar { background: #fff; }
+.lawhub-platform-new .tabbar button.active { background: #000; color: #fff; }
+.lawhub-platform-new .mobile-drawer { background: #000; color: #fff; }
+
+@media (max-width: 760px) {
+  .top-actions .platform-design-toggle > span { display: none; }
+  .platform-design-toggle button { padding-inline: 6px; }
+}
