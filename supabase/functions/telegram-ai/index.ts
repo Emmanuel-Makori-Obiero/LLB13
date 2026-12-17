@@ -3,6 +3,7 @@ import { materialVisibleToLevel, normalizeLearnerLevel } from "../_shared/cohort
 import { isReferentialFollowup, sanitizeHistory, type ChatTurn } from "../telegram/shared.ts";
 import { currentNewsSources, isCurrentNewsRequest, isProceduralLegalQuestion, retrieveTelegramPublicSources, type TelegramPublicSource } from "./sources.ts";
 import { replaceVerifiedOfficeMapMarkers, type CitedLegalWhatIfSource } from "../ai/legalWhatIfSources.ts";
+import { librarySearchTerms, rankLibraryMaterials } from "../telegram/search.ts";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -87,12 +88,15 @@ async function libraryContext(question: string, learnerLevel?: string): Promise<
   if (documentError || !documents?.length) return [];
   const linkedMaterialIds = [...new Set(documents.map((doc: any) => doc.material_id).filter(Boolean).map(String))];
   const { data: materials } = linkedMaterialIds.length
-    ? await admin.from("materials").select("id,title,author,type,topic,source,url,target_years").in("id", linkedMaterialIds).limit(80)
+    ? await admin.from("materials").select("id,title,author,type,topic,unit,course_code,exam_session,paper_variant,exam_year,source,url,target_years").in("id", linkedMaterialIds).limit(80)
     : { data: [] as any[] };
   const materialById = new Map((materials ?? []).map((material: any) => [String(material.id), material]));
+  const searchTerms = librarySearchTerms(question);
+  const relevantMaterialIds = new Set(rankLibraryMaterials(materials ?? [], searchTerms).map((material: any) => String(material.id)));
   const documentById = new Map<string, any>();
   for (const doc of documents) {
     const material = doc.material_id ? materialById.get(String(doc.material_id)) : null;
+    if (searchTerms.length && (!material || !relevantMaterialIds.has(String(material.id)))) continue;
     const years = material?.target_years?.length ? material.target_years : doc.target_years;
     if (visible(years, learnerLevel)) documentById.set(String(doc.id), { ...doc, material });
   }
