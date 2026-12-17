@@ -104,6 +104,7 @@ import { DataRightsCard, DeleteAccountCard } from "./AccountPage";
 import Home from "./Home";
 import NewsPage from "./NewsPage";
 import TimetablePage from "./TimetablePage";
+import VideosPage from "./VideosPage";
 const TranscribePage = lazy(() => import("./TranscribePage"));
 const NotesReviewPage = lazy(() => import("./NotesReviewPage"));
 import { CounsellorChat } from "./CounsellorChat";
@@ -198,6 +199,7 @@ const nav = [
   { id: "exam-review", label: "Exam review", icon: ClipboardCheck },
   { id: "review", label: "Review notes", icon: ClipboardCheck },
   { id: "music", label: "Music & media", icon: Music2 },
+  { id: "videos", label: "Videos", icon: Video },
   { id: "assignment-helper", label: "AI assignment helper", icon: Sparkles },
   { id: "assignment-review", label: "Assignment review", icon: Sparkles },
   { id: "units", label: "Units", icon: BookOpen },
@@ -385,7 +387,7 @@ const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
   { label: "Research", ids: ["news", "dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities", "api-docs", "api-keys", "telegram"] },
-  { label: "Media", ids: ["scanner", "transcribe", "music", "reels", "media"] },
+  { label: "Media", ids: ["scanner", "transcribe", "music", "videos", "reels", "media"] },
   { label: "Community", ids: ["clubs", "group-attendance", "counsellor"] },
 ] as const;
 const validViews = new Set([
@@ -413,6 +415,7 @@ const validViews = new Set([
   "terms",
   "contact",
   "reels",
+  "videos",
 ]);
 const CURRENT_PRIVACY_VERSION = "2026-11-09";
 const CURRENT_TERMS_VERSION = "2026-11-09";
@@ -540,7 +543,8 @@ function LawHubApp() {
   const [surveyPreference, setSurveyPreference] = useState<LearningPreference | "">("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [platformDesign, setPlatformDesign] = useState<PlatformDesign>(initialPlatformDesign);
+  const [platformDesign, setPlatformDesign] = useState<PlatformDesign>("old");
+  const [platformDesignLoaded, setPlatformDesignLoaded] = useState(false);
   const pageTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [pathKey, setPathKey] = useState(() => window.location.pathname);
   const [profile, setProfile] = useState<UserProfile>({
@@ -586,10 +590,20 @@ function LawHubApp() {
   const [musicIndex, setMusicIndex] = useState(0);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const changePlatformDesign = (next: PlatformDesign) => {
-    setPlatformDesign(next);
-    try { window.localStorage.setItem("lawhub-platform-design", next); } catch { /* keep the in-memory choice */ }
+    if (!isAdmin) return;
+    void repository.adminSetAuthenticatedHomeDesign(next).then(() => {
+      setPlatformDesign(next);
+      setNotice(`Authenticated home design changed to ${next === "old" ? "Old" : "New"}. The public landing page is unchanged.`);
+    }).catch((error) => setNotice(error instanceof Error ? error.message : "Could not change the authenticated home design."));
   };
   const isAdmin = adminState === "yes";
+  useEffect(() => {
+    let active = true;
+    void repository.getAuthenticatedHomeDesign().then((design) => {
+      if (active) { setPlatformDesign(design); setPlatformDesignLoaded(true); }
+    }).catch(() => { if (active) setPlatformDesignLoaded(true); });
+    return () => { active = false; };
+  }, []);
   const visibleMaterials = useMemo(() => materials.filter((material) => isAdmin || materialVisibleToLevel(material.target_years, profile.learnerLevel)), [materials, isAdmin, profile.learnerLevel]);
   const visibleAssignments = useMemo(() => assignments.filter((assignment) => isAdmin || materialVisibleToLevel(assignment.target_years, profile.learnerLevel)), [assignments, isAdmin, profile.learnerLevel]);
   useEffect(() => {
@@ -1691,8 +1705,6 @@ function LawHubApp() {
           userId={userId}
           theme={theme}
           onToggleTheme={toggleSavedTheme}
-          platformDesign={platformDesign}
-          onPlatformDesignChange={changePlatformDesign}
           onOpenNotifications={() => setPage("discussions")}
           onSignOut={async () => {
             await supabase?.auth.signOut();
@@ -1714,7 +1726,7 @@ function LawHubApp() {
               </span>
             </div>
           )}
-          {view === "dashboard" && (
+          {view === "dashboard" && platformDesignLoaded && (
             <Home
               name={displayNameForUser(profile.displayName, userEmail ?? "")}
               learnerLevel={profile.learnerLevel}
@@ -1725,8 +1737,10 @@ function LawHubApp() {
               userId={userId}
               unreadMessages={unreadDirectMessages}
               setPage={setPage}
+              design={platformDesign}
             />
           )}
+          {view === "videos" && <VideosPage media={media} onCreate={async (item) => { const created = await repository.createMedia(item); setMedia((current) => [created, ...current]); }} />}
           {view === "news" && <NewsPage />}
           {view === "more-features" && <MoreFeaturesPage groups={moreFeatureGroups} onNavigate={setPage} />}
           {view === "api-docs" && <ApiDocsPage />}
@@ -2141,7 +2155,7 @@ function LawHubApp() {
             />
           )}
           {view === "settings" && isAdmin && (
-            <SettingsPage setNotice={setNotice} />
+            <SettingsPage setNotice={setNotice} design={platformDesign} onDesignChange={changePlatformDesign} />
           )}
           {view === "meeting" && !activeMeeting && (
             <div className="card card-pad empty">
@@ -2428,8 +2442,6 @@ function Topbar({
   userId,
   theme,
   onToggleTheme,
-  platformDesign,
-  onPlatformDesignChange,
   onOpenNotifications,
   onSignOut,
 }: {
@@ -2441,8 +2453,6 @@ function Topbar({
   userId: string | null;
   theme: Theme;
   onToggleTheme: () => void;
-  platformDesign: PlatformDesign;
-  onPlatformDesignChange: (next: PlatformDesign) => void;
   onOpenNotifications: () => void;
   onSignOut: () => void;
 }) {
@@ -2456,7 +2466,6 @@ function Topbar({
       </div>
       <div className="top-actions">
         <InstallButton className="secondary-button install-button" />
-        <PlatformDesignToggle design={platformDesign} onChange={onPlatformDesignChange} />
         <button className="icon-button theme-toggle" title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={onToggleTheme}>
           {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
         </button>
@@ -5818,7 +5827,7 @@ function ProfileSettings({
   );
 }
 
-function SettingsPage({ setNotice }: { setNotice: (n: string) => void }) {
+function SettingsPage({ setNotice, design, onDesignChange }: { setNotice: (n: string) => void; design: PlatformDesign; onDesignChange: (design: PlatformDesign) => void }) {
   const connected = isSupabaseConfigured;
   return (
     <>
@@ -5832,6 +5841,14 @@ function SettingsPage({ setNotice }: { setNotice: (n: string) => void }) {
         }
         stamp={false}
       />
+      <div className="card card-pad" style={{ marginBottom: 18 }}>
+        <CardHeader label="Authenticated home design" action="Administrator only" />
+        <p className="field-hint">Signed-in members and newly registered users use the Old design by default. The public landing page always keeps its New design.</p>
+        <div className="platform-design-toggle" role="group" aria-label="Authenticated home design">
+          <button type="button" className={design === "old" ? "is-active" : ""} aria-pressed={design === "old"} onClick={() => onDesignChange("old")}>Old home</button>
+          <button type="button" className={design === "new" ? "is-active" : ""} aria-pressed={design === "new"} onClick={() => onDesignChange("new")}>New home</button>
+        </div>
+      </div>
       <div className="grid grid-two">
         <div className="card card-pad">
           <CardHeader

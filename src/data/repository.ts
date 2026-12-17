@@ -148,6 +148,8 @@ export type Group13Repository = {
   getGroupMemberLimit: () => Promise<number>;
   getDefaultWallpaperTheme: () => Promise<ThemeId | null>;
   adminSetDefaultWallpaperTheme: (themeId: ThemeId | null) => Promise<void>;
+  getAuthenticatedHomeDesign: () => Promise<"old" | "new">;
+  adminSetAuthenticatedHomeDesign: (design: "old" | "new") => Promise<void>;
   canCreateStudyGroup: () => Promise<boolean>;
   getMyStudyGroup: () => Promise<{ group: StudyGroup; members: StudyGroupMember[] } | null>;
   getStudyGroupMembers: (groupId: string) => Promise<StudyGroupMember[]>;
@@ -1077,6 +1079,19 @@ const supabaseRepository: Group13Repository = {
       p_theme_id: themeId,
     });
     if (error) throw new Error(`Could not save the platform wallpaper default: ${error.message}`);
+  },
+  getAuthenticatedHomeDesign: async () => {
+    const { data, error } = await db()
+      .from("site_appearance_settings")
+      .select("authenticated_home_design")
+      .eq("singleton", true)
+      .maybeSingle();
+    if (error) throw new Error(`Could not load the authenticated home design: ${error.message}`);
+    return data?.authenticated_home_design === "new" ? "new" : "old";
+  },
+  adminSetAuthenticatedHomeDesign: async (design) => {
+    const { error } = await db().rpc("admin_set_authenticated_home_design", { p_design: design });
+    if (error) throw new Error(`Could not save the authenticated home design: ${error.message}`);
   },
   getGroupMemberLimit: async () => {
     const { data, error } = await db().rpc("group_member_limit");

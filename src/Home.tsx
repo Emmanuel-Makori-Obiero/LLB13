@@ -18,6 +18,7 @@ type Props = {
   userId: string | null;
   unreadMessages: number;
   setPage: (id: string) => void;
+  design?: "old" | "new";
 };
 
 const localDateKey = (date: Date) => {
@@ -64,6 +65,7 @@ const mobileFeatureLinks = [
 ];
 
 export default function Home(props: Props) {
+  const design = props.design ?? "old";
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches,
   );
@@ -76,7 +78,7 @@ export default function Home(props: Props) {
     return () => media.removeEventListener("change", updateViewport);
   }, []);
 
-  if (!isMobile) return <HomeDesktop {...props} />;
+  if (!isMobile && design === "new") return <HomeDesktop {...props} />;
 
   const { name, learnerLevel, learningPreference, lessons, todos, assignments, unreadMessages, setPage } = props;
   const now = new Date();
