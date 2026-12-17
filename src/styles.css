@@ -1630,7 +1630,6 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
 
 /* Final New-design normalization: landing-inspired near-black surfaces, no green accents. */
 .lawhub-platform-new {
-  filter: grayscale(1);
   --ink: #161714;
   --forest: #161714;
   --oxblood: #161714;
@@ -1825,3 +1824,28 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
   pointer-events: auto !important;
 }
 .lawhub-platform-new .dock-swipe-hint { display: none !important; }
+
+/* Preserve notice/media colors while guaranteeing white type on every dark surface. */
+.lawhub-platform-new .card *,
+.lawhub-platform-new [class*="card"] *,
+.lawhub-platform-new [class*="panel"] *,
+.lawhub-platform-new [class*="box"] *,
+.lawhub-platform-new [class*="surface"] *,
+.lawhub-platform-new [class*="hero"] * {
+  color: #fff !important;
+}
+.lawhub-platform-new .card img,
+.lawhub-platform-new [class*="card"] img,
+.lawhub-platform-new [class*="panel"] img,
+.lawhub-platform-new [class*="box"] img,
+.lawhub-platform-new [class*="surface"] img,
+.lawhub-platform-new [class*="hero"] img,
+.lawhub-platform-new .card video,
+.lawhub-platform-new [class*="card"] video,
+.lawhub-platform-new [class*="panel"] video { filter: none !important; }
+.lawhub-platform-new .card .primary-button,
+.lawhub-platform-new [class*="card"] .primary-button,
+.lawhub-platform-new [class*="panel"] .primary-button {
+  background: #fff !important;
+  color: #161714 !important;
+}
