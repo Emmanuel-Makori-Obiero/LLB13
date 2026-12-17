@@ -485,7 +485,7 @@ async function requestAi(user: User | null, question: string, includeConversatio
   const response = await fetch(`${URL}/functions/v1/telegram-ai`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ question: protectedPrompt, history }),
+    body: JSON.stringify({ question: safeQuestion, instruction: protectedPrompt, history }),
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || typeof payload.answer !== "string") throw new Error("AI unavailable");

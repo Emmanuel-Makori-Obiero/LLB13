@@ -186,7 +186,7 @@ async function callProvider(provider: Provider, key: string, messages: Message[]
   return answer;
 }
 
-async function answer(userId: string | null, question: string, history: ChatTurn[]) {
+async function answer(userId: string | null, question: string, history: ChatTurn[], instruction?: string) {
   if (!admin) throw new Error("AI is not configured");
   const { data: accountData } = userId ? await admin.auth.admin.getUserById(userId) : { data: null };
   const metadata = accountData?.user?.user_metadata ?? {};
@@ -218,7 +218,7 @@ async function answer(userId: string | null, question: string, history: ChatTurn
     };
   }
   const system = systemInstruction(sources, question, learnerLevel, preference);
-  const messages: Message[] = [system, ...sanitizeHistory(history, 6, 1800), { role: "user", content: question }];
+  const messages: Message[] = [system, ...sanitizeHistory(history, 6, 1800), { role: "user", content: instruction || question }];
   const attempts: string[] = [];
   for (const provider of providers) {
     for (const key of keys(provider.keyEnv).slice(0, 3)) {
@@ -268,14 +268,15 @@ Deno.serve(async (request) => {
     }
     if ((count ?? 0) > 12) return json({ error: "This public assistant has reached its hourly question limit. Please try again later." }, 429);
   }
-  let body: { question?: unknown; history?: unknown };
+  let body: { question?: unknown; instruction?: unknown; history?: unknown };
   try { body = await request.json(); } catch { return json({ error: "I could not read that question." }, 400); }
   const question = clip(body.question, 4000);
   if (!question) return json({ error: "Please send a question." }, 400);
+  const instruction = clip(body.instruction, 9000);
   const rawHistory = Array.isArray(body.history)
     ? body.history.filter((item): item is ChatTurn => Boolean(item && typeof item === "object" && ["user", "assistant"].includes(String((item as ChatTurn).role)) && typeof (item as ChatTurn).content === "string"))
     : [];
   const history = sanitizeHistory(rawHistory.map((item) => ({ role: item.role, content: clip(item.content, 2000) })), 6, 1800);
-  try { return json(await answer(requestedUserId || null, question, history)); }
+  try { return json(await answer(requestedUserId || null, question, history, instruction || undefined)); }
   catch { return json({ error: "I could not prepare a source-grounded answer just now. Please try again shortly." }, 503); }
 });
