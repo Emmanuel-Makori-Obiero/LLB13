@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import { classifyTelegramNewsIntent, formatTelegramSourceList, hasExplicitGroupContext, htmlToTelegramPlainText, isAccountLinkStatusQuestion, isAllowedTelegramNewsImageUrl, isGreeting, isGroupMembersRequest, parseTelegramCommand, sanitizeHistory, splitTelegramText, type ChatTurn } from "./shared.ts";
 import { parseTodoDeleteRequest } from "./intents.ts";
 import { findLegalDocument, formatLegalDocumentCatalogue, isLegalDocumentRequest, legalDocumentCatalogue } from "./legal-documents.ts";
