@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 import { materialVisibleToLevel, normalizeLearnerLevel } from "../_shared/cohort.js";
 import { isReferentialFollowup, sanitizeHistory, type ChatTurn } from "../telegram/shared.ts";
 import { currentNewsSources, isCurrentNewsRequest, isProceduralLegalQuestion, retrieveTelegramPublicSources, type TelegramPublicSource } from "./sources.ts";
