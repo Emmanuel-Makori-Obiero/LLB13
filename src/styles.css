@@ -1732,4 +1732,20 @@ body svg.lucide { color: currentColor; stroke-width: 1.8; }
 .lawhub-platform-new .top-actions a { color: #161714 !important; }
 .lawhub-platform-new .lawhub-new-green,
 .lawhub-platform-new [class*="green"],
-.lawhub-platform-new [class*="forest"] { color: inherit !important; background-color: inherit !important; }
+.lawhub-platform-new [class*="forest"] {
+  background: #161714 !important;
+  color: #fff !important;
+  border-color: rgb(255 255 255 / 22%) !important;
+}
+.lawhub-platform-new [class*="poster"],
+.lawhub-platform-new [class*="callout"],
+.lawhub-platform-new [class*="banner"],
+.lawhub-platform-new [class*="notice"] {
+  background: #161714 !important;
+  color: #fff !important;
+  border-color: rgb(255 255 255 / 22%) !important;
+}
+.lawhub-platform-new [class*="poster"] *,
+.lawhub-platform-new [class*="callout"] *,
+.lawhub-platform-new [class*="banner"] *,
+.lawhub-platform-new [class*="notice"] * { color: inherit !important; }
