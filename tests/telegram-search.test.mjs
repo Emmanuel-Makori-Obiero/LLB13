@@ -24,6 +24,19 @@ test("Library ranking requires all meaningful filters and ranks exact titles bef
   assert.deepEqual(rankLibraryMaterials(papers, librarySearchTerms("find materials on negligence")), []);
 });
 
+test("every Library intent keeps the topical anchor and rejects generic descriptor matches", () => {
+  const materials = [
+    ...papers,
+    { id: "constitution-notes", title: "Constitutional Authority notes", type: "Lecture Notes", unit: "Constitutional Law", topic: "Article 2" },
+    { id: "contract-notes", title: "Contract formation notes", type: "Lecture Notes", unit: "Contract Law", topic: "Offer and acceptance" },
+    { id: "criminal-guide", title: "Criminal law guide", type: "Guide", unit: "Criminal Law", topic: "Defences" },
+  ];
+  assert.deepEqual(rankLibraryMaterials(materials, librarySearchTerms("find me notes on torts")).map((item) => item.id), ["tort-notes"]);
+  assert.deepEqual(rankLibraryMaterials(materials, librarySearchTerms("search contract law lecture notes")).map((item) => item.id), ["contract-notes"]);
+  assert.deepEqual(rankLibraryMaterials(materials, librarySearchTerms("show constitutional law past papers")).map((item) => item.id), ["constitution-paper"]);
+  assert.deepEqual(rankLibraryMaterials(materials, librarySearchTerms("find notes")).map((item) => item.id), []);
+});
+
 test("Kenya Case Laws requests reduce to the legal topic and are classified separately from study explanations", () => {
   assert.equal(isCaseLawSearch("find cases on negligence"), true);
   assert.equal(normalizeCaseSearchQuery("find cases on negligence"), "negligence");

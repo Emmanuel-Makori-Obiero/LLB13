@@ -3,6 +3,7 @@ import { classifyTelegramNewsIntent, formatTelegramSourceList, hasExplicitGroupC
 import { parseTodoDeleteRequest } from "./intents.ts";
 import { findLegalDocument, formatLegalDocumentCatalogue, isLegalDocumentRequest, legalDocumentCatalogue } from "./legal-documents.ts";
 import { isTelegramMaintenanceActive } from "./maintenance.ts";
+import { librarySearchTerms, rankLibraryMaterials } from "./search.ts";
 
 const URL = Deno.env.get("SUPABASE_URL") ?? "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -374,7 +375,20 @@ async function createKahoot(user: User, text: string) {
   return `<b>Kahoot created</b>\n\n${html(room.title)}\nQuestions: ${parsed.questions.length}\nJoin code: <code>${room.share_code}</code>\n<a href="${APP}/arena?kahoot=${room.share_code}">Open the room</a>\n\nReview the questions in LawHub, then press Start in the host room.`;
 }
 
-async function library(text: string) { const terms = [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length >= 3))].slice(0, 6); const found = new Map<string, any>(); for (const term of terms) { const pattern = `%${term}%`; const { data } = await db!.from("materials").select("id,title,author,type,topic,source,url").or(`title.ilike.${pattern},author.ilike.${pattern},topic.ilike.${pattern},type.ilike.${pattern},source.ilike.${pattern}`).limit(8); for (const x of data ?? []) found.set(String(x.id), x); } return [...found.values()].slice(0, 8); }
+async function library(text: string) {
+  const terms = librarySearchTerms(text);
+  if (!terms.length) return [];
+  const found = new Map<string, any>();
+  for (const term of terms) {
+    const pattern = `%${term}%`;
+    const { data } = await db!.from("materials")
+      .select("id,title,author,type,topic,unit,course_code,exam_session,paper_variant,exam_year,source,url")
+      .or(`title.ilike.${pattern},topic.ilike.${pattern},unit.ilike.${pattern},course_code.ilike.${pattern},exam_session.ilike.${pattern},paper_variant.ilike.${pattern},type.ilike.${pattern},author.ilike.${pattern},source.ilike.${pattern}`)
+      .limit(40);
+    for (const item of data ?? []) found.set(String(item.id), item);
+  }
+  return rankLibraryMaterials([...found.values()], terms).slice(0, 8);
+}
 function isLegalCatalogueListRequest(text: string) {
   return /\b(?:list|show|view|display|what)\b.{0,30}\b(?:all\s+)?(?:acts?|bills?)\b|\b(?:acts?|bills?)\b.{0,25}\b(?:available|catalogue|catalog|library)\b/i.test(text);
 }

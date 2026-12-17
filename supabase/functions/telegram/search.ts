@@ -6,6 +6,9 @@ const LIBRARY_FIELDS = [
   "title", "topic", "unit", "course_code", "exam_session", "paper_variant", "type", "author", "source", "exam_year",
 ] as const;
 
+const LIBRARY_CONTENT_FIELD_COUNT = 6;
+const LIBRARY_GENERIC_TERMS = new Set(["case", "cases", "class", "guide", "lecture", "material", "materials", "note", "notes", "paper", "papers", "resource", "resources", "study", "textbook"]);
+
 function normalized(value: unknown): string {
   return String(value ?? "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
@@ -38,9 +41,11 @@ export function rankLibraryMaterials<T extends Record<string, unknown>>(material
   for (const item of materials) {
     const fields = LIBRARY_FIELDS.map((field) => normalized(item[field]));
     const haystack = fields.join(" ");
+    const contentHaystack = fields.slice(0, LIBRARY_CONTENT_FIELD_COUNT).join(" ");
     const words = [...new Set(haystack.split(/\s+/).filter(Boolean))];
     let score = 0;
     let matched = true;
+    let topicalMatch = false;
     for (const term of terms) {
       let best = 0;
       for (let index = 0; index < LIBRARY_FIELDS.length; index += 1) {
@@ -55,9 +60,13 @@ export function rankLibraryMaterials<T extends Record<string, unknown>>(material
         if (words.some((word) => word.length > 2 && editDistance(term, word) <= distanceLimit)) best = 1;
       }
       if (!best) { matched = false; break; }
+      if (!LIBRARY_GENERIC_TERMS.has(term) && (contentHaystack.split(/\s+/).some((word) => word === term) || contentHaystack.includes(term))) topicalMatch = true;
       score += best;
     }
-    if (!matched) continue;
+    // Generic descriptors such as "notes" or "past paper" must never be
+    // enough to return an unrelated unit. At least one query term must match
+    // the title/topic/unit/course metadata, not only author, type, or source.
+    if (!matched || !topicalMatch) continue;
     const type = normalized(item.type);
     if (terms.includes("past") && terms.includes("paper") && type.includes("paper")) score += 8;
     ranked.push({ item, score });
