@@ -455,6 +455,26 @@ const displayNameForUser = (name: string, email = "") => {
 };
 type LearnerLevel = "llb-year-1" | "llb-year-2" | "llb-year-3" | "llb-year-4" | "masters" | "phd" | "prefer-not-to-say";
 type LearningPreference = "guided" | "balanced" | "challenge";
+type PlatformDesign = "new" | "old";
+
+function initialPlatformDesign(): PlatformDesign {
+  try {
+    return window.localStorage.getItem("lawhub-platform-design") === "old" ? "old" : "new";
+  } catch {
+    return "new";
+  }
+}
+
+function PlatformDesignToggle({ design, onChange }: { design: PlatformDesign; onChange: (next: PlatformDesign) => void }) {
+  return (
+    <div className="platform-design-toggle" role="group" aria-label="Platform design">
+      <span>View</span>
+      <button type="button" className={design === "new" ? "is-active" : ""} aria-pressed={design === "new"} onClick={() => onChange("new")}>New</button>
+      <button type="button" className={design === "old" ? "is-active" : ""} aria-pressed={design === "old"} onClick={() => onChange("old")}>Old</button>
+    </div>
+  );
+}
+
 const learningPreferences: { id: LearningPreference; label: string; description: string }[] = [
   { id: "guided", label: "Guide me step by step", description: "Plain-language steps, examples, and check-ins" },
   { id: "balanced", label: "A balanced mix", description: "Clear explanation, a worked example, then practice" },
@@ -520,6 +540,7 @@ function LawHubApp() {
   const [surveyPreference, setSurveyPreference] = useState<LearningPreference | "">("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [platformDesign, setPlatformDesign] = useState<PlatformDesign>(initialPlatformDesign);
   const pageTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const [pathKey, setPathKey] = useState(() => window.location.pathname);
   const [profile, setProfile] = useState<UserProfile>({
@@ -564,6 +585,10 @@ function LawHubApp() {
   const [musicQueue, setMusicQueue] = useState<PlayerTrack[]>([]);
   const [musicIndex, setMusicIndex] = useState(0);
   const [musicPlaying, setMusicPlaying] = useState(false);
+  const changePlatformDesign = (next: PlatformDesign) => {
+    setPlatformDesign(next);
+    try { window.localStorage.setItem("lawhub-platform-design", next); } catch { /* keep the in-memory choice */ }
+  };
   const isAdmin = adminState === "yes";
   const visibleMaterials = useMemo(() => materials.filter((material) => isAdmin || materialVisibleToLevel(material.target_years, profile.learnerLevel)), [materials, isAdmin, profile.learnerLevel]);
   const visibleAssignments = useMemo(() => assignments.filter((assignment) => isAdmin || materialVisibleToLevel(assignment.target_years, profile.learnerLevel)), [assignments, isAdmin, profile.learnerLevel]);
@@ -1466,7 +1491,7 @@ function LawHubApp() {
     ))}
   </>);
   return (
-    <div className="app-shell">
+    <div className={`app-shell lawhub-platform-${platformDesign}`}>
       <RewardWelcomePopup userId={userId} name={profile.displayName || userEmail?.split("@")[0] || "learner"} onNavigate={setPage} />
       {policyRequired && <PolicyAcceptanceModal busy={policyBusy} onAccept={() => void acceptCurrentPolicies()} />}
       {usernamePromptOpen && usernameChecked && <UsernamePrompt onSave={saveUsername} onLater={deferUsernamePrompt} />}
@@ -1666,6 +1691,8 @@ function LawHubApp() {
           userId={userId}
           theme={theme}
           onToggleTheme={toggleSavedTheme}
+          platformDesign={platformDesign}
+          onPlatformDesignChange={changePlatformDesign}
           onOpenNotifications={() => setPage("discussions")}
           onSignOut={async () => {
             await supabase?.auth.signOut();
@@ -2401,6 +2428,8 @@ function Topbar({
   userId,
   theme,
   onToggleTheme,
+  platformDesign,
+  onPlatformDesignChange,
   onOpenNotifications,
   onSignOut,
 }: {
@@ -2412,6 +2441,8 @@ function Topbar({
   userId: string | null;
   theme: Theme;
   onToggleTheme: () => void;
+  platformDesign: PlatformDesign;
+  onPlatformDesignChange: (next: PlatformDesign) => void;
   onOpenNotifications: () => void;
   onSignOut: () => void;
 }) {
@@ -2425,6 +2456,7 @@ function Topbar({
       </div>
       <div className="top-actions">
         <InstallButton className="secondary-button install-button" />
+        <PlatformDesignToggle design={platformDesign} onChange={onPlatformDesignChange} />
         <button className="icon-button theme-toggle" title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={onToggleTheme}>
           {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
         </button>
