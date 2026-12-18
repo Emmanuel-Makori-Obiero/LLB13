@@ -361,7 +361,11 @@ function chunkText(text: string, size = 1200, overlap = 200): string[] {
   return chunks;
 }
 
-export async function extractText(file: File, onProgress?: (completed: number, total: number) => void): Promise<string> {
+export async function extractText(
+  file: File,
+  onProgress?: (completed: number, total: number) => void,
+  options: { maxPdfPages?: number } = {},
+): Promise<string> {
   const name = file.name.toLowerCase();
   const isDocx = name.endsWith(".docx") || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   const isLegacyDoc = name.endsWith(".doc") || file.type === "application/msword";
@@ -369,14 +373,26 @@ export async function extractText(file: File, onProgress?: (completed: number, t
     pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker;
     const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() })
       .promise;
-    let out = "";
-    for (let i = 1; i <= pdf.numPages; i++) {
+    const pageTexts: string[] = [];
+    const pagesNeedingOcr: number[] = [];
+    const pageLimit = Math.max(1, Math.min(pdf.numPages, Math.floor(options.maxPdfPages ?? pdf.numPages)));
+    for (let i = 1; i <= pageLimit; i++) {
       const page = await pdf.getPage(i);
       const tc = await page.getTextContent();
-      out += pdfItemsToPageText(tc.items) + "\n\n";
+      const pageText = pdfItemsToPageText(tc.items).trim();
+      pageTexts.push(pageText);
+      if (pageText.length < 30) pagesNeedingOcr.push(i);
     }
-    if (out.trim().length >= 40) return out;
-    return ocrPdfPages(pdf, onProgress);
+    if (pagesNeedingOcr.length) {
+      const ocrText = await ocrPdfPages(pdf, onProgress, pageLimit, pagesNeedingOcr);
+      for (const match of ocrText.matchAll(/(?:^|\n\n)PAGE\s+(\d+)\n([\s\S]*?)(?=\n\nPAGE\s+\d+\n|$)/g)) {
+        const pageNumber = Number(match[1]);
+        if (pageNumber >= 1 && pageNumber <= pageTexts.length && match[2].trim()) {
+          pageTexts[pageNumber - 1] = match[2].trim();
+        }
+      }
+    }
+    return pageTexts.filter(Boolean).join("\n\n");
   }
   if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp|tiff?)$/i.test(name)) {
     return ocrImage(file);

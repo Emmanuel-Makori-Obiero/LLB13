@@ -39,12 +39,18 @@ export async function ocrImage(file: File): Promise<string> {
 export async function ocrPdfPages(
   pdf: { numPages: number; getPage: (pageNumber: number) => Promise<any> },
   onProgress?: (completed: number, total: number) => void,
+  maxPages = pdf.numPages,
+  selectedPages?: number[],
 ): Promise<string> {
   if (!pdf.numPages) return "";
   const worker = await createWorker("eng", 1);
   const output: string[] = [];
+  const pageLimit = Math.max(1, Math.min(pdf.numPages, Math.floor(maxPages)));
+  const pagesToRead = selectedPages?.length
+    ? selectedPages.filter((pageNumber) => Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= pageLimit)
+    : Array.from({ length: pageLimit }, (_, index) => index + 1);
   try {
-    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+    for (const [index, pageNumber] of pagesToRead.entries()) {
       const page = await pdf.getPage(pageNumber);
       const viewport = page.getViewport({ scale: 1.5 });
       const canvas = document.createElement("canvas");
@@ -64,7 +70,7 @@ export async function ocrPdfPages(
         canvas.width = 0;
         canvas.height = 0;
       }
-      onProgress?.(pageNumber, pdf.numPages);
+      onProgress?.(index + 1, pagesToRead.length);
     }
     return output.join("\n\n");
   } finally {

@@ -117,6 +117,7 @@ import FloatingLawyerAgent from "./FloatingLawyerAgent";
 import { ResearchWriter } from "./ResearchWriter";
 import { TranscriptAI } from "./TranscriptAI";
 import { askAI, extractText, setLearnerAdaptation, uploadLibraryMaterial, type AIFeature } from "./lib/ai";
+import { inferLocalLibraryDetails } from "./lib/libraryMetadataFallback";
 import { KENYAN_UNIVERSITIES } from "./universities";
 import { defaultLearningPreference, materialVisibleToLevel } from "./lib/learnerAdaptation";
 import { Markdown } from "./Markdown";
@@ -5193,6 +5194,8 @@ function MaterialForm({
     setForm((current) => ({ ...current, [key]: value }));
   const extractBookDetails = async (selectedFile: File | undefined) => {
     if (!selectedFile || initial || extracting) return;
+      let extractedText = "";
+      let usedFirstPagesFallback = false;
       onProgress?.("reading");
       setExtracting(true);
       setExtractNote(selectedFile.name.toLowerCase().endsWith(".pdf")
@@ -5207,6 +5210,7 @@ function MaterialForm({
           "OCR could not find readable text in this file. Try a clearer scan or enter the details manually.",
         );
       }
+      extractedText = text;
       extractedTextRef.current = { file: selectedFile, text };
       if (text.length < 60) {
         setExtractNote("OCR found only a small amount of text. AI will still try to identify the details; review them carefully.");
@@ -5255,17 +5259,37 @@ function MaterialForm({
       }));
       setExtractNote("Details extracted. Review them before saving. Scanned pages were read with OCR; check names, case citations, and section numbers against the original PDF.");
     } catch (error) {
-      const filenameTitle = selectedFile.name
-        .replace(/\.[^.]+$/, "")
-        .replace(/[_-]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+      // If the full PDF read failed partway through, retry the cover and first
+      // content page only. This keeps upload useful without silently claiming
+      // that a partial extraction represents the whole document.
+      if (!extractedText && selectedFile.name.toLowerCase().endsWith(".pdf")) {
+        try {
+          usedFirstPagesFallback = true;
+          extractedText = (await extractText(selectedFile, (completed, total) => {
+            setExtractNote(`Full read stopped. Recovering the first two PDF pages: page ${completed} of ${total}…`);
+          }, { maxPdfPages: 2 })).trim();
+          if (extractedText) extractedTextRef.current = { file: selectedFile, text: extractedText };
+        } catch {
+          extractedText = "";
+        }
+      }
+      const localDetails = inferLocalLibraryDetails(
+        selectedFile.name,
+        extractedText,
+        units.map((unit) => unit.name),
+      );
       setForm((current) => ({
         ...current,
-        title: current.title || filenameTitle,
+        title: current.title || localDetails.title,
+        author: current.author || localDetails.author || "",
+        type: localDetails.type || current.type,
+        topic: current.topic || localDetails.topic || "",
+        unit: localDetails.unit || current.unit,
       }));
       setExtractNote(
-        `Automatic extraction could not finish. The file is still selected and its filename was used as the title; review the details below and complete them manually. ${error instanceof Error ? error.message.split(" [")[0] : ""}`.trim(),
+        extractedText
+          ? `AI details could not be completed, so available text was used to prefill likely details. ${usedFirstPagesFallback ? "Only pages 1–2 were recovered; that partial text will still be attached to the material." : "The full text remains selected for indexing."} Please review every field before uploading.`
+          : `Automatic extraction could not read this file. Its filename was used as the title; enter any missing details manually. ${error instanceof Error ? error.message.split(" [")[0] : ""}`.trim(),
       );
     } finally {
       setExtracting(false);
