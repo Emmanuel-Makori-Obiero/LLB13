@@ -99,6 +99,7 @@ import LoginPage, { ResetPasswordPage } from "./AuthPage";
 import LandingPage, { HelpButton } from "./LandingPage";
 import { downloadInfo, readerUrl, safeUrl, toEmbedUrl, youtubeVideoId } from "./links";
 import AdminPage from "./AdminPage";
+import AdminTestApp from "./AdminTestApp";
 import InstallButton from "./InstallButton";
 import { DataRightsCard, DeleteAccountCard } from "./AccountPage";
 import Home from "./Home";
@@ -383,7 +384,7 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
     </>
   );
 }
-const ADMIN_ONLY_VIEWS = new Set(["admin", "settings", "members"]);
+const ADMIN_ONLY_VIEWS = new Set(["admin", "admin-test-app", "settings", "members"]);
 const MORE_TOOL_GROUPS = [
   { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
   { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
@@ -405,6 +406,7 @@ const validViews = new Set([
   "assistant",
   "counsellor",
   "admin",
+  "admin-test-app",
   "account",
   "guide",
   "features",
@@ -1034,7 +1036,7 @@ function LawHubApp() {
     if (
       userEmail &&
       adminState === "no" &&
-      (view === "settings" || view === "admin" || view === "members")
+      (view === "settings" || view === "admin" || view === "admin-test-app" || view === "members")
     )
       setPage("dashboard");
   }, [userEmail, adminState, view]);
@@ -2153,7 +2155,11 @@ function LawHubApp() {
               currentEmail={userEmail ?? ""}
               canManageAdmins={canManageAdmins}
               setNotice={setNotice}
+              onOpenTestApp={() => setPage("admin-test-app")}
             />
+          )}
+          {view === "admin-test-app" && isAdmin && (
+            <AdminTestApp onExit={() => setPage("admin")} />
           )}
           {view === "settings" && isAdmin && (
             <SettingsPage setNotice={setNotice} design={platformDesign} onDesignChange={changePlatformDesign} />

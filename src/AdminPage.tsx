@@ -32,6 +32,7 @@ type Props = {
   onUnitRemoved?: (id: string) => void;
   lessons: Lesson[];
   onTimetableApplied: (lessons: Lesson[]) => void;
+  onOpenTestApp: () => void;
 };
 type OrganizerJob = { id: string; status: string; total: number; processed: number; succeeded: number; failed: number; last_error?: string | null; next_retry_at?: string | null };
 type OrganizerRequest = Record<string, unknown>;
@@ -186,6 +187,7 @@ export default function AdminPage({
   onUnitRemoved,
   lessons,
   onTimetableApplied,
+  onOpenTestApp,
 }: Props) {
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -460,6 +462,9 @@ export default function AdminPage({
             Manage accounts, timetables, units and the roster. Signed in as {currentEmail}.
           </p>
         </div>
+        <button className="primary-button" type="button" onClick={onOpenTestApp}>
+          <Play size={14} /> Open Admin Test App
+        </button>
       </div>
 
       <div className="admin-stack">
