@@ -1738,7 +1738,7 @@ function LawHubApp() {
           </nav>
         </div>
       )}
-      <FloatingMobileDock view={view} setPage={setPage} />
+      {view !== "admin-test-app" && <FloatingMobileDock view={view} setPage={setPage} />}
       <main className="main">
         {adminTestMode && isAdmin && (
           <AdminTestModeBar
@@ -2205,7 +2205,7 @@ function LawHubApp() {
               currentEmail={userEmail ?? ""}
               canManageAdmins={canManageAdmins}
               setNotice={setNotice}
-              onOpenTestApp={() => { startAdminTestSession(); setAdminTestMode(true); setPage("dashboard"); }}
+              onOpenTestApp={() => { startAdminTestSession(); setAdminTestMode(true); setPage("admin-test-app"); }}
             />
           )}
           {view === "admin-test-app" && isAdmin && (
