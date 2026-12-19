@@ -1553,8 +1553,8 @@ function LawHubApp() {
       <RewardWelcomePopup userId={userId} name={profile.displayName || userEmail?.split("@")[0] || "learner"} onNavigate={setPage} />
       {policyRequired && <PolicyAcceptanceModal busy={policyBusy} onAccept={() => void acceptCurrentPolicies()} />}
       {usernamePromptOpen && usernameChecked && <UsernamePrompt onSave={saveUsername} onLater={deferUsernamePrompt} />}
-      <HelpButton floating onNavigate={setPage} />
-      <FloatingLawyerAgent historyKey={userEmail ?? "workspace"} currentPage={currentPageLabel} onNavigate={setPage} onOpenDictionary={() => setPage("dictionary")} />
+      {view !== "admin-test-app" && <HelpButton floating onNavigate={setPage} />}
+      {view !== "admin-test-app" && <FloatingLawyerAgent historyKey={userEmail ?? "workspace"} currentPage={currentPageLabel} onNavigate={setPage} onOpenDictionary={() => setPage("dictionary")} />}
       <aside className="sidebar">
         <Brand />
         <nav>
@@ -2237,7 +2237,7 @@ function LawHubApp() {
               />
             </div>
           )}
-          <LegalFooter onNavigate={setPage} />
+          {view !== "admin-test-app" && <LegalFooter onNavigate={setPage} />}
         </div>
       </main>
       {musicQueue.length > 0 && <GlobalMusicPlayer queue={musicQueue} index={musicIndex} playing={musicPlaying} onPlaying={setMusicPlaying} onToggle={() => setMusicPlaying((current) => !current)} onStep={stepMusic} onSelect={(nextIndex) => { setMusicIndex(nextIndex); setMusicPlaying(true); }} onAddQueue={addMusicToQueue} onEnded={() => stepMusic(1)} />}
