@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type MouseEvent,
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
@@ -111,6 +112,16 @@ const NotesReviewPage = lazy(() => import("./NotesReviewPage"));
 import { CounsellorChat } from "./CounsellorChat";
 import "./username-prompt.css";
 import { StudyAssistant } from "./StudyAssistant";
+import {
+  activateAdminTestPlan,
+  adminTestIsPaywalled,
+  continueWithAdminTestFreePlan,
+  readAdminTestSession,
+  recordAdminTestAction,
+  resetAdminTestSession,
+  startAdminTestSession,
+  subscribeAdminTestSession,
+} from "./lib/adminTestSession";
 import ExamReviewPage from "./ExamReviewPage";
 import LegalDictionaryPage from "./LegalDictionaryPage";
 import LegalProcessPage from "./LegalProcessPage";
@@ -520,6 +531,30 @@ declare global {
   }
 }
 
+function AdminTestModeBar({ onOpenControls, onExit }: { onOpenControls: () => void; onExit: () => void }) {
+  const session = useSyncExternalStore(subscribeAdminTestSession, readAdminTestSession, readAdminTestSession);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const [mpesaNumber, setMpesaNumber] = useState("0712345678");
+  const [paymentError, setPaymentError] = useState("");
+  const activate = (plan: "student-monthly-demo" | "student-annual-demo") => {
+    try { activateAdminTestPlan(plan, mpesaNumber); setPaymentError(""); }
+    catch (error) { setPaymentError(error instanceof Error ? error.message : "Demo payment could not be simulated."); }
+  };
+  return (
+    <>
+      <div className="admin-test-mode-bar" role="status">
+        <div><ShieldCheck size={16} /><strong>ADMIN TEST MODE</strong><span>Whole authenticated workspace · simulated user: test.student@lawhub.local · {session.plan === "free" ? `Free access ${Math.min(session.usage, session.freeLimit)}/${session.freeLimit}` : "Demo plan active"}</span></div>
+        <div className="admin-test-mode-actions"><button type="button" onClick={() => setAccessOpen((open) => !open)}>Demo access</button><button type="button" onClick={onOpenControls}>Open test controls</button><button type="button" className="return" onClick={onExit}>Return to normal workspace</button></div>
+      </div>
+      {accessOpen && <section className="admin-test-access-panel" aria-label="Demo access controls"><strong>DEMO ACCESS — TEST ONLY</strong><span>Free plan limit: {session.freeLimit} feature visits. No real payment or subscription is created.</span><div className="admin-test-plan-row"><button type="button" onClick={continueWithAdminTestFreePlan}>Continue with Free Plan</button><button type="button" onClick={() => activate("student-monthly-demo")}>Student Monthly — Demo · KSh299/month</button><button type="button" onClick={() => activate("student-annual-demo")}>Student Annual — Demo · KSh2,999/year</button></div><label>Demo M-Pesa number<input value={mpesaNumber} onChange={(event) => setMpesaNumber(event.target.value)} inputMode="numeric" placeholder="0712345678" /></label><small>This number is validated locally only. Daraja, IntaSend, Pesapal, Stripe, M-Pesa and all other providers are never contacted.</small>{paymentError && <div className="admin-test-payment-error">{paymentError}</div>}{session.lastPaymentMessage && <div className="admin-test-payment-success">{session.lastPaymentMessage}</div>}<button className="admin-test-reset-access" type="button" onClick={resetAdminTestSession}>Reset test access</button></section>}
+    </>
+  );
+}
+
+function AdminTestPaywall({ onOpenAccess }: { onOpenAccess: () => void }) {
+  return <div className="admin-test-paywall" role="dialog" aria-modal="false"><div><ShieldCheck size={22} /><strong>Demo access limit reached</strong><span>This simulated learner has reached the Free Plan limit. Activate a Demo Subscription to continue testing paid access, or return to the free plan after resetting the test.</span><button type="button" onClick={onOpenAccess}>Open Demo Access</button></div></div>;
+}
+
 function App() {
   return <LawHubApp />;
 }
@@ -538,6 +573,8 @@ function LawHubApp() {
     "unknown",
   );
   const [canManageAdmins, setCanManageAdmins] = useState(false);
+  const [adminTestMode, setAdminTestMode] = useState(false);
+  const adminTestSession = useSyncExternalStore(subscribeAdminTestSession, readAdminTestSession, readAdminTestSession);
   const [recovering, setRecovering] = useState(false);
   const [policyRequired, setPolicyRequired] = useState(false);
   const [policyBusy, setPolicyBusy] = useState(false);
@@ -979,6 +1016,7 @@ function LawHubApp() {
       : validViews.has(next)
         ? next
         : "dashboard";
+    if (adminTestMode && target !== "dashboard" && target !== "admin-test-app") recordAdminTestAction();
     setMenuOpen(false);
     const path = target === "dashboard" ? "/" : `/${target}`;
     if (window.location.pathname !== path)
@@ -1040,6 +1078,9 @@ function LawHubApp() {
     )
       setPage("dashboard");
   }, [userEmail, adminState, view]);
+  useEffect(() => {
+    if (userEmail && isAdmin && view === "admin-test-app") { startAdminTestSession(); setAdminTestMode(true); }
+  }, [userEmail, isAdmin, view]);
   const openMeeting = (discussion: Discussion) => {
     window.history.pushState({}, "", `/meetings/${discussion.id}`);
     setActiveMeeting(discussion);
@@ -1699,6 +1740,15 @@ function LawHubApp() {
       )}
       <FloatingMobileDock view={view} setPage={setPage} />
       <main className="main">
+        {adminTestMode && isAdmin && (
+          <AdminTestModeBar
+            onOpenControls={() => setPage("admin-test-app")}
+            onExit={() => { setAdminTestMode(false); resetAdminTestSession(); setPage("admin"); }}
+          />
+        )}
+        {adminTestMode && isAdmin && adminTestSession.active && adminTestIsPaywalled() && view !== "admin-test-app" && (
+          <AdminTestPaywall onOpenAccess={() => setPage("admin-test-app")} />
+        )}
         <Topbar
           view={view}
           email={userEmail ?? ""}
@@ -2155,11 +2205,11 @@ function LawHubApp() {
               currentEmail={userEmail ?? ""}
               canManageAdmins={canManageAdmins}
               setNotice={setNotice}
-              onOpenTestApp={() => setPage("admin-test-app")}
+              onOpenTestApp={() => { startAdminTestSession(); setAdminTestMode(true); setPage("dashboard"); }}
             />
           )}
           {view === "admin-test-app" && isAdmin && (
-            <AdminTestApp onExit={() => setPage("admin")} />
+            <AdminTestApp onExit={() => { setAdminTestMode(false); resetAdminTestSession(); setPage("admin"); }} />
           )}
           {view === "settings" && isAdmin && (
             <SettingsPage setNotice={setNotice} design={platformDesign} onDesignChange={changePlatformDesign} />

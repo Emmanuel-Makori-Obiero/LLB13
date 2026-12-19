@@ -84,7 +84,7 @@ export default function AdminTestApp({ onExit }: { onExit: () => void }) {
   return <main className="admin-test-shell">
     <header className="admin-test-header">
       <div><div className="admin-test-kicker"><ShieldCheck size={15} /> ADMIN TEST APP <span>TEST MODE</span></div><h1>Preview a shortened LawHub journey</h1><p>Everything here is simulated in memory. No real account, payment, subscription, analytics event, or production record is created.</p></div>
-      <div className="admin-test-actions"><button className="secondary-button" type="button" onClick={reset}><RotateCcw size={15} /> Reset test</button><button className="secondary-button" type="button" onClick={onExit}><X size={15} /> Exit</button></div>
+      <div className="admin-test-actions"><button className="secondary-button" type="button" onClick={reset}><RotateCcw size={15} /> Reset test</button><button className="secondary-button admin-test-return" type="button" onClick={onExit}><X size={15} /> Return to normal workspace</button></div>
     </header>
     <section className="admin-test-warning"><CircleAlert size={17} /><div><strong>TEST MODE — admin review only</strong><span>Do not enter real credentials or payment details. This playground never contacts a payment provider.</span></div></section>
     <section className="admin-test-controls">
