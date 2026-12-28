@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type MouseEvent,
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
 } from "react";
@@ -98,7 +97,7 @@ type LibraryOrganizerJob = { id: string; status: string; total: number; processe
 import MeetingRoom from "./MeetingRoom";
 import LoginPage, { ResetPasswordPage } from "./AuthPage";
 import LandingPage, { HelpButton } from "./LandingPage";
-import { downloadInfo, readerUrl, safeUrl, toEmbedUrl, youtubeVideoId } from "./links";
+import { readerUrl, safeUrl, toEmbedUrl, youtubeVideoId } from "./links";
 import AdminPage from "./AdminPage";
 import AdminTestApp from "./AdminTestApp";
 import InstallButton from "./InstallButton";
@@ -3377,54 +3376,6 @@ function UnitWorkspacePage({
   );
 }
 
-function DownloadLink({
-  material,
-  className = "material-link",
-  icon = false,
-}: {
-  material: Material;
-  className?: string;
-  icon?: boolean;
-}) {
-  const info = downloadInfo(material);
-  if (!info) return null;
-  const download = async (event: MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    try {
-      // Fetching the Supabase file first gives the browser a real Blob to save,
-      // rather than navigating to a preview page when the URL is cross-origin.
-      const response = await fetch(info.href, { credentials: "omit" });
-      if (!response.ok)
-        throw new Error(`Download failed with ${response.status}`);
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${material.title.replace(/[^\w\-. ]+/g, "").trim() || "material"}.${material.type.toLowerCase().replace(/[^a-z0-9]+/g, "") || "file"}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch {
-      // Some third-party hosts disallow CORS. Their direct URL is still opened
-      // immediately, without routing through the in-app reader.
-      window.location.assign(info.href);
-    }
-  };
-  return (
-    <a
-      className={className}
-      href={info.href}
-      onClick={info.file ? download : undefined}
-      {...(info.file
-        ? { download: "" }
-        : { target: "_blank", rel: "noreferrer" })}
-    >
-      {icon && <Download size={14} />}
-      {info.label}
-    </a>
-  );
-}
 function MaterialReader({
   material,
   onClose,
@@ -5005,7 +4956,6 @@ function LibraryPageReal({
                       >
                         <BookOpen size={14} /> Open textbook
                       </button>
-                      <DownloadLink material={material} />
                       </div>
                     </div>
                   ) : (
