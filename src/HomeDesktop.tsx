@@ -4,6 +4,7 @@ import LearningLoop from "./LearningLoop";
 import ClubPosterCarousel from "./ClubPosterCarousel";
 import HomeFeatureSearch from "./HomeFeatureSearch";
 import { CartoonIllustration } from "./cartoon-illustrations";
+import FocusTimer from "./FocusTimer";
 import "./home-groups.css";
 import "./daily-case-home.css";
 type Props = { name: string; learnerLevel: string; learningPreference: string; lessons: Lesson[]; todos: Todo[]; assignments: Assignment[]; userId: string | null; unreadMessages: number; setPage: (id: string) => void };
@@ -38,6 +39,7 @@ export default function HomeDesktop({ name, learnerLevel, learningPreference, le
     <section className="home-welcome"><CartoonIllustration kind="study-desk" label="A law student studying at a desk" className="home-welcome-illustration" /><div className="home-welcome-copy"><span className="home-kicker">LAW HUB / STUDY DASHBOARD</span><h1>{greet}, {name}.</h1><p>{level.next}</p><HomeFeatureSearch setPage={setPage} /><div className="home-welcome-actions"><button className="home-primary" onClick={() => setPage("library")}><Library size={16} /> Open library <ArrowRight size={15} /></button><span className="home-level-badge">Level: {level.label}</span><span className="home-level-badge">Support: {preferenceLabel}</span></div><div className="home-orientation-card"><span className="home-orientation-icon"><HelpCircle size={20} /></span><div><strong>New to Law Hub?</strong><p>Let the Law Hub Guide show you where to start and walk with you, one action at a time.</p></div><button type="button" className="home-orientation-button" onClick={openOrientationGuide}>Show me around <ArrowRight size={15} /></button></div></div></section>
     {unreadMessages > 0 && <button type="button" className="home-unread-message" onClick={() => setPage("messages")} aria-label={`Open ${unreadMessages} unread message${unreadMessages === 1 ? "" : "s"}`}><span className="home-unread-icon"><MessageCircle size={18} /></span><span><strong>{unreadMessages} unread message{unreadMessages === 1 ? "" : "s"}</strong><small>Someone sent you a private message. Open Messages to read it.</small></span><ArrowRight size={18} /></button>}
     <ClubPosterCarousel />
+    <FocusTimer />
     <section className="home-reels-callout" aria-labelledby="home-reels-title">
       <div className="home-reels-icon"><ScrollText size={24} /></div>
       <div className="home-reels-copy"><span className="home-section-eyebrow">WATCH & REVISE</span><h2 id="home-reels-title">Law Reels</h2><p>Short legal lessons and case notes you can watch, replay, and share.</p></div>

@@ -5,6 +5,7 @@ import ClubPosterCarousel from "./ClubPosterCarousel";
 import HomeDesktop from "./HomeDesktop";
 import HomeFeatureSearch from "./HomeFeatureSearch";
 import { CartoonIllustration } from "./cartoon-illustrations";
+import FocusTimer from "./FocusTimer";
 import "./home-groups.css";
 import "./home-focused.css";
 
@@ -149,6 +150,7 @@ export default function Home(props: Props) {
       )}
 
       <ClubPosterCarousel />
+      <FocusTimer />
 
       <section className="home-study-desk" aria-labelledby="home-study-desk-title">
         <div className="home-study-desk-heading">
