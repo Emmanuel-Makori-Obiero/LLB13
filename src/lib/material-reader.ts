@@ -5,7 +5,7 @@ type ReaderMaterial = Pick<Material, "title" | "url" | "storage_path" | "mime_ty
 function safeHttpUrl(value?: string | null) {
   try {
     const url = new URL((value ?? "").trim());
-    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : "";
+    return ["http:", "https:", "blob:"].includes(url.protocol) ? url.toString() : "";
   } catch {
     return "";
   }

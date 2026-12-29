@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
   BookOpen,
+  Bookmark,
   Bot,
   Bell,
   Code2,
@@ -97,7 +98,8 @@ type LibraryOrganizerJob = { id: string; status: string; total: number; processe
 import MeetingRoom from "./MeetingRoom";
 import LoginPage, { ResetPasswordPage } from "./AuthPage";
 import LandingPage, { HelpButton } from "./LandingPage";
-import { readerUrl, safeUrl, toEmbedUrl, youtubeVideoId } from "./links";
+import { materialSourceUrl, readerUrl, safeUrl, toEmbedUrl, youtubeVideoId } from "./links";
+import { getOfflineBookUrl, isLawHubAndroidApp, listOfflineBooks, saveOfflineBook, removeOfflineBook } from "./lib/offlineLibrary";
 import AdminPage from "./AdminPage";
 import AdminTestApp from "./AdminTestApp";
 import InstallButton from "./InstallButton";
@@ -4703,6 +4705,12 @@ function LibraryPageReal({
   const [sortBy, setSortBy] = useState("date-desc");
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [libraryGuideOpen, setLibraryGuideOpen] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [savedIds, setSavedIds] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("lawhub-saved-library") || "[]") as string[]; } catch { return []; }
+  });
+  const [offlineBooks, setOfflineBooks] = useState<Awaited<ReturnType<typeof listOfflineBooks>>>([]);
+  const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
   const [libraryPage, setLibraryPage] = useState(1);
   const libraryPageSize = 18;
   useEffect(() => setLibraryPage(1), [search, unitFilter, typeFilter, paperYearFilter, sessionFilter, courseFilter, ingestionFilter, yearFilter, sortBy]);
@@ -4724,6 +4732,46 @@ function LibraryPageReal({
   }, [isAdmin]);
   const archiveInputRef = useRef<HTMLInputElement>(null);
   const [retryingMaterialId, setRetryingMaterialId] = useState<string | null>(null);
+  useEffect(() => {
+    window.localStorage.setItem("lawhub-saved-library", JSON.stringify(savedIds));
+  }, [savedIds]);
+  useEffect(() => {
+    void listOfflineBooks().then(setOfflineBooks).catch(() => setOfflineBooks([]));
+  }, []);
+  const offlineById = useMemo(() => new Map(offlineBooks.map((book) => [book.material.id, book])), [offlineBooks]);
+  const libraryMaterials = useMemo(() => {
+    const existing = new Set(materials.map((material) => material.id));
+    return [...materials, ...offlineBooks.map((book) => book.material).filter((material) => !existing.has(material.id))];
+  }, [materials, offlineBooks]);
+  const toggleSaved = (material: Material) => {
+    setSavedIds((current) => current.includes(material.id) ? current.filter((id) => id !== material.id) : [...current, material.id]);
+  };
+  const saveForOffline = async (material: Material) => {
+    if (!isLawHubAndroidApp()) {
+      setNotice("Offline book downloads are available inside the Law Hub Android app.");
+      return;
+    }
+    setOfflineBusyId(material.id);
+    try {
+      const source = materialSourceUrl(material);
+      if (!source) throw new Error("This Library item has no downloadable file.");
+      const response = await fetch(source);
+      if (!response.ok) throw new Error(`Could not download this book (${response.status}).`);
+      await saveOfflineBook(material, await response.blob());
+      setSavedIds((current) => current.includes(material.id) ? current : [...current, material.id]);
+      setOfflineBooks(await listOfflineBooks());
+      setNotice("Saved inside the Android app. It is now available without internet.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not save this book offline.");
+    } finally {
+      setOfflineBusyId(null);
+    }
+  };
+  const openSavedReader = async (material: Material) => {
+    const offlineUrl = await getOfflineBookUrl(material.id).catch(() => null);
+    if (offlineUrl) openReader({ ...material, url: offlineUrl, storage_path: undefined });
+    else openReader(material);
+  };
   const readLibraryAttachment = async (material: Material): Promise<File> => {
     let blob: Blob | null = null;
     let storageError = "";
@@ -4783,11 +4831,11 @@ function LibraryPageReal({
       setRetryingMaterialId(null);
     }
   };
-  const units = [...new Set(materials.map((material) => material.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const types = [...new Set(materials.map((material) => material.type).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const paperYears = [...new Set(materials.map((material) => material.exam_year).filter((year): year is number => Number.isFinite(year)))].sort((a, b) => b - a);
-  const examSessions = [...new Set(materials.map((material) => material.exam_session).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
-  const courseCodes = [...new Set(materials.map((material) => material.course_code).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
+  const units = [...new Set(libraryMaterials.map((material) => material.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const types = [...new Set(libraryMaterials.map((material) => material.type).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const paperYears = [...new Set(libraryMaterials.map((material) => material.exam_year).filter((year): year is number => Number.isFinite(year)))].sort((a, b) => b - a);
+  const examSessions = [...new Set(libraryMaterials.map((material) => material.exam_session).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
+  const courseCodes = [...new Set(libraryMaterials.map((material) => material.course_code).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
   const normalizedSearch = search.trim().toLocaleLowerCase().replace(/[^a-z0-9\s]/g, " ");
   const levenshtein = (left: string, right: string) => {
     const row = Array.from({ length: right.length + 1 }, (_, index) => index);
@@ -4807,7 +4855,8 @@ function LibraryPageReal({
     const words = haystack.split(/\s+/).filter(Boolean);
     return normalizedSearch.split(/\s+/).filter(Boolean).every((token) => haystack.includes(token) || words.some((word) => word.length > 2 && levenshtein(token, word) <= Math.max(1, Math.floor(token.length * 0.34))));
   };
-  const visibleMaterials = [...materials]
+  const visibleMaterials = [...libraryMaterials]
+    .filter((material) => !savedOnly || savedIds.includes(material.id))
     .filter(fuzzyMatches)
     .filter((material) => unitFilter === "all" || material.unit === unitFilter)
     .filter((material) => typeFilter === "all" || material.type === typeFilter)
@@ -4939,6 +4988,9 @@ function LibraryPageReal({
         <button className="secondary-button" type="button" onClick={() => setLibraryGuideOpen((open) => !open)} aria-expanded={libraryGuideOpen}>
           <BookOpen size={14} /> {libraryGuideOpen ? "Hide Library guide" : "How to use Library"}
         </button>
+        <button className={`secondary-button ${savedOnly ? "active" : ""}`} type="button" onClick={() => setSavedOnly((value) => !value)} aria-pressed={savedOnly}>
+          <Bookmark size={14} fill={savedOnly ? "currentColor" : "none"} /> Saved library ({savedIds.length})
+        </button>
         <button className="primary-button" onClick={openCreate}>
           <Plus size={14} style={{ verticalAlign: "middle" }} /> Add material
         </button>
@@ -5015,7 +5067,7 @@ function LibraryPageReal({
                       <div className="resource-actions">
                       <button
                         className="primary-button library-preview-action material-preview-button"
-                        onClick={() => openReader(material)}
+                        onClick={() => void openSavedReader(material)}
                       >
                         <BookOpen size={14} /> Preview
                       </button>
@@ -5035,11 +5087,16 @@ function LibraryPageReal({
                   <div className="resource-actions">
                     <button
                       className="secondary-button small-action"
-                      onClick={() => openEdit(material)}
-                      aria-label={`Edit ${material.title}`}
+                      onClick={() => toggleSaved(material)}
+                      aria-label={`${savedIds.includes(material.id) ? "Remove" : "Save"} ${material.title}`}
                     >
-                      Edit
+                      <Bookmark size={12} fill={savedIds.includes(material.id) ? "currentColor" : "none"} /> {savedIds.includes(material.id) ? "Saved" : "Save"}
                     </button>
+                    {isLawHubAndroidApp() && <button className="secondary-button small-action" type="button" disabled={offlineBusyId === material.id} onClick={() => void saveForOffline(material)}>
+                      {offlineBusyId === material.id ? "Saving…" : offlineById.has(material.id) ? "Saved offline" : "Save offline"}
+                    </button>}
+                    {offlineById.has(material.id) && <button className="secondary-button small-action" type="button" onClick={() => void removeOfflineBook(material.id).then(async () => { setOfflineBooks(await listOfflineBooks()); setNotice("Removed from the Android offline shelf."); })}>Remove offline</button>}
+                    <button className="secondary-button small-action" onClick={() => openEdit(material)} aria-label={`Edit ${material.title}`}>Edit</button>
                     {material.ingestion_status === "failed" && material.url && (
                       <button
                         className="secondary-button small-action"

@@ -5,7 +5,7 @@ import { readerPreviewUrl, resolveMaterialLinks } from './lib/material-reader';
 export function safeUrl(value?: string | null) {
   try {
     const url = new URL((value ?? '').trim());
-    return ['http:', 'https:'].includes(url.protocol) ? url.toString() : '';
+    return ['http:', 'https:', 'blob:'].includes(url.protocol) ? url.toString() : '';
   } catch {
     return '';
   }
