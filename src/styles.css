@@ -1342,7 +1342,7 @@ html, body { background-color: var(--on-dark); background-image: linear-gradient
 .pwa-guide-warning { display: flex; gap: 10px; margin: 18px 0; padding: 13px; border: 1px solid #d7a945; background: #fff8e6; color: #5d4414; font-size: 12px; line-height: 1.5; }
 .pwa-guide-warning svg { flex: none; margin-top: 2px; }
 .pwa-guide-warning p { margin: 0; }
-.pwa-guide-done { width: 100%; min-height: 42px; border: 0; border-radius: 9px; background: var(--brand, #17352d); color: #fff; font-weight: 800; cursor: pointer; }
+.pwa-guide-done { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--brand, #17352d); color: #fff; font-weight: 800; text-decoration: none; cursor: pointer; }
 :root[data-theme="dark"] .pwa-guide { --surface: #19231e; --ink: #edf4ef; --muted: #b3c4b8; --line: #40554a; --accent: #9bd0b0; --brand: #9bd0b0; }
 :root[data-theme="dark"] .pwa-guide-done { color: #102219; }
 @media (max-width: 520px) { .pwa-guide { padding: 26px 22px 22px; } .pwa-guide h2 { font-size: 26px; } }
