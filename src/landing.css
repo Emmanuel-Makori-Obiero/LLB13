@@ -96,6 +96,7 @@
 .g13-install-band p { max-width: 520px; margin: 0; color: #000000; font-size: 12px; line-height: 1.65; }
 .g13-install-button { display: inline-flex; align-items: center; gap: 9px; flex: none; min-height: 45px; padding: 0 17px; border: 1px solid #000000; background: #000000; color: #ffffff; font-size: 11px; }
 .g13-install-button:hover { background: #000000; }
+.g13-install-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .g13-final-cta { display: flex; flex-direction: column; align-items: center; padding: 103px 24px 93px; background: radial-gradient(ellipse at 50% 20%, #000000 0%, #000000 56%); text-align: center; }
 .g13-final-mark { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 28px; border: 1px solid transparent; color: #ffffff; font: 500 28px Source Serif 4, Georgia, serif; }
 .g13-final-cta .g13-kicker { color: #ffffff; }
@@ -190,6 +191,7 @@
   .g13-tool-card-large { grid-column: 1/-1; min-height: 185px; }
   .g13-tool-card h3 { font-size: 19px; }
   .g13-install-band { align-items: flex-start; flex-direction: column; padding: 50px 24px; }
+  .g13-install-actions { justify-content: flex-start; }
   .g13-final-cta { padding: 72px 18px; }
   .g13-final-actions { align-items: stretch; flex-direction: column; width: min(100%, 340px); }
   .g13-final-actions .g13-hero-primary { width: 100%; }

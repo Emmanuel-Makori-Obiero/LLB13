@@ -516,6 +516,15 @@ type UserProfile = {
 };
 
 type PlayerTrack = { id: string; title: string; url: string; source: string; kind: "audio" | "youtube"; youtubeId?: string };
+
+type LawHubMediaSession = {
+  metadata: MediaMetadata | null;
+  playbackState: "none" | "paused" | "playing";
+  setActionHandler: (action: string, handler: ((details?: { seekTime?: number; fastSeek?: boolean }) => void) | null) => void;
+  setPositionState: (state: { duration: number; position?: number; playbackRate?: number }) => void;
+};
+
+type LawHubMediaNavigator = Navigator & { mediaSession?: LawHubMediaSession };
 const playlistTracks = (items: YouTubePlaylist["items"]): PlayerTrack[] =>
   items.flatMap((item) => {
     const id = youtubeVideoId(item.url);
@@ -3595,6 +3604,66 @@ function GlobalMusicPlayer({
     if (audioRef.current) audioRef.current.volume = volume;
     youtubePlayerRef.current?.setVolume?.(Math.round(volume * 100));
   }, [volume]);
+  useEffect(() => {
+    const mediaSession = (navigator as LawHubMediaNavigator).mediaSession;
+    if (!mediaSession || !current || current.kind !== "audio") return;
+    mediaSession.metadata = new MediaMetadata({
+      title: current.title,
+      artist: current.source,
+      album: "Law Hub music",
+    });
+    mediaSession.setActionHandler("play", () => {
+      void audioRef.current?.play().catch(() => onPlaying(false));
+      onPlaying(true);
+    });
+    mediaSession.setActionHandler("pause", () => {
+      audioRef.current?.pause();
+      onPlaying(false);
+    });
+    mediaSession.setActionHandler("previoustrack", () => {
+      const audio = audioRef.current;
+      if (audio && audio.currentTime > 3) audio.currentTime = 0;
+      else onStep(-1);
+    });
+    mediaSession.setActionHandler("nexttrack", () => onStep(1));
+    mediaSession.setActionHandler("seekto", (details) => {
+      if (typeof details?.seekTime === "number" && audioRef.current) audioRef.current.currentTime = details.seekTime;
+    });
+    mediaSession.setActionHandler("seekbackward", () => {
+      if (audioRef.current) audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+    });
+    mediaSession.setActionHandler("seekforward", () => {
+      if (audioRef.current) audioRef.current.currentTime = Math.min(audioRef.current.duration || Infinity, audioRef.current.currentTime + 10);
+    });
+    return () => {
+      for (const action of ["play", "pause", "previoustrack", "nexttrack", "seekto", "seekbackward", "seekforward"]) {
+        try { mediaSession.setActionHandler(action, null); } catch { /* Some browsers do not support every action. */ }
+      }
+      mediaSession.metadata = null;
+      mediaSession.playbackState = "none";
+    };
+  }, [current?.id, current?.kind, current?.title, current?.source, onPlaying, onStep]);
+  useEffect(() => {
+    const mediaSession = (navigator as LawHubMediaNavigator).mediaSession;
+    const audio = audioRef.current;
+    if (!mediaSession || !audio || !current || current.kind !== "audio") return;
+    mediaSession.playbackState = playing ? "playing" : "paused";
+    const updatePosition = () => {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      try {
+        mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate || 1 });
+      } catch { /* Ignore transient position updates while a track is changing. */ }
+    };
+    audio.addEventListener("timeupdate", updatePosition);
+    audio.addEventListener("durationchange", updatePosition);
+    audio.addEventListener("loadedmetadata", updatePosition);
+    updatePosition();
+    return () => {
+      audio.removeEventListener("timeupdate", updatePosition);
+      audio.removeEventListener("durationchange", updatePosition);
+      audio.removeEventListener("loadedmetadata", updatePosition);
+    };
+  }, [playing, current?.id, current?.kind]);
   useEffect(() => {
     const move = (event: PointerEvent) => {
       if (dragRef.current && event.pointerId === dragRef.current.pointerId) {

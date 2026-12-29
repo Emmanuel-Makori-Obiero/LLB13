@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   CircleHelp,
+  Download,
   FileText,
   Film,
   GraduationCap,
@@ -32,6 +33,8 @@ import FeaturedClubActivities from "./FeaturedClubActivities";
 import { repository } from "./data/repository";
 import type { LawReel, Material } from "./data/types";
 import "./landing.css";
+
+const ANDROID_APK_URL = "/lawhub-android.apk";
 
 type LandingPageProps = {
   configured: boolean;
@@ -666,7 +669,10 @@ function OldLandingPage({
 
         <section className="g13-install-band">
           <div><span className="g13-kicker">TAKE YOUR STUDY SPACE WITH YOU</span><h2>One tap away from your next session.</h2><p>Use the Law Student Community Hub in your browser, or add it to your home screen for an app-like shortcut.</p></div>
-          <InstallButton className="g13-install-button" label="Install Study Hub" />
+          <div className="g13-install-actions">
+            <a className="g13-install-button" href={ANDROID_APK_URL} download><Download size={14} /> Download Android app</a>
+            <InstallButton className="g13-install-button" label="Install Study Hub" />
+          </div>
         </section>
 
         <section className="g13-final-cta">
@@ -876,6 +882,7 @@ function NewLandingPage({
             <p>Notes, cases, court dates and study tools in one focused place so you spend less time finding your work and more time understanding it.</p>
             <div className="lawhub-new-actions">
               <button type="button" className="lawhub-new-button light" onClick={signedInPreview ? openWorkspace : onSignUp}>{signedInPreview ? "Enter the study hub" : "Create your account"} <ArrowRight size={17} /></button>
+              <a className="lawhub-new-button light" href={ANDROID_APK_URL} download><Download size={16} /> Download Android app</a>
               <a href="#lawhub-features" className="lawhub-new-outline-button">Explore features</a>
             </div>
             <p className="lawhub-new-access"><LockKeyhole size={14} /> For approved student accounts</p>
