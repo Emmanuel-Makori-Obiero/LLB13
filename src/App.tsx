@@ -1,4 +1,5 @@
 import {
+  Fragment,
   lazy,
   Suspense,
   useEffect,
@@ -4702,7 +4703,7 @@ function LibraryPageReal({
   const [ingestionFilter, setIngestionFilter] = useState("all");
   const [yearFilter, setYearFilter] = useState(isAdmin ? "all" : learnerLevel || "all");
   useEffect(() => setYearFilter(isAdmin ? "all" : learnerLevel || "all"), [learnerLevel, isAdmin]);
-  const [sortBy, setSortBy] = useState("date-desc");
+  const [sortBy, setSortBy] = useState("unit-asc");
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [libraryGuideOpen, setLibraryGuideOpen] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
@@ -4831,7 +4832,8 @@ function LibraryPageReal({
       setRetryingMaterialId(null);
     }
   };
-  const units = [...new Set(libraryMaterials.map((material) => material.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const naturalCompare = (left: string, right: string) => left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" });
+  const units = [...new Set(libraryMaterials.map((material) => material.unit).filter(Boolean))].sort(naturalCompare);
   const types = [...new Set(libraryMaterials.map((material) => material.type).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const paperYears = [...new Set(libraryMaterials.map((material) => material.exam_year).filter((year): year is number => Number.isFinite(year)))].sort((a, b) => b - a);
   const examSessions = [...new Set(libraryMaterials.map((material) => material.exam_session).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
@@ -4868,6 +4870,12 @@ function LibraryPageReal({
       ? yearFilter === "all" || materialVisibleToLevel(material.target_years, yearFilter)
       : materialVisibleToLevel(material.target_years, learnerLevel))
     .sort((a, b) => {
+      if (sortBy === "unit-asc") {
+        const unitOrder = naturalCompare(a.unit || "Unassigned", b.unit || "Unassigned");
+        if (unitOrder !== 0) return unitOrder;
+        const dateOrder = (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
+        return dateOrder || naturalCompare(a.title, b.title);
+      }
       if (sortBy === "date-asc") return (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
       if (sortBy === "title-asc") return a.title.localeCompare(b.title);
       if (sortBy === "title-desc") return b.title.localeCompare(a.title);
@@ -4961,6 +4969,7 @@ function LibraryPageReal({
           <label>
             <span>Sort by</span>
             <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+              <option value="unit-asc">Unit · chronological</option>
               <option value="date-desc">Date · newest</option>
               <option value="date-asc">Date · oldest</option>
               <option value="title-asc">Title · A–Z</option>
@@ -5044,8 +5053,10 @@ function LibraryPageReal({
             </tr>
           </thead>
           <tbody>
-            {pagedMaterials.map((material) => (
-              <tr key={material.id}>
+            {pagedMaterials.map((material, index) => (
+              <Fragment key={material.id}>
+              {sortBy === "unit-asc" && (index === 0 || pagedMaterials[index - 1].unit !== material.unit) && <tr className="library-unit-divider"><td colSpan={6}><strong>{material.unit || "Unassigned unit"}</strong><span>{pagedMaterials.filter((item) => item.unit === material.unit).length} material{pagedMaterials.filter((item) => item.unit === material.unit).length === 1 ? "" : "s"}</span></td></tr>}
+              <tr>
                 <td>
                   <span className="material-title">{material.title}</span>
                   <span className="material-sub">{material.author ? `By ${material.author} · ` : ""}{material.topic}{material.paper_variant && material.paper_variant !== "Regular" ? ` · ${material.paper_variant}` : ""}{material.target_years?.length ? ` · ${material.target_years.map((id) => learnerLevels.find((level) => level.id === id)?.label ?? id).join(", ")}` : " · All cohorts"}</span>
@@ -5120,6 +5131,7 @@ function LibraryPageReal({
                   </div>
                 </td>
               </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>
