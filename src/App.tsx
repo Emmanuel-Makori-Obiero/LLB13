@@ -1807,21 +1807,18 @@ function LawHubApp() {
             </div>
           )}
           {view === "dashboard" && platformDesignLoaded && (
-            <>
-              <Home
-                name={displayNameForUser(profile.displayName, userEmail ?? "")}
-                learnerLevel={profile.learnerLevel}
-                learningPreference={profile.learningPreference}
-                lessons={lessons}
-                todos={visibleTodos}
-                assignments={visibleAssignments}
-                userId={userId}
-                unreadMessages={unreadDirectMessages}
-                setPage={setPage}
-                design={platformDesign}
-              />
-              <SubscriptionCheckout onActivated={() => setNotice("Subscription activated. Enjoy full LawHub access!")} />
-            </>
+            <Home
+              name={displayNameForUser(profile.displayName, userEmail ?? "")}
+              learnerLevel={profile.learnerLevel}
+              learningPreference={profile.learningPreference}
+              lessons={lessons}
+              todos={visibleTodos}
+              assignments={visibleAssignments}
+              userId={userId}
+              unreadMessages={unreadDirectMessages}
+              setPage={setPage}
+              design={platformDesign}
+            />
           )}
           {view === "subscription" && (
             <>
@@ -2224,7 +2221,13 @@ function LawHubApp() {
                 onUpload={uploadProfileAssetAndSave}
                 setNotice={setNotice}
               />
-              <SubscriptionCheckout onActivated={() => setNotice("Subscription activated. Enjoy full LawHub access!")} />
+              <section className="card card-pad subscription-account-link">
+                <div>
+                  <strong>Subscription</strong>
+                  <p>View your current plan and upgrade with M-Pesa on the Subscription page.</p>
+                </div>
+                <button type="button" className="primary-button" onClick={() => setPage("subscription")}>Open Subscription</button>
+              </section>
               <DataRightsCard email={userEmail ?? ""} setNotice={setNotice} />
               <DeleteAccountCard
                 email={userEmail ?? ""}

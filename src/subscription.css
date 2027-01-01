@@ -327,3 +327,189 @@
   color: #43554d;
   max-width: 640px;
 }
+
+/* --- Current plan badge on Home greeting card --- */
+.current-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 9px 14px 9px 11px;
+  border-radius: 999px;
+  border: 1px solid #d8cdb4;
+  background: #fffdf9;
+  color: #17352d;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(23, 53, 45, 0.08);
+}
+.current-plan-badge svg { color: #b8860b; flex: 0 0 auto; }
+.current-plan-badge span { display: flex; flex-direction: column; line-height: 1.25; }
+.current-plan-badge small {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: #6b7a72;
+}
+.current-plan-badge strong { font-size: 14px; font-weight: 800; color: #17352d; }
+.current-plan-badge .current-plan-badge-action {
+  margin-left: 4px; font-size: 12px; font-weight: 800; line-height: 1;
+  padding: 6px 10px; border-radius: 999px;
+  background: #17352d; color: #fff;
+}
+.current-plan-badge.paid {
+  background: linear-gradient(135deg, #14632f, #1d7a43);
+  border-color: #14632f; color: #fff;
+}
+.current-plan-badge.paid svg { color: #ffd75e; }
+.current-plan-badge.paid small { color: #cdeeda; }
+.current-plan-badge.paid strong { color: #fff; }
+.current-plan-badge.paid .current-plan-badge-action { background: #fff; color: #14632f; }
+.home-welcome-actions .current-plan-badge { margin-top: 0; }
+
+/* Account page subscription link card */
+.subscription-account-link {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.subscription-account-link p { margin: 4px 0 0; color: #43554d; font-size: 14px; line-height: 1.5; }
+
+/* --- Phone readability fixes (2027-01-02 feedback) ---
+   The pay form and FAQ sit on light cards, but the app theme can supply
+   light inherited text. Force dark, high-contrast text inside the
+   subscription page regardless of theme. */
+.subscription-checkout,
+.subscription-checkout label,
+.subscription-checkout .field-hint,
+.subscription-checkout h3,
+.subscription-pricing-head {
+  color: #17352d;
+}
+.subscription-pay-form label {
+  color: #17352d;
+  font-size: 15px;
+  font-weight: 700;
+}
+.subscription-pay-form label .field-hint {
+  color: #5b6d64;
+  font-weight: 600;
+}
+.subscription-pay-form input {
+  background: #ffffff;
+  color: #17352d;
+  border: 1.5px solid #b9ac8f;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 16px; /* 16px stops iOS auto-zoom on focus */
+  font-weight: 600;
+}
+.subscription-pay-form input::placeholder { color: #8a978f; }
+.subscription-pay-form input:focus {
+  border-color: #14632f;
+  outline: 2px solid rgba(20, 99, 47, 0.25);
+  outline-offset: 1px;
+}
+.subscription-pay-form .field-hint,
+.subscription-secure-note { color: #43554d; }
+.subscription-faq h3 { color: #17352d; }
+.subscription-faq-a { color: #33463d; font-size: 15px; }
+.subscription-current-plan { color: #33463d; font-size: 15px; }
+
+/* Larger, airier feature text on phones; no clipped taglines */
+@media (max-width: 640px) {
+  .subscription-pricing-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .subscription-price-card { padding: 20px 18px; }
+  .subscription-price-amount { font-size: 32px; }
+  .subscription-price-plan-name { opacity: 0.85; font-size: 13px; }
+  .subscription-price-card.popular .subscription-price-plan-name { opacity: 0.9; }
+  .subscription-price-duration { opacity: 0.85; font-size: 14px; }
+  .subscription-price-tagline {
+    opacity: 0.9; font-size: 15px; line-height: 1.5; min-height: 0; margin-bottom: 12px;
+  }
+  .subscription-price-features {
+    font-size: 15px; line-height: 1.55; gap: 10px; margin-bottom: 16px;
+  }
+  .subscription-price-features li.locked { opacity: 0.75; }
+  .subscription-subscribe-btn { padding: 14px 16px; font-size: 15px; }
+  .subscription-faq-q { font-size: 16px; padding: 18px 2px; }
+  .subscription-pay-form { padding: 16px; }
+  .subscription-pay-form .primary-button,
+  .subscription-pay-form .secondary-button { width: 100%; }
+  .subscription-actions { flex-direction: column; }
+  .subscription-actions button { width: 100%; }
+}
+
+/* --- Dark mode (all dark skins) ---
+   The pricing cards were built as light surfaces, which in dark mode
+   left dark forced text on dark page backgrounds (unreadable FAQ,
+   washed-out labels, black inputs). Give every piece a proper dark
+   surface with high-contrast light text. Higher specificity so these
+   win over the app's global dark input/text rules. */
+:root[data-theme="dark"] .subscription-checkout,
+:root[data-theme="dark"] .subscription-current-plan {
+  color: #d7e5dd;
+}
+:root[data-theme="dark"] .subscription-current-plan strong { color: #ffffff; }
+:root[data-theme="dark"] .subscription-price-card:not(.popular) {
+  background: #17261f;
+  border-color: #2e4d3c;
+  color: #eef4f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="dark"] .subscription-price-card:not(.popular):hover {
+  border-color: #4a7a5f;
+}
+:root[data-theme="dark"] .subscription-price-card:not(.popular).selected {
+  border-color: #7fd6a4;
+  box-shadow: 0 0 0 2px #7fd6a4 inset;
+}
+:root[data-theme="dark"] .subscription-price-card.free { background: #141f19; }
+:root[data-theme="dark"] .subscription-price-plan-name { opacity: 0.85; }
+:root[data-theme="dark"] .subscription-price-duration { opacity: 0.85; }
+:root[data-theme="dark"] .subscription-price-tagline { opacity: 0.92; }
+:root[data-theme="dark"] .subscription-price-features li.locked { opacity: 0.85; }
+:root[data-theme="dark"] .subscription-price-features svg { color: #57c785; }
+:root[data-theme="dark"] .subscription-price-features li.locked svg { color: #f28b82; }
+:root[data-theme="dark"] .subscription-subscribe-btn:not(.dark) {
+  background: #203a2c;
+  border-color: #3d6350;
+  color: #eef4f0;
+}
+:root[data-theme="dark"] .subscription-subscribe-btn:not(.dark):hover:not(:disabled) {
+  background: #2a4a38;
+}
+:root[data-theme="dark"] .subscription-subscribe-btn.dark {
+  background: #eef4f0;
+  border-color: #eef4f0;
+  color: #12241b;
+}
+:root[data-theme="dark"] .subscription-subscribe-btn.dark:hover:not(:disabled) {
+  background: #ffffff;
+}
+:root[data-theme="dark"] .subscription-pay-form {
+  background: #17261f;
+  border-color: #2e4d3c;
+}
+:root[data-theme="dark"] .subscription-pay-form label { color: #f2f7f4; }
+:root[data-theme="dark"] .subscription-pay-form label .field-hint { color: #a9bfb2; }
+:root[data-theme="dark"] .subscription-checkout .subscription-pay-form input {
+  background: #0d1712;
+  color: #f2f7f4;
+  border-color: #4a7a5f;
+}
+:root[data-theme="dark"] .subscription-pay-form input::placeholder { color: #8aa394; }
+:root[data-theme="dark"] .subscription-pay-form input:focus {
+  border-color: #7fd6a4;
+  outline-color: rgba(127, 214, 164, 0.35);
+}
+:root[data-theme="dark"] .subscription-pay-form .field-hint,
+:root[data-theme="dark"] .subscription-secure-note { color: #a9bfb2; }
+:root[data-theme="dark"] .subscription-faq h3 { color: #f2f7f4; }
+:root[data-theme="dark"] .subscription-faq-q { color: #eef4f0; }
+:root[data-theme="dark"] .subscription-faq-a { color: #bfd2c6; }
+:root[data-theme="dark"] .subscription-faq-item { border-top-color: #2e4d3c; }
+:root[data-theme="dark"] .subscription-faq-item:last-child { border-bottom-color: #2e4d3c; }
+:root[data-theme="dark"] .subscription-price-selected-note { color: #cfe0d6; opacity: 1; }
+:root[data-theme="dark"] .subscription-account-link p { color: #a9bfb2; }

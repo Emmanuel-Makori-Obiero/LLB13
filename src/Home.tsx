@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, CheckSquare, Clock3, FileText, Library, MessageCircle, Newspaper, Sparkles, Users } from "lucide-react";
 import type { Assignment, Lesson, Todo } from "./data/types";
 import ClubPosterCarousel from "./ClubPosterCarousel";
+import CurrentPlanBadge from "./CurrentPlanBadge";
 import HomeDesktop from "./HomeDesktop";
 import HomeFeatureSearch from "./HomeFeatureSearch";
 import { CartoonIllustration } from "./cartoon-illustrations";
@@ -130,6 +131,7 @@ export default function Home(props: Props) {
             <span><small>Year</small><strong>{levelLabel}</strong></span>
             <span><small>Study style</small><strong>{preferenceLabel}</strong></span>
           </div>
+          <CurrentPlanBadge onOpen={() => setPage("subscription")} />
         </div>
       </section>
 
