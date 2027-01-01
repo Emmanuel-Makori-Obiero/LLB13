@@ -588,3 +588,381 @@
     border-color: #2e4d3c; color: #e9f2ec;
   }
 }
+
+/* Keep the reference Home palette separate from the platform-wide dark skin. */
+.app-shell:has(.home-reference) {
+  position: relative;
+  --home-bg: #f7f4eb;
+  --home-paper: #fffdf7;
+  --home-ink: #1b211d;
+  --home-muted: #657067;
+  --home-line: #e1ddd3;
+  --home-soft: #f0ece2;
+  --home-forest: #164638;
+  --ink: var(--home-ink);
+  --muted: var(--home-muted);
+  --paper: var(--home-paper);
+  --line: var(--home-line);
+  --soft: var(--home-soft);
+  --forest: var(--home-forest);
+  background: var(--home-bg) !important;
+}
+:root[data-theme="dark"] .app-shell:has(.home-reference) {
+  --home-bg: #101713;
+  --home-paper: #15211a;
+  --home-ink: #edf4ef;
+  --home-muted: #b4c1b8;
+  --home-line: #33473b;
+  --home-soft: #202d25;
+  --home-forest: #9ac9aa;
+}
+.app-shell:has(.home-reference) .main,
+.app-shell:has(.home-reference) .content,
+.app-shell:has(.home-reference) .home-reference {
+  background: var(--home-bg) !important;
+}
+.app-shell:has(.home-reference) .home-reference {
+  color: var(--home-ink) !important;
+}
+.app-shell:has(.home-reference) .home-ref-hero {
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(165deg, #14402f 0%, #0d2f23 60%, #0a241b 100%) !important;
+  box-shadow: none !important;
+}
+:root[data-theme="dark"] .app-shell:has(.home-reference) .home-ref-hero {
+  background: linear-gradient(165deg, #123626 0%, #0b251a 100%) !important;
+}
+.home-ref-brandrow { padding-right: 48px; }
+.home-ref-brand-mark { overflow: hidden; padding: 0; }
+.home-ref-brand-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.app-shell:has(.home-reference) .home-reference .focus-timer-card {
+  border: 1px solid #1d5240 !important;
+  border-radius: 20px !important;
+  background: linear-gradient(165deg, #14402f 0%, #0d2f23 100%) !important;
+  color: #f4f1e6 !important;
+  box-shadow: 0 10px 26px rgba(10, 36, 27, 0.3) !important;
+}
+.app-shell:has(.home-reference) .home-ref-tool {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 14px !important;
+  background: var(--home-paper) !important;
+  color: var(--home-ink) !important;
+  box-shadow: 0 1px 3px rgba(20, 40, 32, 0.06) !important;
+}
+.app-shell:has(.home-reference) .home-ref-tool-copy strong,
+.app-shell:has(.home-reference) .home-ref-schedule-copy strong,
+.app-shell:has(.home-reference) .home-ref-schedule-head h2,
+.app-shell:has(.home-reference) .home-ref-quick h2,
+.app-shell:has(.home-reference) .home-ref-news > h2 {
+  color: var(--home-ink) !important;
+}
+.app-shell:has(.home-reference) .home-ref-tool-copy small,
+.app-shell:has(.home-reference) .home-ref-schedule-copy small,
+.app-shell:has(.home-reference) .home-ref-empty {
+  color: var(--home-muted) !important;
+}
+.app-shell:has(.home-reference) .home-ref-tool-icon.tint-blue { background: #dbeafe !important; color: #2563eb !important; }
+.app-shell:has(.home-reference) .home-ref-tool-icon.tint-amber { background: #fdeeda !important; color: #b45309 !important; }
+.app-shell:has(.home-reference) .home-ref-tool-icon.tint-rose { background: #fde3e8 !important; color: #be123c !important; }
+.app-shell:has(.home-reference) .home-ref-tool-icon.tint-violet { background: #ede9fe !important; color: #6d28d9 !important; }
+.app-shell:has(.home-reference) .home-ref-tool-icon.tint-green { background: #dcf2e3 !important; color: #15803d !important; }
+.app-shell:has(.home-reference) .home-ref-tool-icon.tint-yellow { background: #fef3c7 !important; color: #92400e !important; }
+.app-shell:has(.home-reference) .home-ref-schedule {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 18px !important;
+  background: var(--home-paper) !important;
+  box-shadow: 0 1px 3px rgba(20, 40, 32, 0.05) !important;
+}
+.app-shell:has(.home-reference) .home-ref-schedule-row { border-color: var(--home-line); color: var(--home-ink); }
+.app-shell:has(.home-reference) .home-ref-check { border-color: var(--home-muted); }
+.app-shell:has(.home-reference) .home-ref-add-task { background: #14402f !important; color: #f4f1e6 !important; }
+.app-shell:has(.home-reference) .home-ref-status-pill { background: var(--home-soft); color: var(--home-muted); }
+.app-shell:has(.home-reference) .home-ref-more button {
+  border: 1px solid var(--home-line) !important;
+  background: var(--home-paper) !important;
+  color: var(--home-ink) !important;
+}
+.app-shell:has(.home-reference) .home-ref-news .home-poster-carousel,
+.app-shell:has(.home-reference) .home-ref-news .home-poster-state {
+  border: 1px solid var(--home-line) !important;
+  border-radius: 16px !important;
+  background: var(--home-paper) !important;
+  color: var(--home-ink) !important;
+  box-shadow: 0 1px 3px rgba(20, 40, 32, 0.06) !important;
+}
+.app-shell:has(.home-reference) .home-ref-news .home-poster-content h2,
+.app-shell:has(.home-reference) .home-ref-news .home-poster-summary p,
+.app-shell:has(.home-reference) .home-ref-news .home-poster-summary small,
+.app-shell:has(.home-reference) .home-ref-news .home-poster-kicker,
+.app-shell:has(.home-reference) .home-ref-news .home-poster-state h2,
+.app-shell:has(.home-reference) .home-ref-news .home-poster-state p {
+  color: var(--home-ink) !important;
+}
+.app-shell:has(.home-reference) .home-ref-news .home-poster-details { color: var(--home-forest) !important; }
+.app-shell:has(.home-reference) .home-ref-news .home-poster-controls button {
+  border-color: var(--home-line) !important;
+  background: transparent !important;
+  color: var(--home-ink) !important;
+}
+
+@media (max-width: 760px) {
+  .app-shell:has(.home-reference) .mobile-nav {
+    position: absolute !important;
+    top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+    right: 0 !important;
+    left: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 16px 0 0 !important;
+    justify-content: flex-end !important;
+    gap: 0 !important;
+    z-index: 5;
+    border: 0 !important;
+    background: transparent !important;
+    color: #ffffff !important;
+  }
+  .app-shell:has(.home-reference) .mobile-nav .brand,
+  .app-shell:has(.home-reference) .mobile-nav .mobile-title,
+  .app-shell:has(.home-reference) .mobile-nav .install-chip,
+  .app-shell:has(.home-reference) .mobile-nav .mobile-avatar { display: none !important; }
+  .app-shell:has(.home-reference) .mobile-nav .mobile-menu-button {
+    display: grid !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    height: 40px !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+  }
+  .app-shell:has(.home-reference) .tabbar {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 58px !important;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    border: 0 !important;
+    border-top: 1px solid var(--home-line) !important;
+    border-radius: 0 !important;
+    background: var(--home-paper) !important;
+    box-shadow: 0 -3px 14px rgba(20, 40, 32, 0.05) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .app-shell:has(.home-reference) .tabbar button {
+    min-height: 50px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--home-muted) !important;
+  }
+  .app-shell:has(.home-reference) .tabbar button.active {
+    background: transparent !important;
+    color: var(--home-forest) !important;
+  }
+  :root[data-theme="dark"] .app-shell:has(.home-reference) .home-ref-tool-icon.tint-blue { background: #1e3a5f !important; color: #93c5fd !important; }
+  :root[data-theme="dark"] .app-shell:has(.home-reference) .home-ref-tool-icon.tint-amber { background: #4a3419 !important; color: #fbbf24 !important; }
+  :root[data-theme="dark"] .app-shell:has(.home-reference) .home-ref-tool-icon.tint-rose { background: #4a1f2b !important; color: #fda4af !important; }
+  :root[data-theme="dark"] .app-shell:has(.home-reference) .home-ref-tool-icon.tint-violet { background: #33255c !important; color: #c4b5fd !important; }
+  :root[data-theme="dark"] .app-shell:has(.home-reference) .home-ref-tool-icon.tint-green { background: #173d28 !important; color: #86efac !important; }
+  :root[data-theme="dark"] .app-shell:has(.home-reference) .home-ref-tool-icon.tint-yellow { background: #4a3a12 !important; color: #fde68a !important; }
+}
+.app-shell:has(.home-reference) .home-reference { margin: 0 !important; }
+@media (max-width: 760px) {
+  .app-shell:has(.home-reference) .home-reference .focus-timer-controls .home-primary {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    align-self: stretch !important;
+    flex: 0 0 auto !important;
+    border: 0 !important;
+    background: #f4f1e6 !important;
+    color: #14402f !important;
+  }
+}
+@media (max-width: 760px) {
+  .app-shell:has(.home-reference) .mobile-nav {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    left: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: clamp(48px, 8.5vw, 64px) !important;
+    min-height: clamp(48px, 8.5vw, 64px) !important;
+    padding: 6px var(--home-side, clamp(14px, 3.5vw, 26px)) 0 !important;
+    justify-content: flex-end !important;
+    gap: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: linear-gradient(165deg, #164735 0%, #0e3024 100%) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    z-index: 5;
+  }
+  .app-shell:has(.home-reference) .home-reference {
+    --home-side: clamp(14px, 3.5vw, 26px);
+    margin: 0 !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-hero {
+    padding: clamp(18px, 3vw, 23px) var(--home-side) clamp(32px, 5.7vw, 43px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-brandrow {
+    padding-bottom: clamp(14px, 2.4vw, 18px) !important;
+    margin-bottom: clamp(16px, 3.3vw, 25px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-brand-mark {
+    width: clamp(42px, 6.9vw, 52px) !important;
+    height: clamp(42px, 6.9vw, 52px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-greeting { gap: clamp(12px, 2vw, 16px) !important; }
+  .app-shell:has(.home-reference) .home-ref-searchwrap {
+    margin: -30px var(--home-side) 38px !important;
+  }
+  .app-shell:has(.home-reference) .home-reference .focus-timer-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: clamp(14px, 2.65vw, 20px) !important;
+    padding: clamp(18px, 3.4vw, 26px) 16px clamp(16px, 2.9vw, 22px) !important;
+    margin-bottom: clamp(4px, 0.8vw, 6px) !important;
+  }
+  .app-shell:has(.home-reference) .focus-timer-head h2 {
+    font-size: clamp(18px, 2.65vw, 20px) !important;
+  }
+  .app-shell:has(.home-reference) .focus-timer-head p {
+    font-size: clamp(12.5px, 1.85vw, 14px) !important;
+  }
+  .app-shell:has(.home-reference) .home-reference .focus-timer-controls {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: clamp(14px, 2.65vw, 20px) !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .app-shell:has(.home-reference) .home-reference .focus-timer-controls .home-primary {
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    align-self: stretch !important;
+    flex: 0 0 auto !important;
+    justify-content: center !important;
+    border: 0 !important;
+    background: #f4f1e6 !important;
+    color: #14402f !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-quick,
+  .app-shell:has(.home-reference) .home-ref-schedule,
+  .app-shell:has(.home-reference) .home-ref-news,
+  .app-shell:has(.home-reference) .home-ref-more {
+    margin-left: var(--home-side) !important;
+    margin-right: var(--home-side) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-quick-grid {
+    gap: clamp(8px, 1.8vw, 14px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool {
+    gap: clamp(7px, 1.3vw, 10px) !important;
+    padding: clamp(12px, 2.8vw, 21px) 10px !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool-icon {
+    width: clamp(30px, 5.3vw, 40px) !important;
+    height: clamp(30px, 5.3vw, 40px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool-icon svg {
+    width: clamp(16px, 2.65vw, 20px) !important;
+    height: clamp(16px, 2.65vw, 20px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool-copy strong {
+    font-size: clamp(13px, 2vw, 15px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool-copy small {
+    font-size: clamp(11px, 1.66vw, 12.5px) !important;
+  }
+  .app-shell:has(.home-reference) .tabbar {
+    min-height: clamp(58px, 11vw, 84px) !important;
+  }
+  .app-shell:has(.home-reference) .tabbar button {
+    min-height: clamp(50px, 9vw, 68px) !important;
+  }
+  .app-shell:has(.home-reference) .tabbar button span {
+    font-size: clamp(9px, 1.6vw, 12px) !important;
+  }
+}
+@media (max-width: 760px) {
+  .app-shell:has(.home-reference) .home-ref-quick h2 { margin-bottom: clamp(12px, 1.85vw, 14px) !important; }
+  .app-shell:has(.home-reference) .home-ref-tool { padding-top: clamp(12px, 2.4vw, 18px) !important; padding-bottom: clamp(12px, 2.4vw, 18px) !important; }
+  .app-shell:has(.home-reference) .home-ref-schedule { margin-top: 2px !important; margin-bottom: 4px !important; }
+}
+@media (max-width: 760px) {
+  .app-shell:has(.home-reference) .home-ref-hero {
+    padding-bottom: clamp(44px, 7.5vw, 57px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-brandrow {
+    margin-bottom: clamp(16px, 3.3vw, 25px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-brand-copy strong { font-size: clamp(17px, 3.1vw, 23px) !important; }
+  .app-shell:has(.home-reference) .home-ref-brand-copy small { font-size: clamp(12px, 2.1vw, 16px) !important; }
+  .app-shell:has(.home-reference) .home-ref-greeting-copy h1 { font-size: clamp(17px, 2.8vw, 21px) !important; }
+  .app-shell:has(.home-reference) .home-ref-meta-pill { font-size: clamp(12px, 2vw, 15px) !important; }
+  .app-shell:has(.home-reference) .home-ref-searchwrap {
+    margin-top: clamp(-51px, -6.75vw, -30px) !important;
+    margin-bottom: clamp(24px, 4.5vw, 34px) !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-searchwrap .home-feature-search-row { min-height: clamp(46px, 6.5vw, 49px); }
+  .app-shell:has(.home-reference) .home-reference .focus-timer-card {
+    gap: clamp(14px, 3.05vw, 23px) !important;
+    margin-bottom: clamp(4px, 0.7vw, 5px) !important;
+  }
+  .app-shell:has(.home-reference) .home-reference .focus-timer-controls .home-primary {
+    padding: 15px 16px !important;
+    font-size: 15px !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-quick h2 { margin-bottom: clamp(12px, 1.98vw, 15px) !important; font-size: clamp(18px, 2.8vw, 21px) !important; }
+  .app-shell:has(.home-reference) .home-ref-schedule-head h2 { font-size: clamp(18px, 2.8vw, 21px) !important; }
+  .app-shell:has(.home-reference) .home-ref-schedule-row { padding-top: 9px !important; padding-bottom: 9px !important; }
+  .app-shell:has(.home-reference) .home-ref-schedule-copy strong { font-size: clamp(14px, 2.25vw, 17px) !important; }
+  .app-shell:has(.home-reference) .home-ref-schedule-copy small { font-size: clamp(12px, 1.85vw, 14px) !important; }
+  .app-shell:has(.home-reference) .home-ref-schedule { margin-bottom: 7px !important; }
+  .app-shell:has(.home-reference) .home-ref-news > h2 { margin-bottom: 16px !important; }
+  .app-shell:has(.home-reference) .tabbar { min-height: clamp(58px, 11.3vw, 86px) !important; }
+}
+@media (max-width: 760px) {
+  .app-shell:has(.home-reference) .home-reference { --home-side: clamp(14px, 3.6vw, 27px); }
+  .app-shell:has(.home-reference) .home-ref-searchwrap,
+  .app-shell:has(.home-reference) .home-ref-quick,
+  .app-shell:has(.home-reference) .home-ref-schedule,
+  .app-shell:has(.home-reference) .home-ref-news,
+  .app-shell:has(.home-reference) .home-ref-more,
+  .app-shell:has(.home-reference) .home-reference .focus-timer-card {
+    margin-left: var(--home-side) !important;
+    margin-right: var(--home-side) !important;
+  }
+  .app-shell:has(.home-reference) .home-reference .focus-timer-card {
+    gap: clamp(14px, 2.8vw, 21px) !important;
+    padding-left: 22px !important;
+    padding-right: 22px !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-quick h2 { margin-bottom: clamp(9px, 1.45vw, 11px) !important; }
+  .app-shell:has(.home-reference) .home-ref-schedule {
+    margin-top: 2px !important;
+    margin-bottom: 5px !important;
+    padding: 16px 19px !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-schedule-row { padding-top: 7.3px !important; padding-bottom: 7.3px !important; }
+  .app-shell:has(.home-reference) .home-ref-news > h2 { margin-bottom: 14px !important; }
+}

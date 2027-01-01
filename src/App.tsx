@@ -1751,6 +1751,15 @@ function LawHubApp() {
                 {profile.displayName || userEmail?.split("@")[0]}
               </div>
               <button
+                type="button"
+                className="nav-item mobile-theme-toggle"
+                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                onClick={() => { setMenuOpen(false); toggleSavedTheme(); }}
+              >
+                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                {theme === "dark" ? "Light mode" : "Dark mode"}
+              </button>
+              <button
                 className="nav-item"
                 onClick={async () => {
                   setMenuOpen(false);

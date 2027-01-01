@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpen, Bot, CalendarDays, CheckSquare, Clapperboard, FileText, Landmark, Library, MessageCircle, Newspaper, NotebookPen, Plus, Users } from "lucide-react";
+import { ArrowRight, BookOpen, Bot, CalendarDays, CheckSquare, Clapperboard, FileText, Library, MessageCircle, Newspaper, NotebookPen, Plus, Users } from "lucide-react";
 import type { Assignment, Lesson, Todo } from "./data/types";
 import ClubPosterCarousel from "./ClubPosterCarousel";
-import CurrentPlanBadge from "./CurrentPlanBadge";
 import HomeDesktop from "./HomeDesktop";
 import HomeFeatureSearch from "./HomeFeatureSearch";
 import FocusTimer from "./FocusTimer";
@@ -111,7 +110,7 @@ export default function Home(props: Props) {
     <div className="home-dashboard home-reference">
       <section className="home-ref-hero" aria-label="Welcome">
         <div className="home-ref-brandrow">
-          <span className="home-ref-brand-mark" aria-hidden="true"><Landmark size={22} /></span>
+          <span className="home-ref-brand-mark" aria-hidden="true"><img src="/brand/llb13-law-hub-logo.png" alt="" /></span>
           <span className="home-ref-brand-copy">
             <strong>LAWHUB</strong>
             <small>Study tools for law students</small>
@@ -124,7 +123,7 @@ export default function Home(props: Props) {
             onClick={() => setPage("account")}
             aria-label={hasAvatar ? "Open your profile" : "Update profile picture"}
           >
-            <ProfileAvatar image={avatarUrl} size={48} />
+            <ProfileAvatar image={avatarUrl} size={64} />
           </button>
           <div className="home-ref-greeting-copy">
             <h1>{greeting}, {name}</h1>
@@ -139,7 +138,6 @@ export default function Home(props: Props) {
       </section>
       <div className="home-ref-searchwrap">
         <HomeFeatureSearch setPage={setPage} compact />
-        <CurrentPlanBadge onOpen={() => setPage("subscription")} />
       </div>
 
       {unreadMessages > 0 && (
