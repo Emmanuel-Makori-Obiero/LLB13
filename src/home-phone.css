@@ -1,0 +1,72 @@
+/* Phone homepage: fixes on top of home-reference.css to match the reference screenshot. */
+@media (max-width: 760px) {
+  /* No empty bar above the logo: the menu button sits on the brand row. */
+  .app-shell:has(.home-reference) .mobile-nav {
+    position: absolute !important;
+    top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+    right: 0 !important;
+    left: auto !important;
+    width: auto !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 14px 0 0 !important;
+    background: transparent !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-hero {
+    padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+  }
+
+  /* Even spacing between sections. */
+  .app-shell:has(.home-reference) .home-ref-searchwrap {
+    margin-bottom: 20px !important;
+  }
+  .app-shell:has(.home-reference) .home-reference .focus-timer-card {
+    margin-bottom: 18px !important;
+  }
+  .app-shell:has(.home-reference) .home-reference .focus-timer-controls svg {
+    fill: currentColor;
+  }
+  .app-shell:has(.home-reference) .home-ref-schedule {
+    margin-top: 18px !important;
+    margin-bottom: 18px !important;
+  }
+  .app-shell:has(.home-reference) .home-reference {
+    padding-bottom: 90px;
+  }
+
+  /* Quick Tools: three columns, and words never split in the middle. */
+  .app-shell:has(.home-reference) .home-ref-quick-grid {
+    gap: 8px !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool {
+    gap: 6px !important;
+    padding: 11px 7px !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool-icon {
+    width: 27px !important;
+    height: 27px !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool-icon svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool-copy strong {
+    font-size: 11.5px !important;
+    overflow-wrap: normal;
+  }
+  .app-shell:has(.home-reference) .home-ref-tool-copy small {
+    font-size: 10px !important;
+    overflow-wrap: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+}
+
+/* Narrow phones: icon above the text so titles still fit. */
+@media (max-width: 389px) {
+  .app-shell:has(.home-reference) .home-ref-tool {
+    flex-direction: column !important;
+  }
+}

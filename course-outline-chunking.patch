@@ -1,0 +1,222 @@
+diff --git a/src/CourseOutlinePage.tsx b/src/CourseOutlinePage.tsx
+index 9b8050b..2c1cf56 100644
+--- a/src/CourseOutlinePage.tsx
++++ b/src/CourseOutlinePage.tsx
+@@ -1,8 +1,9 @@
+-import { useEffect, useMemo, useState } from "react";
++import { useEffect, useMemo, useRef, useState } from "react";
+ import { Check, CheckCircle2, ClipboardList, FileUp, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
+ import { askAI, extractText, saveTextMaterial, deleteMaterial } from "./lib/ai";
+ import { supabase } from "./data/repository";
+ import type { Todo } from "./data/types";
++import { extractOutlineRow, mergeOutlineRows, splitOutlineText } from "./lib/outlineChunks";
+ 
+ type ChecklistItem = { id: string; title: string; category: string; whatToDo: string; details: string; sourceLabel: string; sourceEvidence: string; priority: string; section: string; completed: boolean };
+ type OutlinePlan = { courseTitle: string; courseCode: string; summary: string; sections: Array<{ label: string; title: string; items: ChecklistItem[] }>; items: ChecklistItem[] };
+@@ -18,11 +19,55 @@ function parsePlan(value: unknown, answer: string): OutlinePlan {
+ }
+ export default function CourseOutlinePage({ onCreateTodos }: { onCreateTodos: (todos: Omit<Todo, "id">[]) => Promise<void> }) {
+   const [fileName, setFileName] = useState(""); const [outlineText, setOutlineText] = useState(""); const [plan, setPlan] = useState<OutlinePlan | null>(null); const [busy, setBusy] = useState(false); const [exporting, setExporting] = useState(false); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [savedPlans, setSavedPlans] = useState<SavedPlan[]>([]); const [savedLoading, setSavedLoading] = useState(true); const [saving, setSaving] = useState(false);
++  const doneChunks = useRef<{ key: string; rows: Map<number, Record<string, unknown>> }>({ key: "", rows: new Map() });
+   const completed = useMemo(() => plan?.items.filter((item) => item.completed).length ?? 0, [plan]);
+   const loadSavedPlans = async () => { if (!supabase) { setSavedLoading(false); return; } const result = await supabase.from("saved_course_outline_plans").select("id,course_title,course_code,source_filename,plan,updated_at").order("updated_at", { ascending: false }).limit(30); if (result.error) setError(result.error.message); else setSavedPlans((result.data ?? []) as SavedPlan[]); setSavedLoading(false); };
+   useEffect(() => { void loadSavedPlans(); }, []);
+   const handleFile = async (file?: File) => { if (!file) return; setError(""); setNotice(""); setFileName(file.name); try { setOutlineText((await extractText(file)).trim()); } catch (cause) { setError(cause instanceof Error ? cause.message : "That outline could not be read."); } };
+-  const generate = async () => { if (!outlineText.trim()) { setError("Upload an outline or paste its text first."); return; } setBusy(true); setError(""); setNotice(""); let documentId: string | null = null; try { const indexed = await saveTextMaterial(`Course outline · ${fileName || new Date().toLocaleDateString("en-GB")}`, outlineText.trim()); documentId = indexed.id; const result = await askAI({ feature: "course_outline", mode: "materials", docIds: [indexed.id], messages: [{ role: "user", content: "Read the complete uploaded outline from beginning to end. Preserve every explicit Part, Week, Class, Lecture, Module and Topic heading in source order. Create a separate section for each heading and include a short exact evidence excerpt for every checklist item. Do not add facts or requirements from memory. If any text is unreadable, mark it [unclear in source] instead of guessing." }] }); const parsed = parsePlan(result.data, result.answer); if (!parsed.items.length) throw new Error("No source-backed checklist items were found. Upload a clearer outline or paste the outline text directly."); setPlan(parsed); setNotice(`${parsed.items.length} source-backed checklist items organized into ${parsed.sections.length} sections.`); } catch (cause) { setError(cause instanceof Error ? cause.message : "The course outline could not be organized."); } finally { setBusy(false); if (documentId) await deleteMaterial(documentId).catch(() => undefined); } };
++  const generate = async () => {
++    if (!outlineText.trim()) { setError("Upload an outline or paste its text first."); return; }
++    setBusy(true); setError(""); setNotice("");
++    const documentIds: string[] = [];
++    try {
++      const chunks = splitOutlineText(outlineText);
++      const outlineKey = `${outlineText.length}:${outlineText.slice(0, 80)}:${outlineText.slice(-80)}`;
++      if (doneChunks.current.key !== outlineKey) doneChunks.current = { key: outlineKey, rows: new Map() };
++      const baseTitle = `Course outline · ${fileName || new Date().toLocaleDateString("en-GB")}`;
++      for (let index = 0; index < chunks.length; index += 1) {
++        if (doneChunks.current.rows.has(index)) continue; // finished on an earlier attempt
++        setNotice(chunks.length > 1 ? `Reading part ${index + 1} of ${chunks.length}…` : "");
++        const indexed = await saveTextMaterial(chunks.length > 1 ? `${baseTitle} (part ${index + 1} of ${chunks.length})` : baseTitle, chunks[index]);
++        documentIds.push(indexed.id);
++        const scope = chunks.length > 1 ? `This is part ${index + 1} of ${chunks.length} of a longer outline. Process only the text in this part; other parts are handled separately. ` : "";
++        let lastError: unknown;
++        for (let attempt = 0; attempt < 2; attempt += 1) {
++          try {
++            const result = await askAI({ feature: "course_outline", mode: "materials", docIds: [indexed.id], messages: [{ role: "user", content: `${scope}Read the complete uploaded outline text from beginning to end. Preserve every explicit Part, Week, Class, Lecture, Module and Topic heading in source order. Create a separate section for each heading and include a short exact evidence excerpt for every checklist item. Do not add facts or requirements from memory. If any text is unreadable, mark it [unclear in source] instead of guessing.` }] });
++            doneChunks.current.rows.set(index, extractOutlineRow(result.data, result.answer));
++            lastError = undefined;
++            break;
++          } catch (cause) {
++            lastError = cause;
++            if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 20_000)); // let a provider cooldown pass
++          }
++        }
++        if (lastError) {
++          const done = doneChunks.current.rows.size;
++          const reason = lastError instanceof Error ? lastError.message.split(" [")[0] : "The providers did not respond.";
++          throw new Error(`Part ${index + 1} of ${chunks.length} could not be read (${done} of ${chunks.length} parts done and kept). ${reason} Wait a minute and press the button again to continue from part ${index + 1}.`);
++        }
++        if (index < chunks.length - 1) await new Promise((resolve) => setTimeout(resolve, 1500));
++      }
++      const rows = chunks.map((_, index) => doneChunks.current.rows.get(index)).filter((row): row is Record<string, unknown> => Boolean(row));
++      const merged = mergeOutlineRows(rows);
++      if (chunks.length > 1) merged.summary = `${text(merged.summary)} (Read in ${chunks.length} parts.)`.trim();
++      const parsed = parsePlan(merged, "");
++      if (!parsed.items.length) throw new Error("No source-backed checklist items were found. Upload a clearer outline or paste the outline text directly.");
++      doneChunks.current = { key: "", rows: new Map() };
++      setPlan(parsed); setNotice(`${parsed.items.length} source-backed checklist items organized into ${parsed.sections.length} sections.`);
++    } catch (cause) { setNotice(""); setError(cause instanceof Error ? cause.message : "The course outline could not be organized."); }
++    finally { setBusy(false); for (const id of documentIds) await deleteMaterial(id).catch(() => undefined); }
++  };
+   const toggle = (id: string) => setPlan((current) => current && { ...current, items: current.items.map((item) => item.id === id ? { ...item, completed: !item.completed } : item), sections: current.sections.map((section) => ({ ...section, items: section.items.map((item) => item.id === id ? { ...item, completed: !item.completed } : item) })) });
+   const addToTodos = async () => { if (!plan) return; setExporting(true); setError(""); try { await onCreateTodos(plan.items.filter((item) => !item.completed).map((item) => ({ title: `${plan.courseCode ? `${plan.courseCode}: ` : ""}${item.section} — ${item.whatToDo}: ${item.title}`, completed: false, source: "manual" }))); setNotice("Open source-backed items were added to My to-do."); } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not add checklist items to My to-do."); } finally { setExporting(false); } };
+   const savePlan = async () => { if (!supabase || !plan) return; setSaving(true); setError(""); const { data: user } = await supabase.auth.getUser(); const result = await supabase.from("saved_course_outline_plans").insert({ user_id: user.user?.id, course_title: plan.courseTitle, course_code: plan.courseCode || null, source_filename: fileName || null, plan }).select("id,course_title,course_code,source_filename,plan,updated_at").single(); if (result.error) setError(result.error.message); else { setSavedPlans((current) => [result.data as SavedPlan, ...current]); setNotice("This course plan was saved to your private saved plans."); } setSaving(false); };
+diff --git a/src/lib/outlineChunks.ts b/src/lib/outlineChunks.ts
+new file mode 100644
+index 0000000..140a098
+--- /dev/null
++++ b/src/lib/outlineChunks.ts
+@@ -0,0 +1,74 @@
++// Splits a long course outline into smaller requests and merges the results,
++// so each AI call stays small enough for free-tier rate limits and timeouts.
++export const OUTLINE_CHUNK_CHARS = 12_000;
++
++const HEADING = /^\s*(part|class(es)?|week|lecture|module|topic|chapter|unit|session)\b|^\s*\d+(\.\d+)*[.)]?\s+\S/i;
++
++export function splitOutlineText(text: string, max = OUTLINE_CHUNK_CHARS): string[] {
++  const clean = text.trim();
++  if (clean.length <= max) return clean ? [clean] : [];
++  // Break any single over-long line first so no piece can exceed the limit.
++  const lines = clean.split(/\r?\n/).flatMap((line) =>
++    line.length <= max ? [line] : (line.match(new RegExp(`[\\s\\S]{1,${max}}`, "g")) ?? [line]));
++  const chunks: string[] = [];
++  let buffer: string[] = [];
++  let size = 0;
++  const flush = (count: number) => {
++    const part = buffer.slice(0, count).join("\n").trim();
++    if (part) chunks.push(part);
++    buffer = buffer.slice(count);
++    size = buffer.reduce((total, line) => total + line.length + 1, 0);
++  };
++  for (const line of lines) {
++    if (size + line.length + 1 > max && buffer.length) {
++      // Prefer to cut at the last heading in the second half of the buffer.
++      let cut = buffer.length;
++      for (let i = buffer.length - 1; i > 0; i -= 1) {
++        const before = buffer.slice(0, i).reduce((total, item) => total + item.length + 1, 0);
++        if (before < max * 0.4) break;
++        if (HEADING.test(buffer[i])) { cut = i; break; }
++      }
++      flush(cut);
++    }
++    buffer.push(line);
++    size += line.length + 1;
++  }
++  flush(buffer.length);
++  return chunks;
++}
++
++type Row = Record<string, unknown>;
++const str = (value: unknown) => String(value ?? "").trim();
++
++export function extractOutlineRow(value: unknown, answer: string): Row {
++  if (value && typeof value === "object") return value as Row;
++  try { return JSON.parse(answer.match(/\{[\s\S]*\}/)?.[0] ?? "{}") as Row; } catch { return {}; }
++}
++
++export function mergeOutlineRows(rows: Row[]): Row {
++  const sections: Row[] = [];
++  let courseTitle = "";
++  let courseCode = "";
++  const summaries: string[] = [];
++  for (const row of rows) {
++    courseTitle ||= str(row.courseTitle);
++    courseCode ||= str(row.courseCode);
++    if (str(row.summary)) summaries.push(str(row.summary));
++    for (const raw of Array.isArray(row.sections) ? row.sections : []) {
++      const section = (raw && typeof raw === "object" ? raw : {}) as Row;
++      const items = Array.isArray(section.items) ? section.items : [];
++      const last = sections[sections.length - 1];
++      if (last && str(last.label).toLowerCase() === str(section.label).toLowerCase()) {
++        // A section that straddled a chunk boundary: append its items, skipping repeats.
++        const seen = new Set((last.items as Row[]).map((item) => `${str(item.title).toLowerCase()}|${str(item.sourceLabel).toLowerCase()}`));
++        for (const item of items as Row[]) {
++          const key = `${str(item.title).toLowerCase()}|${str(item.sourceLabel).toLowerCase()}`;
++          if (!seen.has(key)) { seen.add(key); (last.items as Row[]).push(item); }
++        }
++      } else {
++        sections.push({ ...section, items: [...(items as Row[])] });
++      }
++    }
++  }
++  return { courseTitle, courseCode, summary: summaries[0] ?? "", sections };
++}
+diff --git a/supabase/functions/ai/providers.ts b/supabase/functions/ai/providers.ts
+index 2e2175b..7f3e8bb 100644
+--- a/supabase/functions/ai/providers.ts
++++ b/supabase/functions/ai/providers.ts
+@@ -56,8 +56,8 @@ export function boundedProviderTimeoutMs(
+   // A full-outline extraction emits thousands of JSON tokens; the generic 18s
+   // large-document ceiling times out before the model can finish.
+   if (feature === "course_outline") {
+-    const requested = Number.isFinite(configured) ? configured as number : 45_000;
+-    return Math.min(60_000, Math.max(30_000, requested));
++    const requested = Number.isFinite(configured) ? configured as number : 30_000;
++    return Math.min(35_000, Math.max(20_000, requested));
+   }
+   const isLargeDocumentRequest = inputChars >= 8_000;
+   const ceiling = isLegalWhatIf || isLargeDocumentRequest ? 18_000 : 8_000;
+diff --git a/tests/outline-chunks.test.mjs b/tests/outline-chunks.test.mjs
+new file mode 100644
+index 0000000..97a7d8f
+--- /dev/null
++++ b/tests/outline-chunks.test.mjs
+@@ -0,0 +1,33 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import { splitOutlineText, mergeOutlineRows } from "../src/lib/outlineChunks.ts";
++
++test("short outlines stay in one request", () => {
++  assert.deepEqual(splitOutlineText("Class 1\nIntro"), ["Class 1\nIntro"]);
++  assert.deepEqual(splitOutlineText("   "), []);
++});
++
++test("long outlines split at headings, keep every line and stay under the limit", () => {
++  const text = Array.from({ length: 40 }, (_, i) => `Class ${i + 1}\n${"reading ".repeat(30)}`).join("\n");
++  const chunks = splitOutlineText(text, 1500);
++  assert.ok(chunks.length > 1);
++  assert.ok(chunks.every((chunk) => chunk.length <= 1500));
++  assert.ok(chunks.slice(1).every((chunk) => /^Class \d+/.test(chunk)));
++  assert.equal(chunks.join("\n").replace(/\s+/g, " "), text.replace(/\s+/g, " ").trim());
++});
++
++test("an over-long single line is hard-split", () => {
++  const chunks = splitOutlineText("x".repeat(3500), 1000);
++  assert.equal(chunks.length, 4);
++  assert.ok(chunks.every((chunk) => chunk.length <= 1000));
++});
++
++test("merge keeps order and joins a section split across chunks", () => {
++  const merged = mergeOutlineRows([
++    { courseTitle: "Law", summary: "s1", sections: [{ label: "Class 1", items: [{ title: "A", sourceLabel: "C1" }] }, { label: "Class 2", items: [{ title: "B", sourceLabel: "C2" }] }] },
++    { courseTitle: "", summary: "s2", sections: [{ label: "class 2", items: [{ title: "B", sourceLabel: "C2" }, { title: "C", sourceLabel: "C2" }] }, { label: "Class 3", items: [] }] },
++  ]);
++  assert.equal(merged.courseTitle, "Law");
++  assert.deepEqual(merged.sections.map((s) => s.label), ["Class 1", "Class 2", "Class 3"]);
++  assert.deepEqual(merged.sections[1].items.map((i) => i.title), ["B", "C"]);
++});
+diff --git a/tests/provider-chain.test.mjs b/tests/provider-chain.test.mjs
+index 1d66f89..45fa2ff 100644
+--- a/tests/provider-chain.test.mjs
++++ b/tests/provider-chain.test.mjs
+@@ -131,8 +131,8 @@ test("exam analysis makes exactly one reasoning-mode attempt per model route", (
+ });
+ 
+ test("course outline extraction gets a long timeout and no reasoning pass", () => {
+-  assert.equal(boundedProviderTimeoutMs(undefined, 40_000, "course_outline"), 45_000);
+-  assert.equal(boundedProviderTimeoutMs(5_000, 40_000, "course_outline"), 30_000);
+-  assert.equal(boundedProviderTimeoutMs(120_000, 40_000, "course_outline"), 60_000);
++  assert.equal(boundedProviderTimeoutMs(undefined, 40_000, "course_outline"), 30_000);
++  assert.equal(boundedProviderTimeoutMs(5_000, 40_000, "course_outline"), 20_000);
++  assert.equal(boundedProviderTimeoutMs(120_000, 40_000, "course_outline"), 35_000);
+   assert.deepEqual(reasoningAttemptVariants("course_outline", "effort"), [false]);
+ });
