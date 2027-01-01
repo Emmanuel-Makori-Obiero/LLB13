@@ -1541,7 +1541,19 @@ function LawHubApp() {
   useEffect(() => {
     const onTouchStart = (event: TouchEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(".law-reel-carousel")) {
+      let scroller: Element | null = target;
+      while (
+        scroller &&
+        !(
+          scroller.scrollWidth > scroller.clientWidth + 1 &&
+          /auto|scroll/.test(getComputedStyle(scroller).overflowX)
+        )
+      )
+        scroller = scroller.parentElement;
+      if (
+        scroller ||
+        target?.closest(".law-reel-carousel, input, select, textarea")
+      ) {
         pageTouchStartRef.current = null;
         return;
       }
@@ -4643,7 +4655,7 @@ function UnitWorkspacePage({
   materials: Material[];
   assignments: Assignment[];
   discussions: Discussion[];
-  openReader: (material: Material) => void;
+  openReader: (material: Material, mode?: "preview" | "textbook") => void;
   openMeeting: (discussion: Discussion) => void;
   userId: string | null;
   onTranscribe: (unitName: string) => void;
@@ -7042,7 +7054,7 @@ function ArenaPage({
 }: {
   materials: Material[];
   setPage: (p: string) => void;
-  openReader: (material: Material) => void;
+  openReader: (material: Material, mode?: "preview" | "textbook") => void;
 }) {
   const [mode, setMode] = useState<"quick" | "moot">("quick");
   const [selectedId, setSelectedId] = useState(materials[0]?.id ?? "");
@@ -7360,7 +7372,7 @@ function LibraryPageReal({
   setSearch: (value: string) => void;
   openCreate: () => void;
   openEdit: (material: Material) => void;
-  openReader: (material: Material) => void;
+  openReader: (material: Material, mode?: "preview" | "textbook") => void;
   openTextbook: (material: Material) => void;
   onBulkImport: (file: File) => Promise<void>;
   bulkImportBusy: boolean;
@@ -7529,11 +7541,17 @@ function LibraryPageReal({
       setOfflineBusyId(null);
     }
   };
-  const openSavedReader = async (material: Material) => {
+  const openSavedReader = async (
+    material: Material,
+    mode: "preview" | "textbook" = "preview",
+  ) => {
     const offlineUrl = await getOfflineBookUrl(material.id).catch(() => null);
     if (offlineUrl)
-      openReader({ ...material, url: offlineUrl, storage_path: undefined });
-    else openReader(material);
+      openReader(
+        { ...material, url: offlineUrl, storage_path: undefined },
+        mode,
+      );
+    else openReader(material, mode);
   };
   const readLibraryAttachment = async (material: Material): Promise<File> => {
     let blob: Blob | null = null;
@@ -7767,6 +7785,11 @@ function LibraryPageReal({
     return (
       <MobileLibrary
         header={mobileHeader}
+        upload={openCreate}
+        isAdmin={isAdmin}
+        canDelete={canDelete}
+        edit={openEdit}
+        remove={onDelete}
         search={search}
         setSearch={setSearch}
         all={libraryMaterials.filter(
@@ -7787,8 +7810,8 @@ function LibraryPageReal({
         page={libraryPage}
         pages={totalLibraryPages}
         setPage={setLibraryPage}
-        preview={(material) => void openSavedReader(material)}
-        openTextbook={openTextbook}
+        preview={(material) => void openSavedReader(material, "textbook")}
+        openTextbook={(material) => void openSavedReader(material, "preview")}
         showAllTools={() => setPhoneTools(true)}
       />
     );
@@ -8257,13 +8280,17 @@ function LibraryPageReal({
                       <div className="resource-actions">
                         <button
                           className="primary-button library-preview-action material-preview-button"
-                          onClick={() => void openSavedReader(material)}
+                          onClick={() =>
+                            void openSavedReader(material, "textbook")
+                          }
                         >
                           <BookOpen size={14} /> Preview
                         </button>
                         <button
                           className="secondary-button library-textbook-action"
-                          onClick={() => openTextbook(material)}
+                          onClick={() =>
+                            void openSavedReader(material, "preview")
+                          }
                         >
                           <BookOpen size={14} /> Open textbook
                         </button>
