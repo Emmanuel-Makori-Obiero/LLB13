@@ -70,3 +70,11 @@
     flex-direction: column !important;
   }
 }
+
+/* Laptop: the sidebar already shows the brand, so drop the homepage logo row
+   (its image has no size outside the phone styles and renders full size). */
+@media (min-width: 761px) {
+  .home-ref-brandrow {
+    display: none;
+  }
+}

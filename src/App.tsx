@@ -1372,14 +1372,12 @@ function LawHubApp() {
   }, [userEmail]);
   useEffect(() => {
     if (!userId || !supabase || ["login", "signup"].includes(view)) return;
-    void supabase
-      .from("platform_activity_events")
-      .insert({
-        user_id: userId,
-        event_type: "page_view",
-        page: view,
-        details: {},
-      });
+    void supabase.from("platform_activity_events").insert({
+      user_id: userId,
+      event_type: "page_view",
+      page: view,
+      details: {},
+    });
   }, [userId, view]);
   useEffect(() => {
     const onPopState = () => {
@@ -3832,7 +3830,7 @@ function NotificationBell({
     };
     void load();
     const channel = client
-      .channel(`notifications-${userId}`)
+      .channel(`notifications-${userId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {
