@@ -95,12 +95,33 @@ import type {
   Unit,
 } from "./data/types";
 import { unitReps } from "./data/types";
-type LibraryOrganizerJob = { id: string; status: string; total: number; processed: number; succeeded: number; failed: number; last_error?: string | null; next_retry_at?: string | null };
+type LibraryOrganizerJob = {
+  id: string;
+  status: string;
+  total: number;
+  processed: number;
+  succeeded: number;
+  failed: number;
+  last_error?: string | null;
+  next_retry_at?: string | null;
+};
 import MeetingRoom from "./MeetingRoom";
 import LoginPage, { ResetPasswordPage } from "./AuthPage";
 import LandingPage, { HelpButton } from "./LandingPage";
-import { materialSourceUrl, readerUrl, safeUrl, toEmbedUrl, youtubeVideoId } from "./links";
-import { getOfflineBookUrl, isLawHubAndroidApp, listOfflineBooks, saveOfflineBook, removeOfflineBook } from "./lib/offlineLibrary";
+import {
+  materialSourceUrl,
+  readerUrl,
+  safeUrl,
+  toEmbedUrl,
+  youtubeVideoId,
+} from "./links";
+import {
+  getOfflineBookUrl,
+  isLawHubAndroidApp,
+  listOfflineBooks,
+  saveOfflineBook,
+  removeOfflineBook,
+} from "./lib/offlineLibrary";
 import AdminPage from "./AdminPage";
 import AdminTestApp from "./AdminTestApp";
 import InstallButton from "./InstallButton";
@@ -131,10 +152,19 @@ import LegalProcessPage from "./LegalProcessPage";
 import FloatingLawyerAgent from "./FloatingLawyerAgent";
 import { ResearchWriter } from "./ResearchWriter";
 import { TranscriptAI } from "./TranscriptAI";
-import { askAI, extractText, setLearnerAdaptation, uploadLibraryMaterial, type AIFeature } from "./lib/ai";
+import {
+  askAI,
+  extractText,
+  setLearnerAdaptation,
+  uploadLibraryMaterial,
+  type AIFeature,
+} from "./lib/ai";
 import { inferLocalLibraryDetails } from "./lib/libraryMetadataFallback";
 import { KENYAN_UNIVERSITIES } from "./universities";
-import { defaultLearningPreference, materialVisibleToLevel } from "./lib/learnerAdaptation";
+import {
+  defaultLearningPreference,
+  materialVisibleToLevel,
+} from "./lib/learnerAdaptation";
 import { Markdown } from "./Markdown";
 import GrowthPage from "./GrowthPage";
 import PracticeRoom from "./PracticeRoom";
@@ -143,9 +173,26 @@ import BookReader from "./BookReader";
 const LearningStudio = lazy(() => import("./LearningStudio"));
 const GuidedStudyPage = lazy(() => import("./GuidedStudyPage"));
 const AssignmentHelperPage = lazy(() => import("./AssignmentHelperPage"));
-import { addYouTubeItem, loadPublicYouTubePlaylist, loadYouTubePlaylist, removeYouTubeItem, updateYouTubePlaylist, youtubePlaylistExportJson, youtubePlaylistExportText, type YouTubePlaylist } from "./lib/youtubePlaylist";
+import {
+  addYouTubeItem,
+  loadPublicYouTubePlaylist,
+  loadYouTubePlaylist,
+  removeYouTubeItem,
+  updateYouTubePlaylist,
+  youtubePlaylistExportJson,
+  youtubePlaylistExportText,
+  type YouTubePlaylist,
+} from "./lib/youtubePlaylist";
 import { useTheme, type Theme } from "./theme";
-import { hasCustomWallpaper, hasPersonalThemeSelection, normalizeThemeId, resolveProfileTheme, resolveWallpaper, THEME_PRESETS, type ThemeId } from "./lib/appearance";
+import {
+  hasCustomWallpaper,
+  hasPersonalThemeSelection,
+  normalizeThemeId,
+  resolveProfileTheme,
+  resolveWallpaper,
+  THEME_PRESETS,
+  type ThemeId,
+} from "./lib/appearance";
 import { extractPastPaperArchive } from "./lib/pastPaperArchive";
 import GamesHub from "./GamesHub";
 import KahootPage from "./KahootPage";
@@ -154,7 +201,12 @@ import { readDebateInviteCode } from "./lib/debate-links";
 import DailyQuizPage from "./DailyQuizPage";
 import LeaderboardPage from "./LeaderboardPage";
 import RewardWelcomePopup from "./RewardWelcomePopup";
-import { LegalFooter, LegalPage, PolicyAcceptanceModal, type LegalPageKind } from "./LegalPages";
+import {
+  LegalFooter,
+  LegalPage,
+  PolicyAcceptanceModal,
+  type LegalPageKind,
+} from "./LegalPages";
 import {
   analyzeImage,
   createFilmProject,
@@ -192,6 +244,7 @@ const MessagesPage = lazy(() => import("./MessagesPage"));
 const WritingOriginalityPage = lazy(() => import("./WritingOriginalityPage"));
 const ConstitutionPage = lazy(() => import("./ConstitutionPage"));
 const ActsPage = lazy(() => import("./ActsPage"));
+import MobileLibrary from "./MobileLibrary";
 const BillsPage = lazy(() => import("./BillsPage"));
 const PenalCodePage = lazy(() => import("./PenalCodePage"));
 
@@ -243,37 +296,73 @@ const nav = [
   { id: "telegram", label: "Telegram assistant", icon: Bot },
 ];
 const PRIMARY_NAV_IDS = new Set([
-  "dashboard", "timetable", "todos", "assignments", "daily-case",
-  "library", "news", "groups", "messages", "support",
+  "dashboard",
+  "timetable",
+  "todos",
+  "assignments",
+  "daily-case",
+  "library",
+  "news",
+  "groups",
+  "messages",
+  "support",
 ]);
 const FLOATING_DOCK_ITEMS = [
-  { id: "dashboard", label: "Home", icon: LayoutDashboard, routes: ["dashboard"] },
+  {
+    id: "dashboard",
+    label: "Home",
+    icon: LayoutDashboard,
+    routes: ["dashboard"],
+  },
   { id: "reels", label: "Reels", icon: Film, routes: ["reels"] },
   { id: "library", label: "Library", icon: Library, routes: ["library"] },
-  { id: "daily-case", label: "Daily Case", icon: ScrollText, routes: ["daily-case"] },
-  { id: "more-features", label: "More Features", icon: MoreHorizontal, routes: ["more-features"] },
+  {
+    id: "daily-case",
+    label: "Daily Case",
+    icon: ScrollText,
+    routes: ["daily-case"],
+  },
+  {
+    id: "more-features",
+    label: "More Features",
+    icon: MoreHorizontal,
+    routes: ["more-features"],
+  },
 ] as const;
-function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: string) => void }) {
+function FloatingMobileDock({
+  view,
+  setPage,
+}: {
+  view: string;
+  setPage: (id: string) => void;
+}) {
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const suppressNextClick = useRef(false);
   const hideTimer = useRef<number | null>(null);
   const swipeHintSeen = useRef(false);
   const [dockVisible, setDockVisible] = useState(() => {
     try {
-      return window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen";
+      return (
+        window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen"
+      );
     } catch {
       return true;
     }
   });
   const [showSwipeHint, setShowSwipeHint] = useState(() => {
     try {
-      return window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen";
+      return (
+        window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen"
+      );
     } catch {
       return true;
     }
   });
-  const activeIndex = FLOATING_DOCK_ITEMS.findIndex((item) => item.routes.some((route) => route === view));
-  const currentIndex = activeIndex < 0 ? FLOATING_DOCK_ITEMS.length - 1 : activeIndex;
+  const activeIndex = FLOATING_DOCK_ITEMS.findIndex((item) =>
+    item.routes.some((route) => route === view),
+  );
+  const currentIndex =
+    activeIndex < 0 ? FLOATING_DOCK_ITEMS.length - 1 : activeIndex;
 
   const revealDock = () => {
     setDockVisible(true);
@@ -296,7 +385,8 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
   useEffect(() => {
     let firstVisit = false;
     try {
-      firstVisit = window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen";
+      firstVisit =
+        window.localStorage.getItem("lawhub-mobile-dock-swipe-hint") !== "seen";
       swipeHintSeen.current = !firstVisit;
     } catch {
       firstVisit = true;
@@ -314,7 +404,9 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
       }, 3500);
     }
     const handlePointerDown = () => revealDock();
-    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, {
+      passive: true,
+    });
     return () => {
       window.removeEventListener("pointerdown", handlePointerDown);
       if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
@@ -341,7 +433,8 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
     if (!touch) return;
     const deltaX = touch.clientX - start.x;
     const deltaY = touch.clientY - start.y;
-    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2)
+      return;
 
     const nextIndex = currentIndex + (deltaX < 0 ? 1 : -1);
     if (nextIndex < 0 || nextIndex >= FLOATING_DOCK_ITEMS.length) return;
@@ -363,47 +456,91 @@ function FloatingMobileDock({ view, setPage }: { view: string; setPage: (id: str
         </div>
       )}
       <nav
-      className={`tabbar ${dockVisible ? "is-visible" : "is-hidden"}`}
-      aria-label="Main navigation. Swipe left or right to change section."
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      onPointerDown={revealDock}
-      onTouchCancel={() => { touchStart.current = null; }}
-      onClickCapture={(event) => {
-        if (!suppressNextClick.current) return;
-        suppressNextClick.current = false;
-        event.preventDefault();
-        event.stopPropagation();
-      }}
+        className={`tabbar ${dockVisible ? "is-visible" : "is-hidden"}`}
+        aria-label="Main navigation. Swipe left or right to change section."
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onPointerDown={revealDock}
+        onTouchCancel={() => {
+          touchStart.current = null;
+        }}
+        onClickCapture={(event) => {
+          if (!suppressNextClick.current) return;
+          suppressNextClick.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }}
       >
-      {FLOATING_DOCK_ITEMS.map((item, index) => {
-        const Icon = item.icon;
-        const active = index === currentIndex;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={active ? "active" : ""}
-            aria-current={active ? "page" : undefined}
-            aria-label={`Open ${item.label}`}
-            title={item.label}
-            onClick={() => setPage(item.id)}
-          >
-            <Icon size={19} strokeWidth={1.8} />
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
+        {FLOATING_DOCK_ITEMS.map((item, index) => {
+          const Icon = item.icon;
+          const active = index === currentIndex;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={active ? "active" : ""}
+              aria-current={active ? "page" : undefined}
+              aria-label={`Open ${item.label}`}
+              title={item.label}
+              onClick={() => setPage(item.id)}
+            >
+              <Icon size={19} strokeWidth={1.8} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </nav>
     </>
   );
 }
-const ADMIN_ONLY_VIEWS = new Set(["admin", "admin-test-app", "settings", "members"]);
+const ADMIN_ONLY_VIEWS = new Set([
+  "admin",
+  "admin-test-app",
+  "settings",
+  "members",
+]);
 const MORE_TOOL_GROUPS = [
-  { label: "Study", ids: ["attendance", "course-outline", "units", "discussions", "guide", "review", "assistant", "assignment-helper", "assignment-review"] },
-  { label: "Practice", ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"] },
-  { label: "Research", ids: ["news", "dictionary", "legal-process", "research", "cases", "constitution", "acts", "bills", "penal-code", "scheduled-cases", "opportunities", "api-docs", "api-keys", "telegram"] },
-  { label: "Media", ids: ["scanner", "transcribe", "music", "videos", "reels", "media"] },
+  {
+    label: "Study",
+    ids: [
+      "attendance",
+      "course-outline",
+      "units",
+      "discussions",
+      "guide",
+      "review",
+      "assistant",
+      "assignment-helper",
+      "assignment-review",
+    ],
+  },
+  {
+    label: "Practice",
+    ids: ["daily-quiz", "leaderboard", "exam-review", "arena", "growth"],
+  },
+  {
+    label: "Research",
+    ids: [
+      "news",
+      "dictionary",
+      "legal-process",
+      "research",
+      "cases",
+      "constitution",
+      "acts",
+      "bills",
+      "penal-code",
+      "scheduled-cases",
+      "opportunities",
+      "api-docs",
+      "api-keys",
+      "telegram",
+    ],
+  },
+  {
+    label: "Media",
+    ids: ["scanner", "transcribe", "music", "videos", "reels", "media"],
+  },
   { label: "Community", ids: ["clubs", "group-attendance", "counsellor"] },
 ] as const;
 const validViews = new Set([
@@ -471,40 +608,99 @@ const profileInitials = (name: string, email = "") =>
 const displayNameForUser = (name: string, email = "") => {
   const clean = name.trim();
   if (clean) return clean;
-  const local = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\d{3,}/g, " ").replace(/\s+/g, " ").trim();
-  return local ? local.replace(/\b\w/g, (letter) => letter.toUpperCase()) : "Law student";
+  const local = email
+    .split("@")[0]
+    .replace(/[._-]+/g, " ")
+    .replace(/\d{3,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return local
+    ? local.replace(/\b\w/g, (letter) => letter.toUpperCase())
+    : "Law student";
 };
-type LearnerLevel = "llb-year-1" | "llb-year-2" | "llb-year-3" | "llb-year-4" | "masters" | "phd" | "prefer-not-to-say";
+type LearnerLevel =
+  | "llb-year-1"
+  | "llb-year-2"
+  | "llb-year-3"
+  | "llb-year-4"
+  | "masters"
+  | "phd"
+  | "prefer-not-to-say";
 type LearningPreference = "guided" | "balanced" | "challenge";
 type PlatformDesign = "new" | "old";
 
 function initialPlatformDesign(): PlatformDesign {
   try {
-    return window.localStorage.getItem("lawhub-platform-design") === "old" ? "old" : "new";
+    return window.localStorage.getItem("lawhub-platform-design") === "old"
+      ? "old"
+      : "new";
   } catch {
     return "new";
   }
 }
 
-function PlatformDesignToggle({ design, onChange }: { design: PlatformDesign; onChange: (next: PlatformDesign) => void }) {
+function PlatformDesignToggle({
+  design,
+  onChange,
+}: {
+  design: PlatformDesign;
+  onChange: (next: PlatformDesign) => void;
+}) {
   return (
-    <div className="platform-design-toggle" role="group" aria-label="Platform design">
+    <div
+      className="platform-design-toggle"
+      role="group"
+      aria-label="Platform design"
+    >
       <span>View</span>
-      <button type="button" className={design === "new" ? "is-active" : ""} aria-pressed={design === "new"} onClick={() => onChange("new")}>New</button>
-      <button type="button" className={design === "old" ? "is-active" : ""} aria-pressed={design === "old"} onClick={() => onChange("old")}>Old</button>
+      <button
+        type="button"
+        className={design === "new" ? "is-active" : ""}
+        aria-pressed={design === "new"}
+        onClick={() => onChange("new")}
+      >
+        New
+      </button>
+      <button
+        type="button"
+        className={design === "old" ? "is-active" : ""}
+        aria-pressed={design === "old"}
+        onClick={() => onChange("old")}
+      >
+        Old
+      </button>
     </div>
   );
 }
 
-const learningPreferences: { id: LearningPreference; label: string; description: string }[] = [
-  { id: "guided", label: "Guide me step by step", description: "Plain-language steps, examples, and check-ins" },
-  { id: "balanced", label: "A balanced mix", description: "Clear explanation, a worked example, then practice" },
-  { id: "challenge", label: "Challenge me", description: "More independent reasoning, complexity, and counterarguments" },
+const learningPreferences: {
+  id: LearningPreference;
+  label: string;
+  description: string;
+}[] = [
+  {
+    id: "guided",
+    label: "Guide me step by step",
+    description: "Plain-language steps, examples, and check-ins",
+  },
+  {
+    id: "balanced",
+    label: "A balanced mix",
+    description: "Clear explanation, a worked example, then practice",
+  },
+  {
+    id: "challenge",
+    label: "Challenge me",
+    description: "More independent reasoning, complexity, and counterarguments",
+  },
 ];
 const learnerLevels: { id: LearnerLevel; label: string }[] = [
-  { id: "llb-year-1", label: "LLB · First year" }, { id: "llb-year-2", label: "LLB · Second year" },
-  { id: "llb-year-3", label: "LLB · Third year" }, { id: "llb-year-4", label: "LLB · Fourth year" },
-  { id: "masters", label: "Masters / LL.M." }, { id: "phd", label: "PhD / doctoral" },
+  { id: "llb-year-1", label: "LLB · First year" },
+  { id: "llb-year-2", label: "LLB · Second year" },
+  { id: "llb-year-3", label: "LLB · Third year" },
+  { id: "llb-year-4", label: "LLB · Fourth year" },
+  { id: "masters", label: "Masters / LL.M." },
+  { id: "phd", label: "PhD / doctoral" },
   { id: "prefer-not-to-say", label: "Prefer not to say" },
 ];
 type UserProfile = {
@@ -520,13 +716,29 @@ type UserProfile = {
   appearanceThemeUserSelected: boolean;
 };
 
-type PlayerTrack = { id: string; title: string; url: string; source: string; kind: "audio" | "youtube"; youtubeId?: string };
+type PlayerTrack = {
+  id: string;
+  title: string;
+  url: string;
+  source: string;
+  kind: "audio" | "youtube";
+  youtubeId?: string;
+};
 
 type LawHubMediaSession = {
   metadata: MediaMetadata | null;
   playbackState: "none" | "paused" | "playing";
-  setActionHandler: (action: string, handler: ((details?: { seekTime?: number; fastSeek?: boolean }) => void) | null) => void;
-  setPositionState: (state: { duration: number; position?: number; playbackRate?: number }) => void;
+  setActionHandler: (
+    action: string,
+    handler:
+      | ((details?: { seekTime?: number; fastSeek?: boolean }) => void)
+      | null,
+  ) => void;
+  setPositionState: (state: {
+    duration: number;
+    position?: number;
+    playbackRate?: number;
+  }) => void;
 };
 
 type LawHubMediaNavigator = Navigator & { mediaSession?: LawHubMediaSession };
@@ -534,7 +746,16 @@ const playlistTracks = (items: YouTubePlaylist["items"]): PlayerTrack[] =>
   items.flatMap((item) => {
     const id = youtubeVideoId(item.url);
     return id
-      ? [{ id: `youtube-playlist-${item.id}`, title: item.title, url: item.url, source: "YouTube playlist", kind: "youtube" as const, youtubeId: id }]
+      ? [
+          {
+            id: `youtube-playlist-${item.id}`,
+            title: item.title,
+            url: item.url,
+            source: "YouTube playlist",
+            kind: "youtube" as const,
+            youtubeId: id,
+          },
+        ]
       : [];
   });
 declare global {
@@ -544,28 +765,137 @@ declare global {
   }
 }
 
-function AdminTestModeBar({ onOpenControls, onExit }: { onOpenControls: () => void; onExit: () => void }) {
-  const session = useSyncExternalStore(subscribeAdminTestSession, readAdminTestSession, readAdminTestSession);
+function AdminTestModeBar({
+  onOpenControls,
+  onExit,
+}: {
+  onOpenControls: () => void;
+  onExit: () => void;
+}) {
+  const session = useSyncExternalStore(
+    subscribeAdminTestSession,
+    readAdminTestSession,
+    readAdminTestSession,
+  );
   const [accessOpen, setAccessOpen] = useState(false);
   const [mpesaNumber, setMpesaNumber] = useState("0712345678");
   const [paymentError, setPaymentError] = useState("");
   const activate = (plan: "student-monthly-demo" | "student-annual-demo") => {
-    try { activateAdminTestPlan(plan, mpesaNumber); setPaymentError(""); }
-    catch (error) { setPaymentError(error instanceof Error ? error.message : "Demo payment could not be simulated."); }
+    try {
+      activateAdminTestPlan(plan, mpesaNumber);
+      setPaymentError("");
+    } catch (error) {
+      setPaymentError(
+        error instanceof Error
+          ? error.message
+          : "Demo payment could not be simulated.",
+      );
+    }
   };
   return (
     <>
       <div className="admin-test-mode-bar" role="status">
-        <div><ShieldCheck size={16} /><strong>ADMIN TEST MODE</strong><span>Whole authenticated workspace · simulated user: test.student@lawhub.local · {session.plan === "free" ? `Free access ${Math.min(session.usage, session.freeLimit)}/${session.freeLimit}` : "Demo plan active"}</span></div>
-        <div className="admin-test-mode-actions"><button type="button" onClick={() => setAccessOpen((open) => !open)}>Demo access</button><button type="button" onClick={onOpenControls}>Open test controls</button><button type="button" className="return" onClick={onExit}>Return to normal workspace</button></div>
+        <div>
+          <ShieldCheck size={16} />
+          <strong>ADMIN TEST MODE</strong>
+          <span>
+            Whole authenticated workspace · simulated user:
+            test.student@lawhub.local ·{" "}
+            {session.plan === "free"
+              ? `Free access ${Math.min(session.usage, session.freeLimit)}/${session.freeLimit}`
+              : "Demo plan active"}
+          </span>
+        </div>
+        <div className="admin-test-mode-actions">
+          <button type="button" onClick={() => setAccessOpen((open) => !open)}>
+            Demo access
+          </button>
+          <button type="button" onClick={onOpenControls}>
+            Open test controls
+          </button>
+          <button type="button" className="return" onClick={onExit}>
+            Return to normal workspace
+          </button>
+        </div>
       </div>
-      {accessOpen && <section className="admin-test-access-panel" aria-label="Demo access controls"><strong>DEMO ACCESS — TEST ONLY</strong><span>Free plan limit: {session.freeLimit} feature visits. No real payment or subscription is created.</span><div className="admin-test-plan-row"><button type="button" onClick={continueWithAdminTestFreePlan}>Continue with Free Plan</button><button type="button" onClick={() => activate("student-monthly-demo")}>Student Monthly — Demo · KSh299/month</button><button type="button" onClick={() => activate("student-annual-demo")}>Student Annual — Demo · KSh2,999/year</button></div><label>Demo M-Pesa number<input value={mpesaNumber} onChange={(event) => setMpesaNumber(event.target.value)} inputMode="numeric" placeholder="0712345678" /></label><small>This number is validated locally only. Daraja, IntaSend, Pesapal, Stripe, M-Pesa and all other providers are never contacted.</small>{paymentError && <div className="admin-test-payment-error">{paymentError}</div>}{session.lastPaymentMessage && <div className="admin-test-payment-success">{session.lastPaymentMessage}</div>}<button className="admin-test-reset-access" type="button" onClick={resetAdminTestSession}>Reset test access</button></section>}
+      {accessOpen && (
+        <section
+          className="admin-test-access-panel"
+          aria-label="Demo access controls"
+        >
+          <strong>DEMO ACCESS — TEST ONLY</strong>
+          <span>
+            Free plan limit: {session.freeLimit} feature visits. No real payment
+            or subscription is created.
+          </span>
+          <div className="admin-test-plan-row">
+            <button type="button" onClick={continueWithAdminTestFreePlan}>
+              Continue with Free Plan
+            </button>
+            <button
+              type="button"
+              onClick={() => activate("student-monthly-demo")}
+            >
+              Student Monthly — Demo · KSh299/month
+            </button>
+            <button
+              type="button"
+              onClick={() => activate("student-annual-demo")}
+            >
+              Student Annual — Demo · KSh2,999/year
+            </button>
+          </div>
+          <label>
+            Demo M-Pesa number
+            <input
+              value={mpesaNumber}
+              onChange={(event) => setMpesaNumber(event.target.value)}
+              inputMode="numeric"
+              placeholder="0712345678"
+            />
+          </label>
+          <small>
+            This number is validated locally only. Daraja, IntaSend, Pesapal,
+            Stripe, M-Pesa and all other providers are never contacted.
+          </small>
+          {paymentError && (
+            <div className="admin-test-payment-error">{paymentError}</div>
+          )}
+          {session.lastPaymentMessage && (
+            <div className="admin-test-payment-success">
+              {session.lastPaymentMessage}
+            </div>
+          )}
+          <button
+            className="admin-test-reset-access"
+            type="button"
+            onClick={resetAdminTestSession}
+          >
+            Reset test access
+          </button>
+        </section>
+      )}
     </>
   );
 }
 
 function AdminTestPaywall({ onOpenAccess }: { onOpenAccess: () => void }) {
-  return <div className="admin-test-paywall" role="dialog" aria-modal="false"><div><ShieldCheck size={22} /><strong>Demo access limit reached</strong><span>This simulated learner has reached the Free Plan limit. Activate a Demo Subscription to continue testing paid access, or return to the free plan after resetting the test.</span><button type="button" onClick={onOpenAccess}>Open Demo Access</button></div></div>;
+  return (
+    <div className="admin-test-paywall" role="dialog" aria-modal="false">
+      <div>
+        <ShieldCheck size={22} />
+        <strong>Demo access limit reached</strong>
+        <span>
+          This simulated learner has reached the Free Plan limit. Activate a
+          Demo Subscription to continue testing paid access, or return to the
+          free plan after resetting the test.
+        </span>
+        <button type="button" onClick={onOpenAccess}>
+          Open Demo Access
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function App() {
@@ -580,20 +910,27 @@ function LawHubApp() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [unreadDirectMessages, setUnreadDirectMessages] = useState(0);
-  const [platformDefaultTheme, setPlatformDefaultTheme] = useState<ThemeId | null>(null);
+  const [platformDefaultTheme, setPlatformDefaultTheme] =
+    useState<ThemeId | null>(null);
   const [platformDefaultLoaded, setPlatformDefaultLoaded] = useState(false);
   const [adminState, setAdminState] = useState<"unknown" | "yes" | "no">(
     "unknown",
   );
   const [canManageAdmins, setCanManageAdmins] = useState(false);
   const [adminTestMode, setAdminTestMode] = useState(false);
-  const adminTestSession = useSyncExternalStore(subscribeAdminTestSession, readAdminTestSession, readAdminTestSession);
+  const adminTestSession = useSyncExternalStore(
+    subscribeAdminTestSession,
+    readAdminTestSession,
+    readAdminTestSession,
+  );
   const [recovering, setRecovering] = useState(false);
   const [policyRequired, setPolicyRequired] = useState(false);
   const [policyBusy, setPolicyBusy] = useState(false);
   const [surveyOpen, setSurveyOpen] = useState(false);
   const [surveyLevel, setSurveyLevel] = useState<LearnerLevel | "">("");
-  const [surveyPreference, setSurveyPreference] = useState<LearningPreference | "">("");
+  const [surveyPreference, setSurveyPreference] = useState<
+    LearningPreference | ""
+  >("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [platformDesign, setPlatformDesign] = useState<PlatformDesign>("old");
@@ -625,18 +962,32 @@ function LawHubApp() {
   const [media, setMedia] = useState<MediaResource[]>([]);
   const [selectedUnit, setSelectedUnit] = useState("");
   const [transcribeUnit, setTranscribeUnit] = useState<string | undefined>();
-  const [notesReviewSeed, setNotesReviewSeed] = useState<{ text: string; title: string; nonce: number } | null>(null);
+  const [notesReviewSeed, setNotesReviewSeed] = useState<{
+    text: string;
+    title: string;
+    nonce: number;
+  } | null>(null);
   const [selectedAssignment, setSelectedAssignment] = useState("");
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
   const [loadError, setLoadError] = useState("");
   const [activeMeeting, setActiveMeeting] = useState<Discussion | null>(null);
   const [activeMaterial, setActiveMaterial] = useState<Material | null>(null);
-  const [activeReaderMode, setActiveReaderMode] = useState<"preview" | "textbook">("preview");
+  const [activeReaderMode, setActiveReaderMode] = useState<
+    "preview" | "textbook"
+  >("preview");
   const [materialFormOpen, setMaterialFormOpen] = useState(false);
-  const [materialUploadPhase, setMaterialUploadPhase] = useState<LibraryUploadPhase | null>(null);
+  const [materialUploadPhase, setMaterialUploadPhase] =
+    useState<LibraryUploadPhase | null>(null);
   const [bulkImportBusy, setBulkImportBusy] = useState(false);
-  const [bulkImportProgress, setBulkImportProgress] = useState<{ phase: string; total: number; done: number; indexed: number; failed: number; current: string }>({ phase: "idle", total: 0, done: 0, indexed: 0, failed: 0, current: "" });
+  const [bulkImportProgress, setBulkImportProgress] = useState<{
+    phase: string;
+    total: number;
+    done: number;
+    indexed: number;
+    failed: number;
+    current: string;
+  }>({ phase: "idle", total: 0, done: 0, indexed: 0, failed: 0, current: "" });
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
   const [assignmentFormOpen, setAssignmentFormOpen] = useState(false);
   const [musicQueue, setMusicQueue] = useState<PlayerTrack[]>([]);
@@ -644,54 +995,116 @@ function LawHubApp() {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const changePlatformDesign = (next: PlatformDesign) => {
     if (!isAdmin) return;
-    void repository.adminSetAuthenticatedHomeDesign(next).then(() => {
-      setPlatformDesign(next);
-      setNotice(`Authenticated home design changed to ${next === "old" ? "Old" : "New"}. The public landing page is unchanged.`);
-    }).catch((error) => setNotice(error instanceof Error ? error.message : "Could not change the authenticated home design."));
+    void repository
+      .adminSetAuthenticatedHomeDesign(next)
+      .then(() => {
+        setPlatformDesign(next);
+        setNotice(
+          `Authenticated home design changed to ${next === "old" ? "Old" : "New"}. The public landing page is unchanged.`,
+        );
+      })
+      .catch((error) =>
+        setNotice(
+          error instanceof Error
+            ? error.message
+            : "Could not change the authenticated home design.",
+        ),
+      );
   };
   const isAdmin = adminState === "yes";
   useEffect(() => {
     let active = true;
-    void repository.getAuthenticatedHomeDesign().then((design) => {
-      if (active) { setPlatformDesign(design); setPlatformDesignLoaded(true); }
-    }).catch(() => { if (active) setPlatformDesignLoaded(true); });
-    return () => { active = false; };
+    void repository
+      .getAuthenticatedHomeDesign()
+      .then((design) => {
+        if (active) {
+          setPlatformDesign(design);
+          setPlatformDesignLoaded(true);
+        }
+      })
+      .catch(() => {
+        if (active) setPlatformDesignLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
-  const visibleMaterials = useMemo(() => materials.filter((material) => isAdmin || materialVisibleToLevel(material.target_years, profile.learnerLevel)), [materials, isAdmin, profile.learnerLevel]);
-  const visibleAssignments = useMemo(() => assignments.filter((assignment) => isAdmin || materialVisibleToLevel(assignment.target_years, profile.learnerLevel)), [assignments, isAdmin, profile.learnerLevel]);
+  const visibleMaterials = useMemo(
+    () =>
+      materials.filter(
+        (material) =>
+          isAdmin ||
+          materialVisibleToLevel(material.target_years, profile.learnerLevel),
+      ),
+    [materials, isAdmin, profile.learnerLevel],
+  );
+  const visibleAssignments = useMemo(
+    () =>
+      assignments.filter(
+        (assignment) =>
+          isAdmin ||
+          materialVisibleToLevel(assignment.target_years, profile.learnerLevel),
+      ),
+    [assignments, isAdmin, profile.learnerLevel],
+  );
   useEffect(() => {
-    if (!supabase || !userId) { setUnreadDirectMessages(0); return; }
+    if (!supabase || !userId) {
+      setUnreadDirectMessages(0);
+      return;
+    }
     let active = true;
     const client = supabase;
     const load = async () => {
-      const { count } = await client.from("direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", userId).is("read_at", null);
+      const { count } = await client
+        .from("direct_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("recipient_id", userId)
+        .is("read_at", null);
       if (active) setUnreadDirectMessages(count ?? 0);
     };
     void load();
-    const channel = client.channel(`direct-message-count-${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages", filter: `recipient_id=eq.${userId}` }, (payload) => {
-        if (payload.eventType === "INSERT") {
-          const senderId = (payload.new as { sender_id?: string }).sender_id;
-          if (senderId) void repository.markDirectMessagesDelivered(senderId);
-        }
-        void load();
-      })
+    const channel = client
+      .channel(`direct-message-count-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "direct_messages",
+          filter: `recipient_id=eq.${userId}`,
+        },
+        (payload) => {
+          if (payload.eventType === "INSERT") {
+            const senderId = (payload.new as { sender_id?: string }).sender_id;
+            if (senderId) void repository.markDirectMessagesDelivered(senderId);
+          }
+          void load();
+        },
+      )
       .subscribe();
-    return () => { active = false; void client.removeChannel(channel); };
+    return () => {
+      active = false;
+      void client.removeChannel(channel);
+    };
   }, [userId]);
   useEffect(() => {
     let active = true;
-    void repository.getDefaultWallpaperTheme().then((themeId) => {
-      if (!active) return;
-      setPlatformDefaultTheme(themeId);
-      setPlatformDefaultLoaded(true);
-    }).catch((error) => {
-      if (!active) return;
-      console.warn("Could not load the platform wallpaper default:", error);
-      setPlatformDefaultTheme(null);
-      setPlatformDefaultLoaded(true);
-    });
-    return () => { active = false; };
+    void repository
+      .getDefaultWallpaperTheme()
+      .then((themeId) => {
+        if (!active) return;
+        setPlatformDefaultTheme(themeId);
+        setPlatformDefaultLoaded(true);
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.warn("Could not load the platform wallpaper default:", error);
+        setPlatformDefaultTheme(null);
+        setPlatformDefaultLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
   useEffect(() => {
     const onPlatformDefaultChange = (event: Event) => {
@@ -699,25 +1112,51 @@ function LawHubApp() {
       setPlatformDefaultTheme(themeId);
       setPlatformDefaultLoaded(true);
     };
-    window.addEventListener("platform-wallpaper-default-change", onPlatformDefaultChange);
-    return () => window.removeEventListener("platform-wallpaper-default-change", onPlatformDefaultChange);
+    window.addEventListener(
+      "platform-wallpaper-default-change",
+      onPlatformDefaultChange,
+    );
+    return () =>
+      window.removeEventListener(
+        "platform-wallpaper-default-change",
+        onPlatformDefaultChange,
+      );
   }, []);
   useEffect(() => {
-    if (!userId || !platformDefaultLoaded || hasCustomWallpaper(profile.wallpaperUrl, profile.avatarUrl)) return;
+    if (
+      !userId ||
+      !platformDefaultLoaded ||
+      hasCustomWallpaper(profile.wallpaperUrl, profile.avatarUrl)
+    )
+      return;
     const effectiveTheme = resolveProfileTheme(
       profile.appearanceTheme,
       profile.appearanceThemeUserSelected,
       platformDefaultTheme ?? profile.appearanceTheme,
     );
     if (profile.appearanceTheme === effectiveTheme) return;
-    setProfile((current) => current.appearanceThemeUserSelected
-      ? current
-      : { ...current, appearanceTheme: effectiveTheme });
+    setProfile((current) =>
+      current.appearanceThemeUserSelected
+        ? current
+        : { ...current, appearanceTheme: effectiveTheme },
+    );
     setTheme(effectiveTheme);
-  }, [userId, platformDefaultLoaded, platformDefaultTheme, profile.appearanceTheme, profile.appearanceThemeUserSelected, profile.wallpaperUrl, profile.avatarUrl]);
+  }, [
+    userId,
+    platformDefaultLoaded,
+    platformDefaultTheme,
+    profile.appearanceTheme,
+    profile.appearanceThemeUserSelected,
+    profile.wallpaperUrl,
+    profile.avatarUrl,
+  ]);
   useEffect(() => {
     window.localStorage.removeItem("group13-wallpaper");
-    const wallpaper = resolveWallpaper(themeId, profile.wallpaperUrl, profile.avatarUrl);
+    const wallpaper = resolveWallpaper(
+      themeId,
+      profile.wallpaperUrl,
+      profile.avatarUrl,
+    );
     document.documentElement.style.setProperty(
       "--user-wallpaper",
       wallpaper ? `url(${JSON.stringify(wallpaper)})` : "none",
@@ -737,12 +1176,18 @@ function LawHubApp() {
       const existing = new Set(current.map((track) => track.id));
       return [...current, ...tracks.filter((track) => !existing.has(track.id))];
     });
-    if (!musicQueue.length) { setMusicIndex(0); setMusicPlaying(true); }
+    if (!musicQueue.length) {
+      setMusicIndex(0);
+      setMusicPlaying(true);
+    }
   };
 
   const stepMusic = (direction: -1 | 1) => {
     if (!musicQueue.length) return;
-    setMusicIndex((current) => (current + direction + musicQueue.length) % musicQueue.length);
+    setMusicIndex(
+      (current) =>
+        (current + direction + musicQueue.length) % musicQueue.length,
+    );
     setMusicPlaying(true);
   };
 
@@ -764,31 +1209,55 @@ function LawHubApp() {
       const metadata = session?.user?.user_metadata ?? {};
       setUserEmail(session?.user?.email ?? null);
       setUserId(session?.user?.id ?? null);
-      setPolicyRequired(Boolean(session?.user && (metadata.privacy_policy_version !== CURRENT_PRIVACY_VERSION || metadata.terms_version !== CURRENT_TERMS_VERSION)));
-      const level = typeof metadata.learner_level === "string" && learnerLevels.some((item) => item.id === metadata.learner_level) ? metadata.learner_level as LearnerLevel : "";
-      const preference = typeof metadata.learning_preference === "string" && learningPreferences.some((item) => item.id === metadata.learning_preference) ? metadata.learning_preference as LearningPreference : "";
+      setPolicyRequired(
+        Boolean(
+          session?.user &&
+          (metadata.privacy_policy_version !== CURRENT_PRIVACY_VERSION ||
+            metadata.terms_version !== CURRENT_TERMS_VERSION),
+        ),
+      );
+      const level =
+        typeof metadata.learner_level === "string" &&
+        learnerLevels.some((item) => item.id === metadata.learner_level)
+          ? (metadata.learner_level as LearnerLevel)
+          : "";
+      const preference =
+        typeof metadata.learning_preference === "string" &&
+        learningPreferences.some(
+          (item) => item.id === metadata.learning_preference,
+        )
+          ? (metadata.learning_preference as LearningPreference)
+          : "";
       const appearanceThemeUserSelected = hasPersonalThemeSelection(
         metadata.appearance_theme,
         metadata.appearance_theme_selected,
       );
-      const appearanceTheme = normalizeThemeId(metadata.appearance_theme ?? themeId);
-      const learnerProfile: import("./lib/learnerAdaptation").LearningProfile = { learnerLevel: level as import("./lib/learnerAdaptation").LearnerLevel, learningPreference: preference as import("./lib/learnerAdaptation").LearningPreference };
+      const appearanceTheme = normalizeThemeId(
+        metadata.appearance_theme ?? themeId,
+      );
+      const learnerProfile: import("./lib/learnerAdaptation").LearningProfile =
+        {
+          learnerLevel: level as import("./lib/learnerAdaptation").LearnerLevel,
+          learningPreference:
+            preference as import("./lib/learnerAdaptation").LearningPreference,
+        };
       setLearnerAdaptation(learnerProfile);
       setTheme(appearanceTheme);
       setSurveyLevel(level);
       setSurveyPreference(defaultLearningPreference(preference));
       setSurveyOpen(Boolean(session?.user && (!level || !preference)));
       setProfile({
-        username: typeof metadata.username === "string" ? metadata.username : "",
+        username:
+          typeof metadata.username === "string" ? metadata.username : "",
         learnerLevel: level,
         learningPreference: preference,
         displayName:
           typeof metadata.display_name === "string"
             ? metadata.display_name
             : "",
-        university: typeof metadata.university === "string" ? metadata.university : "",
-        role:
-          typeof metadata.role === "string" ? metadata.role : "Law student",
+        university:
+          typeof metadata.university === "string" ? metadata.university : "",
+        role: typeof metadata.role === "string" ? metadata.role : "Law student",
         avatarUrl:
           typeof metadata.avatar_url === "string" ? metadata.avatar_url : "",
         wallpaperUrl:
@@ -805,7 +1274,9 @@ function LawHubApp() {
       if (code) {
         const { error } = await supabase!.auth.exchangeCodeForSession(code);
         if (error) {
-          setAuthCallbackNotice("We could not complete that email confirmation. Request a new confirmation email and open it from the canonical Law Hub link.");
+          setAuthCallbackNotice(
+            "We could not complete that email confirmation. Request a new confirmation email and open it from the canonical Law Hub link.",
+          );
           setView("login");
           console.error(
             "Could not complete the email confirmation:",
@@ -813,7 +1284,9 @@ function LawHubApp() {
           );
         }
       }
-      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const hashParams = new URLSearchParams(
+        window.location.hash.replace(/^#/, ""),
+      );
       const callbackError = hashParams.get("error_description");
       if (callbackError) {
         setAuthCallbackNotice(callbackError.replace(/\+/g, " "));
@@ -858,14 +1331,18 @@ function LawHubApp() {
       setProfile((current) => ({ ...current, username: value }));
       let promptDismissed = false;
       try {
-        promptDismissed = window.localStorage.getItem(`username-prompt-dismissed:${userId}`) === "true";
+        promptDismissed =
+          window.localStorage.getItem(`username-prompt-dismissed:${userId}`) ===
+          "true";
       } catch {
         // If storage is unavailable, the prompt remains dismissible for this render.
       }
       setUsernamePromptOpen(!value && !promptDismissed);
       setUsernameChecked(true);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [userId]);
 
   useEffect(() => {
@@ -895,7 +1372,14 @@ function LawHubApp() {
   }, [userEmail]);
   useEffect(() => {
     if (!userId || !supabase || ["login", "signup"].includes(view)) return;
-    void supabase.from("platform_activity_events").insert({ user_id: userId, event_type: "page_view", page: view, details: {} });
+    void supabase
+      .from("platform_activity_events")
+      .insert({
+        user_id: userId,
+        event_type: "page_view",
+        page: view,
+        details: {},
+      });
   }, [userId, view]);
   useEffect(() => {
     const onPopState = () => {
@@ -916,9 +1400,13 @@ function LawHubApp() {
     const refreshers: Record<string, () => Promise<void>> = {
       units: async () => setUnits(await repository.getUnits()),
       materials: async () => setMaterials(await repository.getMaterials()),
-      assignments: async () => setAssignments(await repository.getAssignments()),
-      discussions: async () => setDiscussions(await repository.getDiscussions()),
-      ...(isAdmin ? { members: async () => setMembers(await repository.getMembers()) } : {}),
+      assignments: async () =>
+        setAssignments(await repository.getAssignments()),
+      discussions: async () =>
+        setDiscussions(await repository.getDiscussions()),
+      ...(isAdmin
+        ? { members: async () => setMembers(await repository.getMembers()) }
+        : {}),
       todos: async () => setTodos(await repository.getTodos()),
       timetable: async () => setLessons(await repository.getTimetable()),
       media_resources: async () => setMedia(await repository.getMedia()),
@@ -929,8 +1417,12 @@ function LawHubApp() {
         return;
       }
       refreshInFlight = true;
-      const keys = tables ? [...tables].filter((table) => refreshers[table]) : Object.keys(refreshers);
-      const results = await Promise.allSettled(keys.map((table) => refreshers[table]()));
+      const keys = tables
+        ? [...tables].filter((table) => refreshers[table])
+        : Object.keys(refreshers);
+      const results = await Promise.allSettled(
+        keys.map((table) => refreshers[table]()),
+      );
       if (!active) return;
       const failed = results.find((result) => result.status === "rejected");
       setLoadError(
@@ -1020,16 +1512,26 @@ function LawHubApp() {
       ),
     [visibleMaterials, search],
   );
-  const visibleAssignmentIds = new Set(visibleAssignments.map((assignment) => assignment.id));
-  const visibleTodos = todos.filter((todo) => !todo.assignment_id || visibleAssignmentIds.has(todo.assignment_id));
-  const currentPageLabel = view === "more-features" ? "More features" : nav.find((item) => item.id === view)?.label ?? "learning workspace";
+  const visibleAssignmentIds = new Set(
+    visibleAssignments.map((assignment) => assignment.id),
+  );
+  const visibleTodos = todos.filter(
+    (todo) =>
+      !todo.assignment_id || visibleAssignmentIds.has(todo.assignment_id),
+  );
+  const currentPageLabel =
+    view === "more-features"
+      ? "More features"
+      : (nav.find((item) => item.id === view)?.label ?? "learning workspace");
   const setPage = (next: string) => {
-    const target = ADMIN_ONLY_VIEWS.has(next) && !isAdmin
-      ? "dashboard"
-      : validViews.has(next)
-        ? next
-        : "dashboard";
-    if (adminTestMode && target !== "dashboard" && target !== "admin-test-app") recordAdminTestAction();
+    const target =
+      ADMIN_ONLY_VIEWS.has(next) && !isAdmin
+        ? "dashboard"
+        : validViews.has(next)
+          ? next
+          : "dashboard";
+    if (adminTestMode && target !== "dashboard" && target !== "admin-test-app")
+      recordAdminTestAction();
     setMenuOpen(false);
     const path = target === "dashboard" ? "/" : `/${target}`;
     if (window.location.pathname !== path)
@@ -1046,7 +1548,8 @@ function LawHubApp() {
         return;
       }
       const touch = event.changedTouches[0];
-      if (touch) pageTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+      if (touch)
+        pageTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
     };
     const onTouchEnd = (event: TouchEvent) => {
       const start = pageTouchStartRef.current;
@@ -1057,11 +1560,16 @@ function LawHubApp() {
       if (!touch) return;
       const deltaX = touch.clientX - start.x;
       const deltaY = touch.clientY - start.y;
-      if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
-      const activeIndex = FLOATING_DOCK_ITEMS.findIndex((item) => item.routes.some((route) => route === view));
-      const currentIndex = activeIndex < 0 ? FLOATING_DOCK_ITEMS.length - 1 : activeIndex;
+      if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2)
+        return;
+      const activeIndex = FLOATING_DOCK_ITEMS.findIndex((item) =>
+        item.routes.some((route) => route === view),
+      );
+      const currentIndex =
+        activeIndex < 0 ? FLOATING_DOCK_ITEMS.length - 1 : activeIndex;
       const nextIndex = currentIndex + (deltaX < 0 ? 1 : -1);
-      if (nextIndex >= 0 && nextIndex < FLOATING_DOCK_ITEMS.length) setPage(FLOATING_DOCK_ITEMS[nextIndex].id);
+      if (nextIndex >= 0 && nextIndex < FLOATING_DOCK_ITEMS.length)
+        setPage(FLOATING_DOCK_ITEMS[nextIndex].id);
     };
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchend", onTouchEnd, { passive: true });
@@ -1087,12 +1595,18 @@ function LawHubApp() {
     if (
       userEmail &&
       adminState === "no" &&
-      (view === "settings" || view === "admin" || view === "admin-test-app" || view === "members")
+      (view === "settings" ||
+        view === "admin" ||
+        view === "admin-test-app" ||
+        view === "members")
     )
       setPage("dashboard");
   }, [userEmail, adminState, view]);
   useEffect(() => {
-    if (userEmail && isAdmin && view === "admin-test-app") { startAdminTestSession(); setAdminTestMode(true); }
+    if (userEmail && isAdmin && view === "admin-test-app") {
+      startAdminTestSession();
+      setAdminTestMode(true);
+    }
   }, [userEmail, isAdmin, view]);
   const openMeeting = (discussion: Discussion) => {
     window.history.pushState({}, "", `/meetings/${discussion.id}`);
@@ -1170,52 +1684,108 @@ function LawHubApp() {
     if (bulkImportBusy) return;
     setBulkImportBusy(true);
     try {
-      setBulkImportProgress({ phase: "extracting", total: 0, done: 0, indexed: 0, failed: 0, current: archive.name });
+      setBulkImportProgress({
+        phase: "extracting",
+        total: 0,
+        done: 0,
+        indexed: 0,
+        failed: 0,
+        current: archive.name,
+      });
       setNotice(`Opening ${archive.name} and extracting readable papers…`);
       const entries = await extractPastPaperArchive(archive, (progress) => {
-        setBulkImportProgress((current) => ({ ...current, phase: "extracting", total: progress.total, done: progress.done, current: progress.current }));
+        setBulkImportProgress((current) => ({
+          ...current,
+          phase: "extracting",
+          total: progress.total,
+          done: progress.done,
+          current: progress.current,
+        }));
       });
-      if (!entries.length) throw new Error("No readable PDF, DOC, DOCX, TXT, or Markdown papers were found in that archive.");
-      setBulkImportProgress({ phase: "importing", total: entries.length, done: 0, indexed: 0, failed: 0, current: "Starting…" });
+      if (!entries.length)
+        throw new Error(
+          "No readable PDF, DOC, DOCX, TXT, or Markdown papers were found in that archive.",
+        );
+      setBulkImportProgress({
+        phase: "importing",
+        total: entries.length,
+        done: 0,
+        indexed: 0,
+        failed: 0,
+        current: "Starting…",
+      });
       let imported = 0;
       let indexed = 0;
       let failed = 0;
       for (const [index, entry] of entries.entries()) {
-        setBulkImportProgress((current) => ({ ...current, current: entry.title, done: index }));
-        setNotice(`Importing paper ${index + 1} of ${entries.length}: ${entry.title}`);
+        setBulkImportProgress((current) => ({
+          ...current,
+          current: entry.title,
+          done: index,
+        }));
+        setNotice(
+          `Importing paper ${index + 1} of ${entries.length}: ${entry.title}`,
+        );
         try {
-          const created = await repository.createMaterial({
-            title: entry.title,
-            author: profile.displayName || undefined,
-            type: "Past paper",
-            unit: entry.courseCode,
-            topic: `${entry.courseCode} · ${entry.examSession}`,
-            date: entry.examYear ? String(entry.examYear) : new Date().toISOString().slice(0, 10),
-            source: `Bulk archive · ${entry.semester}`,
-            url: "",
-            archive_path: entry.archivePath,
-            exam_year: entry.examYear,
-            exam_session: entry.examSession,
-            course_code: entry.courseCode,
-            paper_variant: entry.paperVariant,
-            mime_type: entry.file.type,
-            file_size: entry.file.size,
-            metadata_confidence: entry.confidence,
-            ingestion_status: "indexing",
-          }, entry.file);
-          setMaterials((current) => current.some((item) => item.id === created.id) ? current : [created, ...current]);
+          const created = await repository.createMaterial(
+            {
+              title: entry.title,
+              author: profile.displayName || undefined,
+              type: "Past paper",
+              unit: entry.courseCode,
+              topic: `${entry.courseCode} · ${entry.examSession}`,
+              date: entry.examYear
+                ? String(entry.examYear)
+                : new Date().toISOString().slice(0, 10),
+              source: `Bulk archive · ${entry.semester}`,
+              url: "",
+              archive_path: entry.archivePath,
+              exam_year: entry.examYear,
+              exam_session: entry.examSession,
+              course_code: entry.courseCode,
+              paper_variant: entry.paperVariant,
+              mime_type: entry.file.type,
+              file_size: entry.file.size,
+              metadata_confidence: entry.confidence,
+              ingestion_status: "indexing",
+            },
+            entry.file,
+          );
+          setMaterials((current) =>
+            current.some((item) => item.id === created.id)
+              ? current
+              : [created, ...current],
+          );
           imported += 1;
           try {
-            const result = await uploadLibraryMaterial(entry.file, `Past paper · ${entry.courseCode} · ${entry.examSession}`, created.author ?? undefined, [], created.id);
+            const result = await uploadLibraryMaterial(
+              entry.file,
+              `Past paper · ${entry.courseCode} · ${entry.examSession}`,
+              created.author ?? undefined,
+              [],
+              created.id,
+            );
             indexed += result.chunks;
-            const ready = await repository.updateMaterialIngestion(created.id, "ready");
-            setMaterials((current) => current.map((item) => item.id === ready.id ? ready : item));
+            const ready = await repository.updateMaterialIngestion(
+              created.id,
+              "ready",
+            );
+            setMaterials((current) =>
+              current.map((item) => (item.id === ready.id ? ready : item)),
+            );
           } catch (error) {
             failed += 1;
-            const detail = error instanceof Error ? error.message : "AI indexing failed";
+            const detail =
+              error instanceof Error ? error.message : "AI indexing failed";
             try {
-              const marked = await repository.updateMaterialIngestion(created.id, "failed", detail);
-              setMaterials((current) => current.map((item) => item.id === marked.id ? marked : item));
+              const marked = await repository.updateMaterialIngestion(
+                created.id,
+                "failed",
+                detail,
+              );
+              setMaterials((current) =>
+                current.map((item) => (item.id === marked.id ? marked : item)),
+              );
             } catch {
               // Preserve the original import error even if the status update cannot be saved.
             }
@@ -1223,13 +1793,40 @@ function LawHubApp() {
         } catch {
           failed += 1;
         }
-        setBulkImportProgress({ phase: "importing", total: entries.length, done: index + 1, indexed, failed, current: index + 1 === entries.length ? "Finishing…" : entries[index + 1].title });
+        setBulkImportProgress({
+          phase: "importing",
+          total: entries.length,
+          done: index + 1,
+          indexed,
+          failed,
+          current:
+            index + 1 === entries.length
+              ? "Finishing…"
+              : entries[index + 1].title,
+        });
       }
-      setBulkImportProgress((current) => ({ ...current, phase: "complete", done: entries.length, indexed, failed, current: "Complete" }));
-      setNotice(`Archive import complete: ${imported} papers added, ${indexed} AI sections indexed${failed ? `, ${failed} files need review` : ""}.`);
+      setBulkImportProgress((current) => ({
+        ...current,
+        phase: "complete",
+        done: entries.length,
+        indexed,
+        failed,
+        current: "Complete",
+      }));
+      setNotice(
+        `Archive import complete: ${imported} papers added, ${indexed} AI sections indexed${failed ? `, ${failed} files need review` : ""}.`,
+      );
     } catch (error) {
-      setBulkImportProgress((current) => ({ ...current, phase: "failed", current: error instanceof Error ? error.message : "Import failed" }));
-      setNotice(error instanceof Error ? error.message : "Could not import that archive.");
+      setBulkImportProgress((current) => ({
+        ...current,
+        phase: "failed",
+        current: error instanceof Error ? error.message : "Import failed",
+      }));
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not import that archive.",
+      );
     } finally {
       setBulkImportBusy(false);
     }
@@ -1259,13 +1856,21 @@ function LawHubApp() {
     setSelectedUnit(unit.id);
     setView("unit");
   };
-  const openReader = (material: Material, mode: "preview" | "textbook" = "preview") => {
+  const openReader = (
+    material: Material,
+    mode: "preview" | "textbook" = "preview",
+  ) => {
     if (!material.url) {
       setNotice("This material has no file or link yet.");
       return;
     }
-    if (!isAdmin && !materialVisibleToLevel(material.target_years, profile.learnerLevel)) {
-      setNotice("This material is not shared with your saved study level. Update your level in Account settings if it is incorrect.");
+    if (
+      !isAdmin &&
+      !materialVisibleToLevel(material.target_years, profile.learnerLevel)
+    ) {
+      setNotice(
+        "This material is not shared with your saved study level. Update your level in Account settings if it is incorrect.",
+      );
       return;
     }
     window.history.pushState({}, "", `/library/materials/${material.id}`);
@@ -1302,26 +1907,34 @@ function LawHubApp() {
   const saveProfile = async (changes: Partial<UserProfile>) => {
     if (!supabase) return;
     const selectedLevel = changes.learnerLevel ?? profile.learnerLevel;
-    const selectedPreference = changes.learningPreference ?? profile.learningPreference;
+    const selectedPreference =
+      changes.learningPreference ?? profile.learningPreference;
     const metadata = {
       display_name: changes.displayName ?? profile.displayName,
       university: changes.university ?? profile.university,
       role: changes.role ?? profile.role,
       avatar_url: changes.avatarUrl ?? profile.avatarUrl,
       wallpaper_url: changes.wallpaperUrl ?? profile.wallpaperUrl,
-      appearance_theme: normalizeThemeId(changes.appearanceTheme ?? profile.appearanceTheme),
-      appearance_theme_selected: changes.appearanceTheme !== undefined
-        ? true
-        : profile.appearanceThemeUserSelected,
+      appearance_theme: normalizeThemeId(
+        changes.appearanceTheme ?? profile.appearanceTheme,
+      ),
+      appearance_theme_selected:
+        changes.appearanceTheme !== undefined
+          ? true
+          : profile.appearanceThemeUserSelected,
       learner_level: selectedLevel,
-      learning_preference: selectedLevel ? defaultLearningPreference(selectedPreference) : selectedPreference,
+      learning_preference: selectedLevel
+        ? defaultLearningPreference(selectedPreference)
+        : selectedPreference,
     };
     const { error } = await supabase.auth.updateUser({ data: metadata });
     if (error) throw new Error(error.message);
     setProfile({
       username: profile.username,
       learnerLevel: metadata.learner_level as LearnerLevel | "",
-      learningPreference: metadata.learning_preference as LearningPreference | "",
+      learningPreference: metadata.learning_preference as
+        | LearningPreference
+        | "",
       displayName: metadata.display_name,
       university: metadata.university,
       role: metadata.role,
@@ -1331,17 +1944,35 @@ function LawHubApp() {
       appearanceThemeUserSelected: metadata.appearance_theme_selected,
     });
     setTheme(metadata.appearance_theme);
-    setLearnerAdaptation({ learnerLevel: metadata.learner_level as LearnerLevel | "", learningPreference: metadata.learning_preference as LearningPreference | "" });
+    setLearnerAdaptation({
+      learnerLevel: metadata.learner_level as LearnerLevel | "",
+      learningPreference: metadata.learning_preference as
+        | LearningPreference
+        | "",
+    });
     setSurveyLevel(metadata.learner_level as LearnerLevel | "");
-    setSurveyPreference(defaultLearningPreference(metadata.learning_preference as LearningPreference | ""));
-    setSurveyOpen(Boolean(userId && (!metadata.learner_level || !metadata.learning_preference)));
+    setSurveyPreference(
+      defaultLearningPreference(
+        metadata.learning_preference as LearningPreference | "",
+      ),
+    );
+    setSurveyOpen(
+      Boolean(
+        userId && (!metadata.learner_level || !metadata.learning_preference),
+      ),
+    );
   };
   const saveUsername = async (value: string) => {
     if (!supabase) return;
     const normalized = value.trim().toLowerCase();
-    const { data, error } = await supabase.rpc("set_my_username", { p_username: normalized });
+    const { data, error } = await supabase.rpc("set_my_username", {
+      p_username: normalized,
+    });
     if (error) throw new Error(error.message);
-    const saved = typeof data === "object" && data && "username" in data ? String((data as { username?: string }).username ?? normalized) : normalized;
+    const saved =
+      typeof data === "object" && data && "username" in data
+        ? String((data as { username?: string }).username ?? normalized)
+        : normalized;
     setProfile((current) => ({ ...current, username: saved }));
     setUsernamePromptOpen(false);
     setNotice("Username saved. Messaging is now ready.");
@@ -1349,7 +1980,10 @@ function LawHubApp() {
   const deferUsernamePrompt = () => {
     if (userId) {
       try {
-        window.localStorage.setItem(`username-prompt-dismissed:${userId}`, "true");
+        window.localStorage.setItem(
+          `username-prompt-dismissed:${userId}`,
+          "true",
+        );
       } catch {
         // Dismiss the prompt even when the browser blocks session storage.
       }
@@ -1359,25 +1993,39 @@ function LawHubApp() {
   const toggleSavedTheme = () => {
     const next: ThemeId = theme === "dark" ? "light" : "dark";
     void saveProfile({ appearanceTheme: next }).catch((error) => {
-      setNotice(error instanceof Error ? error.message : "Could not save appearance.");
+      setNotice(
+        error instanceof Error ? error.message : "Could not save appearance.",
+      );
     });
   };
   const openAppearanceSettings = () => {
     setMenuOpen(false);
     setPage("account");
     window.setTimeout(() => {
-      document.getElementById("appearance-settings-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document
+        .getElementById("appearance-settings-title")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 80);
   };
   const saveAdaptationSurvey = async () => {
     if (!surveyLevel || !surveyPreference) return;
     const selected = learnerLevels.find((item) => item.id === surveyLevel)!;
     try {
-      await saveProfile({ learnerLevel: surveyLevel, learningPreference: surveyPreference, role: selected.label });
+      await saveProfile({
+        learnerLevel: surveyLevel,
+        learningPreference: surveyPreference,
+        role: selected.label,
+      });
       setSurveyOpen(false);
-      setNotice(`Saved. Your study workspace is tailored to ${selected.label} and your preferred support style.`);
+      setNotice(
+        `Saved. Your study workspace is tailored to ${selected.label} and your preferred support style.`,
+      );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save your study preferences. Please try again.");
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not save your study preferences. Please try again.",
+      );
     }
   };
   const uploadProfileAssetAndSave = async (
@@ -1392,8 +2040,15 @@ function LawHubApp() {
   const acceptCurrentPolicies = async () => {
     if (!supabase) return;
     setPolicyBusy(true);
-    const { error } = await supabase.auth.updateUser({ data: { privacy_policy_version: CURRENT_PRIVACY_VERSION, terms_version: CURRENT_TERMS_VERSION, policy_accepted_at: new Date().toISOString() } });
-    if (error) setNotice(`Could not save your policy acknowledgement: ${error.message}`);
+    const { error } = await supabase.auth.updateUser({
+      data: {
+        privacy_policy_version: CURRENT_PRIVACY_VERSION,
+        terms_version: CURRENT_TERMS_VERSION,
+        policy_accepted_at: new Date().toISOString(),
+      },
+    });
+    if (error)
+      setNotice(`Could not save your policy acknowledgement: ${error.message}`);
     else setPolicyRequired(false);
     setPolicyBusy(false);
   };
@@ -1401,51 +2056,145 @@ function LawHubApp() {
   if (view === "features")
     return (
       <div className="mobile-dock-page">
-        <Suspense fallback={<div className="auth-page"><p className="subheading">Loading the feature guide…</p></div>}>
+        <Suspense
+          fallback={
+            <div className="auth-page">
+              <p className="subheading">Loading the feature guide…</p>
+            </div>
+          }
+        >
           <FeaturesGuidePage />
         </Suspense>
-        {userEmail && <FloatingLawyerAgent historyKey={userEmail} currentPage="All platform features" onOpenDictionary={() => setPage("dictionary")} />}
+        {userEmail && (
+          <FloatingLawyerAgent
+            historyKey={userEmail}
+            currentPage="All platform features"
+            onOpenDictionary={() => setPage("dictionary")}
+          />
+        )}
         <FloatingMobileDock view={view} setPage={setPage} />
       </div>
     );
   if (view === "reels")
     return (
       <div className="mobile-dock-page mobile-dock-page-reels">
-        <Suspense fallback={<div className="auth-page"><p className="subheading">Loading Law Reels…</p></div>}><LawReelsPage onBack={() => setPage("dashboard")} /></Suspense>
+        <Suspense
+          fallback={
+            <div className="auth-page">
+              <p className="subheading">Loading Law Reels…</p>
+            </div>
+          }
+        >
+          <LawReelsPage onBack={() => setPage("dashboard")} />
+        </Suspense>
         <FloatingMobileDock view={view} setPage={setPage} />
       </div>
     );
   if (view === "cases")
     return (
       <div className="mobile-dock-page">
-        <Suspense fallback={<div className="auth-page"><p className="subheading">Loading Kenya Law…</p></div>}>
+        <Suspense
+          fallback={
+            <div className="auth-page">
+              <p className="subheading">Loading Kenya Law…</p>
+            </div>
+          }
+        >
           <KenyaLawCasesPage />
         </Suspense>
-        {userEmail && <FloatingLawyerAgent historyKey={userEmail} currentPage="Kenya Law case finder" onOpenDictionary={() => setPage("dictionary")} />}
-        {musicQueue.length > 0 && <GlobalMusicPlayer queue={musicQueue} index={musicIndex} playing={musicPlaying} onPlaying={setMusicPlaying} onToggle={() => setMusicPlaying((current) => !current)} onStep={stepMusic} onSelect={(nextIndex) => { setMusicIndex(nextIndex); setMusicPlaying(true); }} onAddQueue={addMusicToQueue} onEnded={() => stepMusic(1)} />}
+        {userEmail && (
+          <FloatingLawyerAgent
+            historyKey={userEmail}
+            currentPage="Kenya Law case finder"
+            onOpenDictionary={() => setPage("dictionary")}
+          />
+        )}
+        {musicQueue.length > 0 && (
+          <GlobalMusicPlayer
+            queue={musicQueue}
+            index={musicIndex}
+            playing={musicPlaying}
+            onPlaying={setMusicPlaying}
+            onToggle={() => setMusicPlaying((current) => !current)}
+            onStep={stepMusic}
+            onSelect={(nextIndex) => {
+              setMusicIndex(nextIndex);
+              setMusicPlaying(true);
+            }}
+            onAddQueue={addMusicToQueue}
+            onEnded={() => stepMusic(1)}
+          />
+        )}
         <FloatingMobileDock view={view} setPage={setPage} />
       </div>
     );
   if (view === "scheduled-cases")
     return (
       <div className="mobile-dock-page">
-        <Suspense fallback={<div className="auth-page"><p className="subheading">Loading scheduled court cases…</p></div>}>
+        <Suspense
+          fallback={
+            <div className="auth-page">
+              <p className="subheading">Loading scheduled court cases…</p>
+            </div>
+          }
+        >
           <ScheduledCourtCasesPage />
         </Suspense>
-        {userEmail && <FloatingLawyerAgent historyKey={userEmail} currentPage="Scheduled court cases" onOpenDictionary={() => setPage("dictionary")} />}
-        {musicQueue.length > 0 && <GlobalMusicPlayer queue={musicQueue} index={musicIndex} playing={musicPlaying} onPlaying={setMusicPlaying} onToggle={() => setMusicPlaying((current) => !current)} onStep={stepMusic} onSelect={(nextIndex) => { setMusicIndex(nextIndex); setMusicPlaying(true); }} onAddQueue={addMusicToQueue} onEnded={() => stepMusic(1)} />}
+        {userEmail && (
+          <FloatingLawyerAgent
+            historyKey={userEmail}
+            currentPage="Scheduled court cases"
+            onOpenDictionary={() => setPage("dictionary")}
+          />
+        )}
+        {musicQueue.length > 0 && (
+          <GlobalMusicPlayer
+            queue={musicQueue}
+            index={musicIndex}
+            playing={musicPlaying}
+            onPlaying={setMusicPlaying}
+            onToggle={() => setMusicPlaying((current) => !current)}
+            onStep={stepMusic}
+            onSelect={(nextIndex) => {
+              setMusicIndex(nextIndex);
+              setMusicPlaying(true);
+            }}
+            onAddQueue={addMusicToQueue}
+            onEnded={() => stepMusic(1)}
+          />
+        )}
         <FloatingMobileDock view={view} setPage={setPage} />
       </div>
     );
   if (view === "public-playlist") return <PublicPlaylistPage />;
   if (view === "club-public")
     return (
-      <Suspense fallback={<div className="auth-page"><p className="subheading">Opening the club page…</p></div>}>
-        <ClubsFeature mode="public" slug={window.location.pathname.split("/").filter(Boolean)[1] ?? ""} userId={userId} />
+      <Suspense
+        fallback={
+          <div className="auth-page">
+            <p className="subheading">Opening the club page…</p>
+          </div>
+        }
+      >
+        <ClubsFeature
+          mode="public"
+          slug={window.location.pathname.split("/").filter(Boolean)[1] ?? ""}
+          userId={userId}
+        />
       </Suspense>
     );
-  if (view === "privacy" || view === "terms" || view === "contact") return <LegalPage kind={view as LegalPageKind} onBack={() => setPage("dashboard")} />;
-  if (view === "arena" && !userEmail && new URLSearchParams(window.location.search).has("kahoot"))
+  if (view === "privacy" || view === "terms" || view === "contact")
+    return (
+      <LegalPage
+        kind={view as LegalPageKind}
+        onBack={() => setPage("dashboard")}
+      />
+    );
+  if (
+    view === "arena" &&
+    !userEmail &&
+    new URLSearchParams(window.location.search).has("kahoot")
+  )
     return <KahootPage userId={null} displayName="Guest player" />;
   if (authLoading)
     return (
@@ -1458,32 +2207,96 @@ function LawHubApp() {
   if (recovering && userEmail)
     return <ResetPasswordPage onDone={() => setRecovering(false)} />;
   if (!userEmail && view === "reader") {
-    const returnToDocument = () => window.sessionStorage.setItem("group13-post-auth-path", `${window.location.pathname}${window.location.search}`);
+    const returnToDocument = () =>
+      window.sessionStorage.setItem(
+        "group13-post-auth-path",
+        `${window.location.pathname}${window.location.search}`,
+      );
     return (
       <main className="auth-page" aria-labelledby="document-access-title">
         <section className="auth-card card card-pad document-access-card">
           <LockKeyhole size={30} aria-hidden="true" />
           <p className="eyebrow">LawHub Library</p>
-          <h1 id="document-access-title">This document is available to LawHub members</h1>
-          <p>The link opens the exact Library document and its original Supabase file inside LawHub. Create a free account first, or sign in if you already have one, so we can check your access and keep the document private.</p>
+          <h1 id="document-access-title">
+            This document is available to LawHub members
+          </h1>
+          <p>
+            The link opens the exact Library document and its original Supabase
+            file inside LawHub. Create a free account first, or sign in if you
+            already have one, so we can check your access and keep the document
+            private.
+          </p>
           <h2>How to use the LawHub Telegram bot</h2>
           <ol>
             <li>Create your LawHub account or sign in.</li>
-            <li>Open the <a href="https://t.me/lawhub_ke_bot" target="_blank" rel="noreferrer">LawHub Telegram bot</a>.</li>
-            <li>In LawHub, open Telegram assistant, generate a one-time code, and send the bot the command <code>/link YOUR_CODE</code>.</li>
-            <li>Return to this document link. Your account access will be checked before the exact file opens.</li>
+            <li>
+              Open the{" "}
+              <a
+                href="https://t.me/lawhub_ke_bot"
+                target="_blank"
+                rel="noreferrer"
+              >
+                LawHub Telegram bot
+              </a>
+              .
+            </li>
+            <li>
+              In LawHub, open Telegram assistant, generate a one-time code, and
+              send the bot the command <code>/link YOUR_CODE</code>.
+            </li>
+            <li>
+              Return to this document link. Your account access will be checked
+              before the exact file opens.
+            </li>
           </ol>
-          <a className="secondary-button" href="https://t.me/lawhub_ke_bot" target="_blank" rel="noreferrer">Open LawHub Telegram bot</a>
+          <a
+            className="secondary-button"
+            href="https://t.me/lawhub_ke_bot"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open LawHub Telegram bot
+          </a>
           <div className="auth-actions">
-            <button className="primary-button" type="button" onClick={() => { returnToDocument(); setPage("signup"); }}>Create an account</button>
-            <button className="secondary-button" type="button" onClick={() => { returnToDocument(); setPage("login"); }}>Sign in</button>
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() => {
+                returnToDocument();
+                setPage("signup");
+              }}
+            >
+              Create an account
+            </button>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => {
+                returnToDocument();
+                setPage("login");
+              }}
+            >
+              Sign in
+            </button>
           </div>
-          <button className="link-button" type="button" onClick={() => setPage("dashboard")}>Back to LawHub home</button>
+          <button
+            className="link-button"
+            type="button"
+            onClick={() => setPage("dashboard")}
+          >
+            Back to LawHub home
+          </button>
         </section>
       </main>
     );
   }
-  if (userEmail && usernameChecked && !usernamePromptOpen && showLandingPreview && window.location.pathname === "/")
+  if (
+    userEmail &&
+    usernameChecked &&
+    !usernamePromptOpen &&
+    showLandingPreview &&
+    window.location.pathname === "/"
+  )
     return (
       <LandingPage
         configured={isSupabaseConfigured}
@@ -1505,7 +2318,9 @@ function LawHubApp() {
           initialNotice={authCallbackNotice}
           onSignedIn={(email) => {
             setUserEmail(email);
-            const returnPath = window.sessionStorage.getItem("group13-post-auth-path");
+            const returnPath = window.sessionStorage.getItem(
+              "group13-post-auth-path",
+            );
             if (returnPath) {
               window.sessionStorage.removeItem("group13-post-auth-path");
               window.history.pushState({}, "", returnPath);
@@ -1520,61 +2335,135 @@ function LawHubApp() {
       <LandingPage
         configured={isSupabaseConfigured}
         onSignIn={() => {
-          if (window.location.pathname === "/clubs" || (window.location.pathname === "/arena" && window.location.search))
-            window.sessionStorage.setItem("group13-post-auth-path", `${window.location.pathname}${window.location.search}`);
+          if (
+            window.location.pathname === "/clubs" ||
+            (window.location.pathname === "/arena" && window.location.search)
+          )
+            window.sessionStorage.setItem(
+              "group13-post-auth-path",
+              `${window.location.pathname}${window.location.search}`,
+            );
           setPage("login");
         }}
         onSignUp={() => {
-          if (window.location.pathname === "/clubs" || (window.location.pathname === "/arena" && window.location.search))
-            window.sessionStorage.setItem("group13-post-auth-path", `${window.location.pathname}${window.location.search}`);
+          if (
+            window.location.pathname === "/clubs" ||
+            (window.location.pathname === "/arena" && window.location.search)
+          )
+            window.sessionStorage.setItem(
+              "group13-post-auth-path",
+              `${window.location.pathname}${window.location.search}`,
+            );
           setPage("signup");
         }}
       />
     );
   }
 
-  const visibleNav = nav.filter((item) => item.id !== "group-attendance" || isAdmin);
+  const visibleNav = nav.filter(
+    (item) => item.id !== "group-attendance" || isAdmin,
+  );
   const primaryNav = visibleNav.filter((item) => PRIMARY_NAV_IDS.has(item.id));
   const moreNav = visibleNav.filter((item) => !PRIMARY_NAV_IDS.has(item.id));
   const groupedMoreNav = MORE_TOOL_GROUPS.map((group) => ({
     ...group,
-    items: moreNav.filter((item) => (group.ids as readonly string[]).includes(item.id)),
+    items: moreNav.filter((item) =>
+      (group.ids as readonly string[]).includes(item.id),
+    ),
   }));
-  const groupedMoreIds = new Set<string>(MORE_TOOL_GROUPS.flatMap((group) => [...group.ids]));
-  const ungroupedMoreNav = moreNav.filter((item) => !groupedMoreIds.has(item.id));
+  const groupedMoreIds = new Set<string>(
+    MORE_TOOL_GROUPS.flatMap((group) => [...group.ids]),
+  );
+  const ungroupedMoreNav = moreNav.filter(
+    (item) => !groupedMoreIds.has(item.id),
+  );
   const moreFeatureGroups = [
     {
       label: "Start here",
-      items: primaryNav.map((item) => ({ id: item.id, label: item.label, icon: item.icon })),
+      items: primaryNav.map((item) => ({
+        id: item.id,
+        label: item.label,
+        icon: item.icon,
+      })),
     },
     ...groupedMoreNav.map((group) => ({
       label: group.label,
-      items: group.items.map((item) => ({ id: item.id, label: item.label, icon: item.icon })),
+      items: group.items.map((item) => ({
+        id: item.id,
+        label: item.label,
+        icon: item.icon,
+      })),
     })),
     ...(ungroupedMoreNav.length
-      ? [{ label: "Other", items: ungroupedMoreNav.map((item) => ({ id: item.id, label: item.label, icon: item.icon })) }]
+      ? [
+          {
+            label: "Other",
+            items: ungroupedMoreNav.map((item) => ({
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+            })),
+          },
+        ]
       : []),
   ];
-  const renderMoreNav = () => (<>
-    {groupedMoreNav.map((group) => group.items.length > 0 && (
-      <div className="nav-group" key={group.label}>
-        <div className="nav-sub-label">{group.label}</div>
-        {group.items.map((item) => (
-          <NavItem key={item.id} {...item} badge={item.id === "messages" ? unreadDirectMessages : 0} active={view === item.id} onClick={() => setPage(item.id)} />
-        ))}
-      </div>
-    ))}
-    {ungroupedMoreNav.map((item) => (
-      <NavItem key={item.id} {...item} badge={item.id === "messages" ? unreadDirectMessages : 0} active={view === item.id} onClick={() => setPage(item.id)} />
-    ))}
-  </>);
+  const renderMoreNav = () => (
+    <>
+      {groupedMoreNav.map(
+        (group) =>
+          group.items.length > 0 && (
+            <div className="nav-group" key={group.label}>
+              <div className="nav-sub-label">{group.label}</div>
+              {group.items.map((item) => (
+                <NavItem
+                  key={item.id}
+                  {...item}
+                  badge={item.id === "messages" ? unreadDirectMessages : 0}
+                  active={view === item.id}
+                  onClick={() => setPage(item.id)}
+                />
+              ))}
+            </div>
+          ),
+      )}
+      {ungroupedMoreNav.map((item) => (
+        <NavItem
+          key={item.id}
+          {...item}
+          badge={item.id === "messages" ? unreadDirectMessages : 0}
+          active={view === item.id}
+          onClick={() => setPage(item.id)}
+        />
+      ))}
+    </>
+  );
   return (
     <div className={`app-shell lawhub-platform-${platformDesign}`}>
-      <RewardWelcomePopup userId={userId} name={profile.displayName || userEmail?.split("@")[0] || "learner"} onNavigate={setPage} />
-      {policyRequired && <PolicyAcceptanceModal busy={policyBusy} onAccept={() => void acceptCurrentPolicies()} />}
-      {usernamePromptOpen && usernameChecked && <UsernamePrompt onSave={saveUsername} onLater={deferUsernamePrompt} />}
-      {view !== "admin-test-app" && <HelpButton floating onNavigate={setPage} />}
-      {view !== "admin-test-app" && <FloatingLawyerAgent historyKey={userEmail ?? "workspace"} currentPage={currentPageLabel} onNavigate={setPage} onOpenDictionary={() => setPage("dictionary")} />}
+      <RewardWelcomePopup
+        userId={userId}
+        name={profile.displayName || userEmail?.split("@")[0] || "learner"}
+        onNavigate={setPage}
+      />
+      {policyRequired && (
+        <PolicyAcceptanceModal
+          busy={policyBusy}
+          onAccept={() => void acceptCurrentPolicies()}
+        />
+      )}
+      {usernamePromptOpen && usernameChecked && (
+        <UsernamePrompt onSave={saveUsername} onLater={deferUsernamePrompt} />
+      )}
+      {view !== "admin-test-app" && (
+        <HelpButton floating onNavigate={setPage} />
+      )}
+      {view !== "admin-test-app" && (
+        <FloatingLawyerAgent
+          historyKey={userEmail ?? "workspace"}
+          currentPage={currentPageLabel}
+          onNavigate={setPage}
+          onOpenDictionary={() => setPage("dictionary")}
+        />
+      )}
       <aside className="sidebar">
         <Brand />
         <nav>
@@ -1595,12 +2484,24 @@ function LawHubApp() {
               onClick={() => setPage(item.id)}
             />
           ))}
-          <button className={`nav-more-toggle ${moreOpen ? "active" : ""}`} type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
+          <button
+            className={`nav-more-toggle ${moreOpen ? "active" : ""}`}
+            type="button"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((open) => !open)}
+          >
             <MoreHorizontal size={18} />
             <span>{moreOpen ? "Hide all tools" : "All tools & features"}</span>
-            <ChevronRight size={14} className={moreOpen ? "nav-more-chevron open" : "nav-more-chevron"} />
+            <ChevronRight
+              size={14}
+              className={
+                moreOpen ? "nav-more-chevron open" : "nav-more-chevron"
+              }
+            />
           </button>
-          {!moreOpen && <span className="nav-more-hint">Browse the full Law Hub</span>}
+          {!moreOpen && (
+            <span className="nav-more-hint">Browse the full Law Hub</span>
+          )}
           {moreOpen && renderMoreNav()}
           <div className="nav-label">You</div>
           <NavItem
@@ -1705,7 +2606,10 @@ function LawHubApp() {
               label="Subscription · Go Premium"
               icon={Crown}
               active={view === "subscription"}
-              onClick={() => { setMenuOpen(false); setPage("subscription"); }}
+              onClick={() => {
+                setMenuOpen(false);
+                setPage("subscription");
+              }}
             />
             <div className="nav-label">Start here</div>
             {primaryNav.map((item) => (
@@ -1717,12 +2621,24 @@ function LawHubApp() {
                 onClick={() => setPage(item.id)}
               />
             ))}
-            <button className={`nav-more-toggle ${moreOpen ? "active" : ""}`} type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
+            <button
+              className={`nav-more-toggle ${moreOpen ? "active" : ""}`}
+              type="button"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
+            >
               <MoreHorizontal size={18} />
               <span>{moreOpen ? "Hide all tools" : "More features"}</span>
-              <ChevronRight size={14} className={moreOpen ? "nav-more-chevron open" : "nav-more-chevron"} />
+              <ChevronRight
+                size={14}
+                className={
+                  moreOpen ? "nav-more-chevron open" : "nav-more-chevron"
+                }
+              />
             </button>
-            {!moreOpen && <span className="nav-more-hint">Browse the full Law Hub</span>}
+            {!moreOpen && (
+              <span className="nav-more-hint">Browse the full Law Hub</span>
+            )}
             {moreOpen && renderMoreNav()}
             <div className="nav-label">You</div>
             <NavItem
@@ -1757,14 +2673,24 @@ function LawHubApp() {
               <div className="profile-name">
                 {profile.displayName || userEmail?.split("@")[0]}
               </div>
-              <section className="mobile-appearance-panel" aria-label="Appearance settings">
+              <section
+                className="mobile-appearance-panel"
+                aria-label="Appearance settings"
+              >
                 <span className="mobile-appearance-label">Appearance</span>
-                <div className="mobile-appearance-modes" role="group" aria-label="Choose light or dark mode">
+                <div
+                  className="mobile-appearance-modes"
+                  role="group"
+                  aria-label="Choose light or dark mode"
+                >
                   <button
                     type="button"
                     className={`mobile-appearance-mode${theme === "light" ? " is-active" : ""}`}
                     aria-pressed={theme === "light"}
-                    onClick={() => { setMenuOpen(false); if (theme !== "light") toggleSavedTheme(); }}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      if (theme !== "light") toggleSavedTheme();
+                    }}
                   >
                     <Sun size={16} /> <span>Light mode</span>
                   </button>
@@ -1772,12 +2698,19 @@ function LawHubApp() {
                     type="button"
                     className={`mobile-appearance-mode${theme === "dark" ? " is-active" : ""}`}
                     aria-pressed={theme === "dark"}
-                    onClick={() => { setMenuOpen(false); if (theme !== "dark") toggleSavedTheme(); }}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      if (theme !== "dark") toggleSavedTheme();
+                    }}
                   >
                     <Moon size={16} /> <span>Dark mode</span>
                   </button>
                 </div>
-                <button type="button" className="mobile-wallpaper-action" onClick={openAppearanceSettings}>
+                <button
+                  type="button"
+                  className="mobile-wallpaper-action"
+                  onClick={openAppearanceSettings}
+                >
                   <ImageIcon size={16} />
                   <span>Wallpaper &amp; themes</span>
                   <ChevronRight size={16} />
@@ -1798,17 +2731,27 @@ function LawHubApp() {
           </nav>
         </div>
       )}
-      {view !== "admin-test-app" && <FloatingMobileDock view={view} setPage={setPage} />}
+      {view !== "admin-test-app" && (
+        <FloatingMobileDock view={view} setPage={setPage} />
+      )}
       <main className="main">
         {adminTestMode && isAdmin && (
           <AdminTestModeBar
             onOpenControls={() => setPage("admin-test-app")}
-            onExit={() => { setAdminTestMode(false); resetAdminTestSession(); setPage("admin"); }}
+            onExit={() => {
+              setAdminTestMode(false);
+              resetAdminTestSession();
+              setPage("admin");
+            }}
           />
         )}
-        {adminTestMode && isAdmin && adminTestSession.active && adminTestIsPaywalled() && view !== "admin-test-app" && (
-          <AdminTestPaywall onOpenAccess={() => setPage("admin-test-app")} />
-        )}
+        {adminTestMode &&
+          isAdmin &&
+          adminTestSession.active &&
+          adminTestIsPaywalled() &&
+          view !== "admin-test-app" && (
+            <AdminTestPaywall onOpenAccess={() => setPage("admin-test-app")} />
+          )}
         <Topbar
           view={view}
           email={userEmail ?? ""}
@@ -1862,37 +2805,76 @@ function LawHubApp() {
                 subtitle="Unlock full access — pay securely with M-Pesa. You approve every payment with your PIN on your phone."
                 stamp={false}
               />
-              <SubscriptionCheckout onActivated={() => setNotice("Subscription activated. Enjoy full LawHub access!")} />
+              <SubscriptionCheckout
+                onActivated={() =>
+                  setNotice("Subscription activated. Enjoy full LawHub access!")
+                }
+              />
             </>
           )}
-          {view === "videos" && <VideosPage media={media} onCreate={async (item) => { const created = await repository.createMedia(item); setMedia((current) => [created, ...current]); }} />}
+          {view === "videos" && (
+            <VideosPage
+              media={media}
+              onCreate={async (item) => {
+                const created = await repository.createMedia(item);
+                setMedia((current) => [created, ...current]);
+              }}
+            />
+          )}
           {view === "news" && <NewsPage />}
-          {view === "more-features" && <MoreFeaturesPage groups={moreFeatureGroups} onNavigate={setPage} />}
+          {view === "more-features" && (
+            <MoreFeaturesPage groups={moreFeatureGroups} onNavigate={setPage} />
+          )}
           {view === "api-docs" && <ApiDocsPage />}
           {view === "api-keys" && <ApiKeysPage />}
           {view === "telegram" && <TelegramLinkPage />}
           {view === "daily-case" && (
-            <Suspense fallback={<div className="subheading">Opening today's case…</div>}>
-              <DailyCasePage learnerLevel={profile.learnerLevel} userId={userId} />
+            <Suspense
+              fallback={<div className="subheading">Opening today's case…</div>}
+            >
+              <DailyCasePage
+                learnerLevel={profile.learnerLevel}
+                userId={userId}
+              />
             </Suspense>
           )}
           {view === "constitution" && (
-            <Suspense fallback={<div className="subheading">Opening the Constitution study feature…</div>}>
+            <Suspense
+              fallback={
+                <div className="subheading">
+                  Opening the Constitution study feature…
+                </div>
+              }
+            >
               <ConstitutionPage />
             </Suspense>
           )}
           {view === "acts" && (
-            <Suspense fallback={<div className="subheading">Opening the Acts library…</div>}>
+            <Suspense
+              fallback={
+                <div className="subheading">Opening the Acts library…</div>
+              }
+            >
               <ActsPage isAdmin={isAdmin} />
             </Suspense>
           )}
           {view === "bills" && (
-            <Suspense fallback={<div className="subheading">Opening the Bills library…</div>}>
+            <Suspense
+              fallback={
+                <div className="subheading">Opening the Bills library…</div>
+              }
+            >
               <BillsPage isAdmin={isAdmin} />
             </Suspense>
           )}
           {view === "penal-code" && (
-            <Suspense fallback={<div className="subheading">Opening the Penal Code study feature…</div>}>
+            <Suspense
+              fallback={
+                <div className="subheading">
+                  Opening the Penal Code study feature…
+                </div>
+              }
+            >
               <PenalCodePage />
             </Suspense>
           )}
@@ -1901,11 +2883,22 @@ function LawHubApp() {
               userId={userId}
               onOpenArena={() => setPage("arena")}
               onNavigate={(page) => setPage(page)}
-              onOpenMainAssistant={() => window.dispatchEvent(new CustomEvent("g13:open-lawyer-agent", { detail: { prompt: "I would like a supportive wellbeing check-in. Please help me choose one manageable next step; do not treat this as a diagnosis." } }))}
+              onOpenMainAssistant={() =>
+                window.dispatchEvent(
+                  new CustomEvent("g13:open-lawyer-agent", {
+                    detail: {
+                      prompt:
+                        "I would like a supportive wellbeing check-in. Please help me choose one manageable next step; do not treat this as a diagnosis.",
+                    },
+                  }),
+                )
+              }
             />
           )}
           {view === "transcribe" && (
-            <Suspense fallback={<div className="subheading">Opening transcripts…</div>}>
+            <Suspense
+              fallback={<div className="subheading">Opening transcripts…</div>}
+            >
               <TranscribePage
                 units={units}
                 userId={userId}
@@ -1920,7 +2913,11 @@ function LawHubApp() {
             </Suspense>
           )}
           {view === "scanner" && (
-            <Suspense fallback={<div className="subheading">Opening your scan notes…</div>}>
+            <Suspense
+              fallback={
+                <div className="subheading">Opening your scan notes…</div>
+              }
+            >
               <ScannerNotesPage userId={userId} />
             </Suspense>
           )}
@@ -1948,12 +2945,42 @@ function LawHubApp() {
               }
             />
           )}
-          {view === "attendance" && <Suspense fallback={<div className="subheading">Opening attendance…</div>}><AttendancePage lessons={lessons} userId={userId} /></Suspense>}
-          {view === "groups" && <Suspense fallback={<div className="subheading">Opening study groups…</div>}><GroupsPage /></Suspense>}
-          {view === "clubs" && <Suspense fallback={<div className="subheading">Opening Law Clubs…</div>}><ClubsFeature mode="manage" userId={userId} /></Suspense>}
-          {view === "group-attendance" && (isAdmin
-            ? <Suspense fallback={<div className="subheading">Opening group attendance…</div>}><GroupAttendancePage /></Suspense>
-            : <div className="card card-pad empty">Group attendance is available to accounts with the verified admin role.</div>)}
+          {view === "attendance" && (
+            <Suspense
+              fallback={<div className="subheading">Opening attendance…</div>}
+            >
+              <AttendancePage lessons={lessons} userId={userId} />
+            </Suspense>
+          )}
+          {view === "groups" && (
+            <Suspense
+              fallback={<div className="subheading">Opening study groups…</div>}
+            >
+              <GroupsPage />
+            </Suspense>
+          )}
+          {view === "clubs" && (
+            <Suspense
+              fallback={<div className="subheading">Opening Law Clubs…</div>}
+            >
+              <ClubsFeature mode="manage" userId={userId} />
+            </Suspense>
+          )}
+          {view === "group-attendance" &&
+            (isAdmin ? (
+              <Suspense
+                fallback={
+                  <div className="subheading">Opening group attendance…</div>
+                }
+              >
+                <GroupAttendancePage />
+              </Suspense>
+            ) : (
+              <div className="card card-pad empty">
+                Group attendance is available to accounts with the verified
+                admin role.
+              </div>
+            ))}
           {view === "units" && (
             <UnitsPage
               units={units}
@@ -1980,6 +3007,40 @@ function LawHubApp() {
           )}
           {view === "library" && (
             <LibraryPageReal
+              mobileHeader={
+                <header className="mlib-head">
+                  <img src="/brand/llb13-law-hub-logo.png" alt="" />
+                  <div>
+                    <h1>Library</h1>
+                    <small>Law Hub • Study tools for law students</small>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Switch light or dark mode"
+                    onClick={toggleSavedTheme}
+                  >
+                    {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+                  </button>
+                  <NotificationBell
+                    userId={userId}
+                    onOpen={() => setPage("discussions")}
+                  />
+                  <button
+                    type="button"
+                    aria-label="My profile"
+                    onClick={() => setPage("account")}
+                  >
+                    <Avatar
+                      initials={profileInitials(
+                        profile.displayName,
+                        userEmail ?? "",
+                      )}
+                      tone="#163A34"
+                      image={profile.avatarUrl}
+                    />
+                  </button>
+                </header>
+              }
               materials={filteredMaterials}
               learnerLevel={profile.learnerLevel}
               isAdmin={isAdmin}
@@ -1987,28 +3048,53 @@ function LawHubApp() {
               openAdmin={() => setView("admin")}
               search={search}
               setSearch={setSearch}
-              openCreate={() => { setMaterialUploadPhase(null); setMaterialFormOpen(true); }}
+              openCreate={() => {
+                setMaterialUploadPhase(null);
+                setMaterialFormOpen(true);
+              }}
               openEdit={setEditingMaterial}
               openReader={openReader}
               openTextbook={(material) => openReader(material, "textbook")}
               onBulkImport={importPastPaperArchive}
               bulkImportBusy={bulkImportBusy}
               bulkImportProgress={bulkImportProgress}
-              onMaterialStatusChange={(updated) => setMaterials((current) => current.map((item) => item.id === updated.id ? updated : item))}
+              onMaterialStatusChange={(updated) =>
+                setMaterials((current) =>
+                  current.map((item) =>
+                    item.id === updated.id ? updated : item,
+                  ),
+                )
+              }
               canDelete={(material) =>
                 isAdmin || (!!userId && material.owner_id === userId)
               }
               onDelete={deleteMaterial}
             />
           )}
-          {view === "reader" && activeMaterial && visibleMaterials.some((material) => material.id === activeMaterial.id) && (
-            <MaterialReader material={activeMaterial} onClose={closeReader} mode={activeReaderMode} />
-          )}
-          {view === "reader" && activeMaterial && !visibleMaterials.some((material) => material.id === activeMaterial.id) && (
-            <div className="card card-pad empty">
-              This material is not shared with your saved study level. Update your level in Account settings if it is incorrect. <button className="material-link" onClick={closeReader}>Back to library</button>
-            </div>
-          )}
+          {view === "reader" &&
+            activeMaterial &&
+            visibleMaterials.some(
+              (material) => material.id === activeMaterial.id,
+            ) && (
+              <MaterialReader
+                material={activeMaterial}
+                onClose={closeReader}
+                mode={activeReaderMode}
+              />
+            )}
+          {view === "reader" &&
+            activeMaterial &&
+            !visibleMaterials.some(
+              (material) => material.id === activeMaterial.id,
+            ) && (
+              <div className="card card-pad empty">
+                This material is not shared with your saved study level. Update
+                your level in Account settings if it is incorrect.{" "}
+                <button className="material-link" onClick={closeReader}>
+                  Back to library
+                </button>
+              </div>
+            )}
           {view === "reader" && !activeMaterial && (
             <div className="card card-pad empty">
               {materials.length
@@ -2022,7 +3108,9 @@ function LawHubApp() {
           {view === "assignments" && (
             <AssignmentsPageReal
               assignments={visibleAssignments}
-              selected={visibleAssignments.find((item) => item.id === selectedAssignment)}
+              selected={visibleAssignments.find(
+                (item) => item.id === selectedAssignment,
+              )}
               selectedId={selectedAssignment}
               setSelected={setSelectedAssignment}
               bump={bumpAssignment}
@@ -2031,20 +3119,32 @@ function LawHubApp() {
             />
           )}
           {view === "course-outline" && (
-            <Suspense fallback={<div className="subheading">Opening course planner…</div>}>
-              <CourseOutlinePage onCreateTodos={async (items) => {
-                const created = await Promise.all(items.map((item) => repository.createTodo(item)));
-                setTodos((current) => [...created, ...current]);
-              }} />
+            <Suspense
+              fallback={
+                <div className="subheading">Opening course planner…</div>
+              }
+            >
+              <CourseOutlinePage
+                onCreateTodos={async (items) => {
+                  const created = await Promise.all(
+                    items.map((item) => repository.createTodo(item)),
+                  );
+                  setTodos((current) => [...created, ...current]);
+                }}
+              />
             </Suspense>
           )}
           {view === "support" && (
-            <Suspense fallback={<div className="subheading">Opening support…</div>}>
+            <Suspense
+              fallback={<div className="subheading">Opening support…</div>}
+            >
               <SupportPage isAdmin={isAdmin} />
             </Suspense>
           )}
           {view === "messages" && (
-            <Suspense fallback={<div className="subheading">Opening messages…</div>}>
+            <Suspense
+              fallback={<div className="subheading">Opening messages…</div>}
+            >
               <MessagesPage />
             </Suspense>
           )}
@@ -2098,9 +3198,37 @@ function LawHubApp() {
               }}
             />
           )}
-          {view === "arena" && <GamesHub materials={visibleMaterials} userId={userId} displayName={profile.displayName || userEmail?.split("@")[0] || "Player"} learnerLevel={profile.learnerLevel} learningPreference={profile.learningPreference} isAdmin={isAdmin} inviteCode={readDebateInviteCode(window.location.search)} />}
-          {view === "daily-quiz" && <DailyQuizPage userId={userId} displayName={profile.displayName || userEmail?.split("@")[0] || "Learner"} learnerLevel={profile.learnerLevel} />}
-          {view === "leaderboard" && <LeaderboardPage userId={userId} displayName={profile.displayName || userEmail?.split("@")[0] || "Learner"} onNavigate={setPage} />}
+          {view === "arena" && (
+            <GamesHub
+              materials={visibleMaterials}
+              userId={userId}
+              displayName={
+                profile.displayName || userEmail?.split("@")[0] || "Player"
+              }
+              learnerLevel={profile.learnerLevel}
+              learningPreference={profile.learningPreference}
+              isAdmin={isAdmin}
+              inviteCode={readDebateInviteCode(window.location.search)}
+            />
+          )}
+          {view === "daily-quiz" && (
+            <DailyQuizPage
+              userId={userId}
+              displayName={
+                profile.displayName || userEmail?.split("@")[0] || "Learner"
+              }
+              learnerLevel={profile.learnerLevel}
+            />
+          )}
+          {view === "leaderboard" && (
+            <LeaderboardPage
+              userId={userId}
+              displayName={
+                profile.displayName || userEmail?.split("@")[0] || "Learner"
+              }
+              onNavigate={setPage}
+            />
+          )}
           {view === "dictionary" && <LegalDictionaryPage />}
           {view === "legal-process" && (
             <>
@@ -2113,7 +3241,11 @@ function LawHubApp() {
             </>
           )}
           {view === "assistant" && (
-            <Suspense fallback={<div className="subheading">Opening the study assistant…</div>}>
+            <Suspense
+              fallback={
+                <div className="subheading">Opening the study assistant…</div>
+              }
+            >
               <PageHeading
                 eyebrow="Your guided study companion"
                 title="Study assistant."
@@ -2136,33 +3268,54 @@ function LawHubApp() {
                 materials={visibleMaterials}
                 units={units}
                 onOpenLibrary={(materialId) => {
-                  const linkedMaterial = materials.find((item) => item.id === materialId);
+                  const linkedMaterial = materials.find(
+                    (item) => item.id === materialId,
+                  );
                   if (linkedMaterial) openReader(linkedMaterial);
                   else setPage("library");
                 }}
                 onAddToLibrary={async (file, title, unit) => {
-                  const libraryTitle = title.replace(/\.[^.]+$/, "").trim() || title;
-                  const duplicate = await findLibraryMaterialDuplicate(file, libraryTitle);
+                  const libraryTitle =
+                    title.replace(/\.[^.]+$/, "").trim() || title;
+                  const duplicate = await findLibraryMaterialDuplicate(
+                    file,
+                    libraryTitle,
+                  );
                   if (duplicate) {
-                    setMaterials((current) => current.some((item) => item.id === duplicate.id) ? current : [duplicate, ...current]);
+                    setMaterials((current) =>
+                      current.some((item) => item.id === duplicate.id)
+                        ? current
+                        : [duplicate, ...current],
+                    );
                     return duplicate;
                   }
-                  const created = await repository.createMaterial({
-                    title: libraryTitle,
-                    author: profile.displayName || undefined,
-                    type: "Past paper",
-                    unit,
-                    topic: "Exam revision",
-                    date: new Date().toISOString().slice(0, 10),
-                    source: "Exam Review",
-                    url: "",
-                  }, file);
+                  const created = await repository.createMaterial(
+                    {
+                      title: libraryTitle,
+                      author: profile.displayName || undefined,
+                      type: "Past paper",
+                      unit,
+                      topic: "Exam revision",
+                      date: new Date().toISOString().slice(0, 10),
+                      source: "Exam Review",
+                      url: "",
+                    },
+                    file,
+                  );
                   setMaterials((current) => [created, ...current]);
                   try {
-                    const indexed = await uploadLibraryMaterial(file, `Past paper · ${unit} · Exam Review`, created.author ?? undefined);
-                    setNotice(`Exam added to the shared Library and AI knowledge (${indexed.chunks} sections).`);
+                    const indexed = await uploadLibraryMaterial(
+                      file,
+                      `Past paper · ${unit} · Exam Review`,
+                      created.author ?? undefined,
+                    );
+                    setNotice(
+                      `Exam added to the shared Library and AI knowledge (${indexed.chunks} sections).`,
+                    );
                   } catch (indexError) {
-                    setNotice(`Exam added to the shared Library, but AI indexing failed: ${indexError instanceof Error ? indexError.message : "try indexing it again from the AI document area."}`);
+                    setNotice(
+                      `Exam added to the shared Library, but AI indexing failed: ${indexError instanceof Error ? indexError.message : "try indexing it again from the AI document area."}`,
+                    );
                   }
                   return created;
                 }}
@@ -2170,7 +3323,9 @@ function LawHubApp() {
             </>
           )}
           {view === "review" && (
-            <Suspense fallback={<div className="subheading">Opening notes review…</div>}>
+            <Suspense
+              fallback={<div className="subheading">Opening notes review…</div>}
+            >
               <PageHeading
                 eyebrow="Research, verify, improve"
                 title="Review your law notes."
@@ -2183,27 +3338,47 @@ function LawHubApp() {
                 initialText={notesReviewSeed?.text}
                 initialTitle={notesReviewSeed?.title}
                 onShareToLibrary={async (file, title, unit) => {
-                  const duplicate = await findLibraryMaterialDuplicate(file, title);
+                  const duplicate = await findLibraryMaterialDuplicate(
+                    file,
+                    title,
+                  );
                   if (duplicate) {
-                    setMaterials((current) => current.some((item) => item.id === duplicate.id) ? current : [duplicate, ...current]);
+                    setMaterials((current) =>
+                      current.some((item) => item.id === duplicate.id)
+                        ? current
+                        : [duplicate, ...current],
+                    );
                     return duplicate;
                   }
-                  const created = await repository.createMaterial({
-                    title,
-                    author: profile.displayName || undefined,
-                    type: "Lecture notes",
-                    unit,
-                    topic: title,
-                    date: new Date().toISOString().slice(0, 10),
-                    source: "LLB13 Notes Review",
-                    url: "",
-                  }, file);
+                  const created = await repository.createMaterial(
+                    {
+                      title,
+                      author: profile.displayName || undefined,
+                      type: "Lecture notes",
+                      unit,
+                      topic: title,
+                      date: new Date().toISOString().slice(0, 10),
+                      source: "LLB13 Notes Review",
+                      url: "",
+                    },
+                    file,
+                  );
                   setMaterials((current) => [created, ...current]);
                   try {
-                    const indexed = await uploadLibraryMaterial(file, `Reviewed study notes · ${unit} · Kenya Law checked`, created.author ?? undefined, [], created.id);
-                    setNotice(`Reviewed notes added to the shared Library and AI knowledge (${indexed.chunks} sections).`);
+                    const indexed = await uploadLibraryMaterial(
+                      file,
+                      `Reviewed study notes · ${unit} · Kenya Law checked`,
+                      created.author ?? undefined,
+                      [],
+                      created.id,
+                    );
+                    setNotice(
+                      `Reviewed notes added to the shared Library and AI knowledge (${indexed.chunks} sections).`,
+                    );
                   } catch (indexError) {
-                    setNotice(`Notes added to the shared Library, but AI indexing failed: ${indexError instanceof Error ? indexError.message : "retry indexing from the AI document area."}`);
+                    setNotice(
+                      `Notes added to the shared Library, but AI indexing failed: ${indexError instanceof Error ? indexError.message : "retry indexing from the AI document area."}`,
+                    );
                   }
                   return created;
                 }}
@@ -2211,17 +3386,30 @@ function LawHubApp() {
             </Suspense>
           )}
           {view === "guide" && (
-            <Suspense fallback={<div className="subheading">Opening guided study…</div>}>
+            <Suspense
+              fallback={<div className="subheading">Opening guided study…</div>}
+            >
               <GuidedStudyPage learnerLevel={profile.learnerLevel} />
             </Suspense>
           )}
           {view === "assignment-helper" && (
-            <Suspense fallback={<div className="subheading">Opening assignment helper…</div>}>
-              <AssignmentHelperPage assignments={visibleAssignments} learnerLevel={profile.learnerLevel} />
+            <Suspense
+              fallback={
+                <div className="subheading">Opening assignment helper…</div>
+              }
+            >
+              <AssignmentHelperPage
+                assignments={visibleAssignments}
+                learnerLevel={profile.learnerLevel}
+              />
             </Suspense>
           )}
           {view === "assignment-review" && (
-            <Suspense fallback={<div className="subheading">Opening assignment review…</div>}>
+            <Suspense
+              fallback={
+                <div className="subheading">Opening assignment review…</div>
+              }
+            >
               <WritingOriginalityPage />
             </Suspense>
           )}
@@ -2236,7 +3424,11 @@ function LawHubApp() {
             </>
           )}
           {view === "opportunities" && (
-            <Suspense fallback={<div className="subheading">Loading career research…</div>}>
+            <Suspense
+              fallback={
+                <div className="subheading">Loading career research…</div>
+              }
+            >
               <CareerResearchPage />
             </Suspense>
           )}
@@ -2258,9 +3450,18 @@ function LawHubApp() {
               <section className="card card-pad subscription-account-link">
                 <div>
                   <strong>Subscription</strong>
-                  <p>View your current plan and upgrade with M-Pesa on the Subscription page.</p>
+                  <p>
+                    View your current plan and upgrade with M-Pesa on the
+                    Subscription page.
+                  </p>
                 </div>
-                <button type="button" className="primary-button" onClick={() => setPage("subscription")}>Open Subscription</button>
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={() => setPage("subscription")}
+                >
+                  Open Subscription
+                </button>
               </section>
               <DataRightsCard email={userEmail ?? ""} setNotice={setNotice} />
               <DeleteAccountCard
@@ -2284,14 +3485,28 @@ function LawHubApp() {
               currentEmail={userEmail ?? ""}
               canManageAdmins={canManageAdmins}
               setNotice={setNotice}
-              onOpenTestApp={() => { startAdminTestSession(); setAdminTestMode(true); setPage("admin-test-app"); }}
+              onOpenTestApp={() => {
+                startAdminTestSession();
+                setAdminTestMode(true);
+                setPage("admin-test-app");
+              }}
             />
           )}
           {view === "admin-test-app" && isAdmin && (
-            <AdminTestApp onExit={() => { setAdminTestMode(false); resetAdminTestSession(); setPage("admin"); }} />
+            <AdminTestApp
+              onExit={() => {
+                setAdminTestMode(false);
+                resetAdminTestSession();
+                setPage("admin");
+              }}
+            />
           )}
           {view === "settings" && isAdmin && (
-            <SettingsPage setNotice={setNotice} design={platformDesign} onDesignChange={changePlatformDesign} />
+            <SettingsPage
+              setNotice={setNotice}
+              design={platformDesign}
+              onDesignChange={changePlatformDesign}
+            />
           )}
           {view === "meeting" && !activeMeeting && (
             <div className="card card-pad empty">
@@ -2319,7 +3534,22 @@ function LawHubApp() {
           {view !== "admin-test-app" && <LegalFooter onNavigate={setPage} />}
         </div>
       </main>
-      {musicQueue.length > 0 && <GlobalMusicPlayer queue={musicQueue} index={musicIndex} playing={musicPlaying} onPlaying={setMusicPlaying} onToggle={() => setMusicPlaying((current) => !current)} onStep={stepMusic} onSelect={(nextIndex) => { setMusicIndex(nextIndex); setMusicPlaying(true); }} onAddQueue={addMusicToQueue} onEnded={() => stepMusic(1)} />}
+      {musicQueue.length > 0 && (
+        <GlobalMusicPlayer
+          queue={musicQueue}
+          index={musicIndex}
+          playing={musicPlaying}
+          onPlaying={setMusicPlaying}
+          onToggle={() => setMusicPlaying((current) => !current)}
+          onStep={stepMusic}
+          onSelect={(nextIndex) => {
+            setMusicIndex(nextIndex);
+            setMusicPlaying(true);
+          }}
+          onAddQueue={addMusicToQueue}
+          onEnded={() => stepMusic(1)}
+        />
+      )}
       {notice && (
         <div className="toast">
           <Check size={15} />
@@ -2338,10 +3568,17 @@ function LawHubApp() {
           university={profile.university}
           uploadPhase={materialUploadPhase}
           onProgress={setMaterialUploadPhase}
-          onClose={() => { setMaterialUploadPhase(null); setMaterialFormOpen(false); }}
+          onClose={() => {
+            setMaterialUploadPhase(null);
+            setMaterialFormOpen(false);
+          }}
           onCreated={async (material, file, extractedText) => {
             try {
-              const created = await repository.createMaterial(material, file, setMaterialUploadPhase);
+              const created = await repository.createMaterial(
+                material,
+                file,
+                setMaterialUploadPhase,
+              );
               setMaterials((current) => [created, ...current]);
               if (file) {
                 try {
@@ -2353,19 +3590,34 @@ function LawHubApp() {
                     created.target_years ?? [],
                     created.id,
                     extractedText,
-                    created.sharing_scope === "university" ? created.university : null,
+                    created.sharing_scope === "university"
+                      ? created.university
+                      : null,
                   );
-                  setNotice(`Material uploaded and added to AI knowledge (${indexed.chunks} sections).`);
+                  setNotice(
+                    `Material uploaded and added to AI knowledge (${indexed.chunks} sections).`,
+                  );
                 } catch (indexError) {
-                  setNotice(`Material uploaded, but AI indexing failed: ${indexError instanceof Error ? indexError.message : "try indexing it again from the AI document area."}`);
+                  setNotice(
+                    `Material uploaded, but AI indexing failed: ${indexError instanceof Error ? indexError.message : "try indexing it again from the AI document area."}`,
+                  );
                 }
               } else {
-                setNotice("Material link added. Upload the readable file if you want it indexed by the AI.");
+                setNotice(
+                  "Material link added. Upload the readable file if you want it indexed by the AI.",
+                );
               }
               setMaterialUploadPhase("complete");
               setMaterialFormOpen(false);
             } catch (error) {
-              setMaterialUploadPhase(error instanceof Error && /already in the Library|duplicate|similar/i.test(error.message) ? "blocked" : "error");
+              setMaterialUploadPhase(
+                error instanceof Error &&
+                  /already in the Library|duplicate|similar/i.test(
+                    error.message,
+                  )
+                  ? "blocked"
+                  : "error",
+              );
               setNotice(
                 error instanceof Error
                   ? error.message
@@ -2386,16 +3638,62 @@ function LawHubApp() {
       )}
       {surveyOpen && userId && (
         <div className="survey-backdrop" role="presentation">
-          <section className="survey-card" role="dialog" aria-modal="true" aria-labelledby="learner-survey-title">
+          <section
+            className="survey-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="learner-survey-title"
+          >
             <span className="eyebrow">Make your workspace yours · 1 of 2</span>
             <h2 id="learner-survey-title">What are you studying?</h2>
-            <p>Choose your programme level. Balanced support is preselected, so you can save your year now and change the support style or study level later in Profile settings.</p>
-            <div className="survey-options">{learnerLevels.map((item) => <button type="button" key={item.id} aria-pressed={surveyLevel === item.id} className={surveyLevel === item.id ? "selected" : ""} onClick={() => setSurveyLevel(item.id)}>{item.label}<span>{item.id === "prefer-not-to-say" ? "We will not infer a course or stage" : "Set relevant study context"}</span></button>)}</div>
+            <p>
+              Choose your programme level. Balanced support is preselected, so
+              you can save your year now and change the support style or study
+              level later in Profile settings.
+            </p>
+            <div className="survey-options">
+              {learnerLevels.map((item) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  aria-pressed={surveyLevel === item.id}
+                  className={surveyLevel === item.id ? "selected" : ""}
+                  onClick={() => setSurveyLevel(item.id)}
+                >
+                  {item.label}
+                  <span>
+                    {item.id === "prefer-not-to-say"
+                      ? "We will not infer a course or stage"
+                      : "Set relevant study context"}
+                  </span>
+                </button>
+              ))}
+            </div>
             <div className="survey-style">
               <span className="eyebrow">2 · How would you like help?</span>
-              <div className="survey-options">{learningPreferences.map((item) => <button type="button" key={item.id} aria-pressed={surveyPreference === item.id} className={surveyPreference === item.id ? "selected" : ""} onClick={() => setSurveyPreference(item.id)}>{item.label}<span>{item.description}</span></button>)}</div>
+              <div className="survey-options">
+                {learningPreferences.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    aria-pressed={surveyPreference === item.id}
+                    className={surveyPreference === item.id ? "selected" : ""}
+                    onClick={() => setSurveyPreference(item.id)}
+                  >
+                    {item.label}
+                    <span>{item.description}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <button type="button" className="primary-button survey-save" disabled={!surveyLevel || !surveyPreference} onClick={() => void saveAdaptationSurvey()}>Save my study settings</button>
+            <button
+              type="button"
+              className="primary-button survey-save"
+              disabled={!surveyLevel || !surveyPreference}
+              onClick={() => void saveAdaptationSurvey()}
+            >
+              Save my study settings
+            </button>
           </section>
         </div>
       )}
@@ -2431,19 +3729,20 @@ const pageLabel = (view: string) =>
     ? "Meeting room"
     : view === "subscription"
       ? "Subscription"
-    : view === "admin"
-      ? "Admin"
-      : view === "account"
-        ? "My profile"
-        : view === "reader"
-          ? "Reading"
-          : view === "unit"
-            ? "Unit"
-            : view === "features"
-              ? "More Features"
-              : view === "more-features"
+      : view === "admin"
+        ? "Admin"
+        : view === "account"
+          ? "My profile"
+          : view === "reader"
+            ? "Reading"
+            : view === "unit"
+              ? "Unit"
+              : view === "features"
                 ? "More Features"
-              : (nav.find((n) => n.id === view)?.label ?? (view === "media" ? "Music & media" : "Settings"));
+                : view === "more-features"
+                  ? "More Features"
+                  : (nav.find((n) => n.id === view)?.label ??
+                    (view === "media" ? "Music & media" : "Settings"));
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="brand">
@@ -2503,7 +3802,11 @@ function NavItem({
     <button className={`nav-item ${active ? "active" : ""}`} onClick={onClick}>
       <Icon />
       <span>{label}</span>
-      {badge > 0 && <b className="nav-unread-badge" aria-label={`${badge} unread`}>{badge > 9 ? "9+" : badge}</b>}
+      {badge > 0 && (
+        <b className="nav-unread-badge" aria-label={`${badge} unread`}>
+          {badge > 9 ? "9+" : badge}
+        </b>
+      )}
     </button>
   );
 }
@@ -2604,18 +3907,34 @@ function Topbar({
       </div>
       <div className="top-actions">
         <InstallButton className="secondary-button install-button" />
-        <button className="icon-button theme-toggle" title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={onToggleTheme}>
+        <button
+          className="icon-button theme-toggle"
+          title={
+            theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+          }
+          aria-label={
+            theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+          }
+          onClick={onToggleTheme}
+        >
           {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
         </button>
         <NotificationBell userId={userId} onOpen={onOpenNotifications} />
         <span className="signed-in-as" title={email}>
           {name || email}
         </span>
-        <button className="icon-button topbar-logout-button" title="Logout" aria-label="Logout" onClick={onSignOut}>
+        <button
+          className="icon-button topbar-logout-button"
+          title="Logout"
+          aria-label="Logout"
+          onClick={onSignOut}
+        >
           <LogOut size={15} />
           <span className="topbar-logout-label">Logout</span>
         </button>
-        <span className="topbar-profile-avatar"><Avatar initials={initials} tone="#163A34" image={image} /></span>
+        <span className="topbar-profile-avatar">
+          <Avatar initials={initials} tone="#163A34" image={image} />
+        </span>
       </div>
     </header>
   );
@@ -3082,16 +4401,14 @@ function AnnouncementPanel({
           .filter((id): id is string => Boolean(id)),
       ]),
     ];
-    const { error: notifyError } = await supabase
-      .from("notifications")
-      .insert(
-        recipients.map((recipient_id) => ({
-          recipient_id,
-          announcement_id: announcement.id,
-          title: title.trim(),
-          body: message.trim(),
-        })),
-      );
+    const { error: notifyError } = await supabase.from("notifications").insert(
+      recipients.map((recipient_id) => ({
+        recipient_id,
+        announcement_id: announcement.id,
+        title: title.trim(),
+        body: message.trim(),
+      })),
+    );
     setTitle("");
     setMessage("");
     setSending(false);
@@ -3449,7 +4766,10 @@ function UnitWorkspacePage({
         </div>
         {!unitDiscussions.length && (
           <div className="empty illustrated-empty">
-            <CartoonIllustration kind="messages" label="An empty conversation board" />
+            <CartoonIllustration
+              kind="messages"
+              label="An empty conversation board"
+            />
             No discussions have been added for this unit yet.
           </div>
         )}
@@ -3467,7 +4787,9 @@ function MaterialReader({
   onClose: () => void;
   mode?: "preview" | "textbook";
 }) {
-  return <BookReader material={material} onClose={onClose} initialMode={mode} />;
+  return (
+    <BookReader material={material} onClose={onClose} initialMode={mode} />
+  );
 }
 
 function TodoPage({
@@ -3570,30 +4892,74 @@ function TodoPage({
 }
 
 function PublicPlaylistPage() {
-  const playlistId = window.location.pathname.split("/").filter(Boolean)[1] || "";
+  const playlistId =
+    window.location.pathname.split("/").filter(Boolean)[1] || "";
   const [playlist, setPlaylist] = useState<YouTubePlaylist | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!playlistId) { setError("Playlist link is incomplete."); return; }
-    void loadPublicYouTubePlaylist(playlistId).then(setPlaylist).catch((reason) => setError(reason instanceof Error ? reason.message : "Could not load this playlist."));
+    if (!playlistId) {
+      setError("Playlist link is incomplete.");
+      return;
+    }
+    void loadPublicYouTubePlaylist(playlistId)
+      .then(setPlaylist)
+      .catch((reason) =>
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "Could not load this playlist.",
+        ),
+      );
   }, [playlistId]);
-  return <main className="public-playlist-page">
-    <div className="public-playlist-shell">
-      <p className="eyebrow">Law Hub public media</p>
-      <h1>{playlist?.title || "Emmanuels playlist"}</h1>
-      <p className="subheading">Anyone can listen to this playlist. Select play on any song below.</p>
-      {error && <div className="connection-error">{error}</div>}
-      {!playlist && !error && <p className="field-hint">Loading playlist…</p>}
-      {playlist && <div className="public-playlist-list">{playlist.items.map((item, index) => {
-        const id = youtubeVideoId(item.url);
-        return <article className="public-playlist-item" key={item.id}>
-          <div><span className="chip">{index + 1}</span><strong>{item.title}</strong></div>
-          {id ? <iframe src={`https://www.youtube.com/embed/${id}?rel=0&playsinline=1`} title={item.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen /> : <a className="primary-button" href={safeUrl(item.url) || undefined} target="_blank" rel="noreferrer">Open song</a>}
-        </article>;
-      })}</div>}
-      {playlist?.items.length === 0 && <div className="empty">This playlist has no songs yet.</div>}
-    </div>
-  </main>;
+  return (
+    <main className="public-playlist-page">
+      <div className="public-playlist-shell">
+        <p className="eyebrow">Law Hub public media</p>
+        <h1>{playlist?.title || "Emmanuels playlist"}</h1>
+        <p className="subheading">
+          Anyone can listen to this playlist. Select play on any song below.
+        </p>
+        {error && <div className="connection-error">{error}</div>}
+        {!playlist && !error && <p className="field-hint">Loading playlist…</p>}
+        {playlist && (
+          <div className="public-playlist-list">
+            {playlist.items.map((item, index) => {
+              const id = youtubeVideoId(item.url);
+              return (
+                <article className="public-playlist-item" key={item.id}>
+                  <div>
+                    <span className="chip">{index + 1}</span>
+                    <strong>{item.title}</strong>
+                  </div>
+                  {id ? (
+                    <iframe
+                      src={`https://www.youtube.com/embed/${id}?rel=0&playsinline=1`}
+                      title={item.title}
+                      loading="lazy"
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <a
+                      className="primary-button"
+                      href={safeUrl(item.url) || undefined}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open song
+                    </a>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+        {playlist?.items.length === 0 && (
+          <div className="empty">This playlist has no songs yet.</div>
+        )}
+      </div>
+    </main>
+  );
 }
 
 let youtubeApiPromise: Promise<any> | null = null;
@@ -3602,22 +4968,52 @@ function loadYouTubeApi() {
   if (youtubeApiPromise) return youtubeApiPromise;
   youtubeApiPromise = new Promise((resolve, reject) => {
     let settled = false;
-    const finish = (value: any) => { if (!settled) { settled = true; window.clearInterval(poll); window.clearTimeout(timeout); resolve(value); } };
-    const fail = (error: Error) => { if (!settled) { settled = true; window.clearInterval(poll); window.clearTimeout(timeout); youtubeApiPromise = null; reject(error); } };
+    const finish = (value: any) => {
+      if (!settled) {
+        settled = true;
+        window.clearInterval(poll);
+        window.clearTimeout(timeout);
+        resolve(value);
+      }
+    };
+    const fail = (error: Error) => {
+      if (!settled) {
+        settled = true;
+        window.clearInterval(poll);
+        window.clearTimeout(timeout);
+        youtubeApiPromise = null;
+        reject(error);
+      }
+    };
     const existing = document.getElementById("youtube-iframe-api");
     const previous = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
       previous?.();
       if (window.YT?.Player) finish(window.YT);
     };
-    const poll = window.setInterval(() => { if (window.YT?.Player) finish(window.YT); }, 100);
-    const timeout = window.setTimeout(() => fail(new Error("YouTube did not finish loading. Check your connection or open the video directly on YouTube.")), 12000);
+    const poll = window.setInterval(() => {
+      if (window.YT?.Player) finish(window.YT);
+    }, 100);
+    const timeout = window.setTimeout(
+      () =>
+        fail(
+          new Error(
+            "YouTube did not finish loading. Check your connection or open the video directly on YouTube.",
+          ),
+        ),
+      12000,
+    );
     if (!existing) {
       const script = document.createElement("script");
       script.id = "youtube-iframe-api";
       script.src = "https://www.youtube.com/iframe_api";
       script.async = true;
-      script.onerror = () => fail(new Error("YouTube could not load in this browser. Open the video directly on YouTube."));
+      script.onerror = () =>
+        fail(
+          new Error(
+            "YouTube could not load in this browser. Open the video directly on YouTube.",
+          ),
+        );
       document.head.appendChild(script);
     }
   });
@@ -3658,15 +5054,44 @@ function GlobalMusicPlayer({
     const saved = Number(localStorage.getItem("g13-music-volume"));
     return Number.isFinite(saved) ? Math.max(0, Math.min(1, saved)) : 0.8;
   });
-  const [minimized, setMinimized] = useState(() => localStorage.getItem("g13-music-minimized") === "true");
+  const [minimized, setMinimized] = useState(
+    () => localStorage.getItem("g13-music-minimized") === "true",
+  );
   const [panel, setPanel] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem("g13-music-panel") || "null");
-      return { left: Number(saved?.left) || Math.max(12, window.innerWidth - 560), top: Number(saved?.top) || Math.max(12, window.innerHeight - 110), width: Number(saved?.width) || 520, height: Number(saved?.height) || 74 };
-    } catch { return { left: 24, top: Math.max(12, window.innerHeight - 110), width: 520, height: 74 }; }
+      const saved = JSON.parse(
+        localStorage.getItem("g13-music-panel") || "null",
+      );
+      return {
+        left: Number(saved?.left) || Math.max(12, window.innerWidth - 560),
+        top: Number(saved?.top) || Math.max(12, window.innerHeight - 110),
+        width: Number(saved?.width) || 520,
+        height: Number(saved?.height) || 74,
+      };
+    } catch {
+      return {
+        left: 24,
+        top: Math.max(12, window.innerHeight - 110),
+        width: 520,
+        height: 74,
+      };
+    }
   });
-  const dragRef = useRef<{ pointerId: number; x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
-  const resizeRef = useRef<{ pointerId: number; x: number; y: number; width: number; height: number } | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    moved: boolean;
+  } | null>(null);
+  const resizeRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   useEffect(() => {
     localStorage.setItem("g13-music-panel", JSON.stringify(panel));
@@ -3700,22 +5125,50 @@ function GlobalMusicPlayer({
     });
     mediaSession.setActionHandler("nexttrack", () => onStep(1));
     mediaSession.setActionHandler("seekto", (details) => {
-      if (typeof details?.seekTime === "number" && audioRef.current) audioRef.current.currentTime = details.seekTime;
+      if (typeof details?.seekTime === "number" && audioRef.current)
+        audioRef.current.currentTime = details.seekTime;
     });
     mediaSession.setActionHandler("seekbackward", () => {
-      if (audioRef.current) audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+      if (audioRef.current)
+        audioRef.current.currentTime = Math.max(
+          0,
+          audioRef.current.currentTime - 10,
+        );
     });
     mediaSession.setActionHandler("seekforward", () => {
-      if (audioRef.current) audioRef.current.currentTime = Math.min(audioRef.current.duration || Infinity, audioRef.current.currentTime + 10);
+      if (audioRef.current)
+        audioRef.current.currentTime = Math.min(
+          audioRef.current.duration || Infinity,
+          audioRef.current.currentTime + 10,
+        );
     });
     return () => {
-      for (const action of ["play", "pause", "previoustrack", "nexttrack", "seekto", "seekbackward", "seekforward"]) {
-        try { mediaSession.setActionHandler(action, null); } catch { /* Some browsers do not support every action. */ }
+      for (const action of [
+        "play",
+        "pause",
+        "previoustrack",
+        "nexttrack",
+        "seekto",
+        "seekbackward",
+        "seekforward",
+      ]) {
+        try {
+          mediaSession.setActionHandler(action, null);
+        } catch {
+          /* Some browsers do not support every action. */
+        }
       }
       mediaSession.metadata = null;
       mediaSession.playbackState = "none";
     };
-  }, [current?.id, current?.kind, current?.title, current?.source, onPlaying, onStep]);
+  }, [
+    current?.id,
+    current?.kind,
+    current?.title,
+    current?.source,
+    onPlaying,
+    onStep,
+  ]);
   useEffect(() => {
     const mediaSession = (navigator as LawHubMediaNavigator).mediaSession;
     const audio = audioRef.current;
@@ -3724,8 +5177,14 @@ function GlobalMusicPlayer({
     const updatePosition = () => {
       if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
       try {
-        mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate || 1 });
-      } catch { /* Ignore transient position updates while a track is changing. */ }
+        mediaSession.setPositionState({
+          duration: audio.duration,
+          position: Math.min(audio.currentTime, audio.duration),
+          playbackRate: audio.playbackRate || 1,
+        });
+      } catch {
+        /* Ignore transient position updates while a track is changing. */
+      }
     };
     audio.addEventListener("timeupdate", updatePosition);
     audio.addEventListener("durationchange", updatePosition);
@@ -3740,23 +5199,97 @@ function GlobalMusicPlayer({
   useEffect(() => {
     const move = (event: PointerEvent) => {
       if (dragRef.current && event.pointerId === dragRef.current.pointerId) {
-        if (!event.buttons) { dragRef.current = null; return; }
+        if (!event.buttons) {
+          dragRef.current = null;
+          return;
+        }
         const drag = dragRef.current;
-        drag.moved = drag.moved || Math.abs(event.clientX - drag.x) > 3 || Math.abs(event.clientY - drag.y) > 3;
-        setPanel((value) => ({ ...value, left: Math.max(8, Math.min(window.innerWidth - Math.min(value.width, window.innerWidth - 16) - 8, drag.left + event.clientX - drag.x)), top: Math.max(8, Math.min(window.innerHeight - Math.min(value.height, window.innerHeight - 16) - 8, drag.top + event.clientY - drag.y)) }));
+        drag.moved =
+          drag.moved ||
+          Math.abs(event.clientX - drag.x) > 3 ||
+          Math.abs(event.clientY - drag.y) > 3;
+        setPanel((value) => ({
+          ...value,
+          left: Math.max(
+            8,
+            Math.min(
+              window.innerWidth -
+                Math.min(value.width, window.innerWidth - 16) -
+                8,
+              drag.left + event.clientX - drag.x,
+            ),
+          ),
+          top: Math.max(
+            8,
+            Math.min(
+              window.innerHeight -
+                Math.min(value.height, window.innerHeight - 16) -
+                8,
+              drag.top + event.clientY - drag.y,
+            ),
+          ),
+        }));
       }
-      if (resizeRef.current && event.pointerId === resizeRef.current.pointerId) {
+      if (
+        resizeRef.current &&
+        event.pointerId === resizeRef.current.pointerId
+      ) {
         const resize = resizeRef.current;
-        setPanel((value) => ({ ...value, width: Math.max(300, Math.min(window.innerWidth - value.left - 8, resize.width + event.clientX - resize.x)), height: Math.max(58, Math.min(window.innerHeight - value.top - 8, resize.height + event.clientY - resize.y)) }));
+        setPanel((value) => ({
+          ...value,
+          width: Math.max(
+            300,
+            Math.min(
+              window.innerWidth - value.left - 8,
+              resize.width + event.clientX - resize.x,
+            ),
+          ),
+          height: Math.max(
+            58,
+            Math.min(
+              window.innerHeight - value.top - 8,
+              resize.height + event.clientY - resize.y,
+            ),
+          ),
+        }));
       }
     };
-    const stop = () => { dragRef.current = null; resizeRef.current = null; };
+    const stop = () => {
+      dragRef.current = null;
+      resizeRef.current = null;
+    };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", stop);
-    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", stop); };
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+    };
   }, []);
-  const beginDrag = (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture?.(event.pointerId); dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: panel.left, top: panel.top, moved: false }; };
-  const beginResize = (event: React.PointerEvent<HTMLButtonElement>) => { event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture?.(event.pointerId); resizeRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, width: panel.width, height: panel.height }; };
+  const beginDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    dragRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      left: panel.left,
+      top: panel.top,
+      moved: false,
+    };
+  };
+  const beginResize = (event: React.PointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    resizeRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      width: panel.width,
+      height: panel.height,
+    };
+  };
 
   useEffect(() => {
     if (!current || current.kind !== "audio") return;
@@ -3772,23 +5305,53 @@ function GlobalMusicPlayer({
     if (!current || current.kind !== "youtube" || !current.youtubeId) return;
     let active = true;
     setYoutubeError("");
-    void loadYouTubeApi().then((YT) => {
-      if (!active || !youtubeContainerRef.current || !YT?.Player) return;
-      youtubePlayerRef.current?.destroy();
-      youtubePlayerRef.current = new YT.Player(youtubeContainerRef.current, {
-        videoId: current.youtubeId,
-        playerVars: { autoplay: playing ? 1 : 0, controls: 1, playsinline: 1, rel: 0, modestbranding: 1, origin: window.location.origin },
-        events: {
-          onReady: (event: any) => { event.target.getIframe?.().setAttribute("allow", "autoplay; encrypted-media; picture-in-picture"); event.target.setVolume(Math.round(volume * 100)); if (playing) event.target.playVideo(); },
-          onStateChange: (event: any) => {
-            if (event.data === 0) onEnded();
-            if (event.data === 1) onPlaying(true);
-            if (event.data === 2) onPlaying(false);
+    void loadYouTubeApi()
+      .then((YT) => {
+        if (!active || !youtubeContainerRef.current || !YT?.Player) return;
+        youtubePlayerRef.current?.destroy();
+        youtubePlayerRef.current = new YT.Player(youtubeContainerRef.current, {
+          videoId: current.youtubeId,
+          playerVars: {
+            autoplay: playing ? 1 : 0,
+            controls: 1,
+            playsinline: 1,
+            rel: 0,
+            modestbranding: 1,
+            origin: window.location.origin,
           },
-          onError: (event: any) => { onPlaying(false); setYoutubeError("YouTube could not play this video here. Try another video or open it directly on YouTube."); },
-        },
+          events: {
+            onReady: (event: any) => {
+              event.target
+                .getIframe?.()
+                .setAttribute(
+                  "allow",
+                  "autoplay; encrypted-media; picture-in-picture",
+                );
+              event.target.setVolume(Math.round(volume * 100));
+              if (playing) event.target.playVideo();
+            },
+            onStateChange: (event: any) => {
+              if (event.data === 0) onEnded();
+              if (event.data === 1) onPlaying(true);
+              if (event.data === 2) onPlaying(false);
+            },
+            onError: (event: any) => {
+              onPlaying(false);
+              setYoutubeError(
+                "YouTube could not play this video here. Try another video or open it directly on YouTube.",
+              );
+            },
+          },
+        });
+      })
+      .catch((error) => {
+        if (active) {
+          onPlaying(false);
+          setYoutubeError(
+            error instanceof Error ? error.message : "YouTube could not load.",
+          );
+        }
       });
-    }).catch((error) => { if (active) { onPlaying(false); setYoutubeError(error instanceof Error ? error.message : "YouTube could not load."); } });
     return () => {
       active = false;
       youtubePlayerRef.current?.destroy();
@@ -3800,7 +5363,8 @@ function GlobalMusicPlayer({
     if (!current) return;
     const syncPlayback = () => {
       if (current.kind === "audio") {
-        if (playing) void audioRef.current?.play().catch(() => onPlaying(false));
+        if (playing)
+          void audioRef.current?.play().catch(() => onPlaying(false));
         else audioRef.current?.pause();
       } else if (youtubePlayerRef.current) {
         if (playing) youtubePlayerRef.current.playVideo();
@@ -3813,18 +5377,205 @@ function GlobalMusicPlayer({
   }, [playing, current?.kind, current?.id]);
 
   return (
-    <div className={`global-music-player ${minimized ? "is-minimized" : ""}`} style={{ left: panel.left, top: panel.top, width: minimized ? "auto" : panel.width, minHeight: minimized ? 0 : panel.height }} role="region" aria-label="Global music player">
-      <button type="button" className="music-drag-handle" aria-label="Move music player" title="Drag to move music player" onPointerDown={beginDrag} onClick={(event) => event.preventDefault()}><Grip size={15} /></button>
-      <button type="button" className="music-minimize-top-button" aria-label={minimized ? "Open music player" : "Minimize music player"} title={minimized ? "Open music player" : "Minimize music player"} onClick={() => setMinimized((value) => !value)}>{minimized ? <Maximize2 size={15} /> : <Minimize2 size={15} />}<span>{minimized ? "Open player" : "Minimize"}</span></button>
+    <div
+      className={`global-music-player ${minimized ? "is-minimized" : ""}`}
+      style={{
+        left: panel.left,
+        top: panel.top,
+        width: minimized ? "auto" : panel.width,
+        minHeight: minimized ? 0 : panel.height,
+      }}
+      role="region"
+      aria-label="Global music player"
+    >
+      <button
+        type="button"
+        className="music-drag-handle"
+        aria-label="Move music player"
+        title="Drag to move music player"
+        onPointerDown={beginDrag}
+        onClick={(event) => event.preventDefault()}
+      >
+        <Grip size={15} />
+      </button>
+      <button
+        type="button"
+        className="music-minimize-top-button"
+        aria-label={minimized ? "Open music player" : "Minimize music player"}
+        title={minimized ? "Open music player" : "Minimize music player"}
+        onClick={() => setMinimized((value) => !value)}
+      >
+        {minimized ? <Maximize2 size={15} /> : <Minimize2 size={15} />}
+        <span>{minimized ? "Open player" : "Minimize"}</span>
+      </button>
       <Music2 size={18} />
-      {!minimized && <div className="global-music-meta"><strong>{current?.title}</strong><span>{current?.source} · {index + 1} of {queue.length}</span></div>}
-      <button className="music-control" aria-label="Previous track" onClick={() => onStep(-1)}><SkipBack size={16} /></button>
-      <button className="music-control music-play" aria-label={playing ? "Pause" : "Play"} onClick={onToggle}>{playing ? <Pause size={16} /> : <Play size={16} />}</button>
-      <button className="music-control" aria-label="Next track" onClick={() => onStep(1)}><SkipForward size={16} /></button>
-      {!minimized && <details className="music-queue-details"><summary>Queue ({queue.length})</summary><button type="button" className="music-queue-add-button" aria-label="Add song to queue" title="Add song to queue" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setShowQueueAdd((value) => !value); setQueueAddError(""); }}><Plus size={14} /> Add</button><div>{showQueueAdd && <form className="music-queue-add-form" onSubmit={(event) => { event.preventDefault(); const youtubeId = youtubeVideoId(queueUrl.trim()); if (!youtubeId || !queueTitle.trim()) { setQueueAddError("Enter a title and a valid YouTube URL."); return; } onAddQueue([{ id: `youtube-${youtubeId}-${Date.now()}`, title: queueTitle.trim(), url: queueUrl.trim(), source: "YouTube queue", kind: "youtube", youtubeId }]); setQueueTitle(""); setQueueUrl(""); setShowQueueAdd(false); }}><input aria-label="Song title" placeholder="Song title" value={queueTitle} onChange={(event) => setQueueTitle(event.target.value)} /><input aria-label="YouTube URL" placeholder="YouTube URL" value={queueUrl} onChange={(event) => setQueueUrl(event.target.value)} />{queueAddError && <small>{queueAddError}</small>}<button type="submit">Add song</button></form>}{queue.map((track, trackIndex) => <button type="button" key={track.id} className={trackIndex === index ? "active" : ""} onClick={() => onSelect(trackIndex)}>{track.title}</button>)}</div></details>}
-      {!minimized && <label className="music-volume" title={`Volume ${Math.round(volume * 100)}%`}><span className="sr-only">Volume</span><button type="button" className="music-control" aria-label={volume === 0 ? "Unmute" : "Mute"} onClick={() => setVolume((value) => value === 0 ? 0.8 : 0)}>{volume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}</button><input aria-label="Volume" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => setVolume(Number(event.target.value))} /><span>{Math.round(volume * 100)}%</span></label>}
-      <div className="music-media" aria-hidden={minimized}>{current?.kind === "audio" ? <audio ref={audioRef} controls onPlay={() => onPlaying(true)} onPause={() => onPlaying(false)} onEnded={onEnded} /> : <><div ref={youtubeContainerRef} className="global-youtube-player" aria-label="YouTube player" />{youtubeError && <a className="youtube-fallback-link" href={safeUrl(current.url) || undefined} target="_blank" rel="noreferrer">Open on YouTube</a>}</>}</div>
-      {!minimized && <button type="button" className="music-resize-handle" aria-label="Resize music player" onPointerDown={beginResize} onClick={(event) => event.preventDefault()}>↘</button>}
+      {!minimized && (
+        <div className="global-music-meta">
+          <strong>{current?.title}</strong>
+          <span>
+            {current?.source} · {index + 1} of {queue.length}
+          </span>
+        </div>
+      )}
+      <button
+        className="music-control"
+        aria-label="Previous track"
+        onClick={() => onStep(-1)}
+      >
+        <SkipBack size={16} />
+      </button>
+      <button
+        className="music-control music-play"
+        aria-label={playing ? "Pause" : "Play"}
+        onClick={onToggle}
+      >
+        {playing ? <Pause size={16} /> : <Play size={16} />}
+      </button>
+      <button
+        className="music-control"
+        aria-label="Next track"
+        onClick={() => onStep(1)}
+      >
+        <SkipForward size={16} />
+      </button>
+      {!minimized && (
+        <details className="music-queue-details">
+          <summary>Queue ({queue.length})</summary>
+          <button
+            type="button"
+            className="music-queue-add-button"
+            aria-label="Add song to queue"
+            title="Add song to queue"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setShowQueueAdd((value) => !value);
+              setQueueAddError("");
+            }}
+          >
+            <Plus size={14} /> Add
+          </button>
+          <div>
+            {showQueueAdd && (
+              <form
+                className="music-queue-add-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const youtubeId = youtubeVideoId(queueUrl.trim());
+                  if (!youtubeId || !queueTitle.trim()) {
+                    setQueueAddError("Enter a title and a valid YouTube URL.");
+                    return;
+                  }
+                  onAddQueue([
+                    {
+                      id: `youtube-${youtubeId}-${Date.now()}`,
+                      title: queueTitle.trim(),
+                      url: queueUrl.trim(),
+                      source: "YouTube queue",
+                      kind: "youtube",
+                      youtubeId,
+                    },
+                  ]);
+                  setQueueTitle("");
+                  setQueueUrl("");
+                  setShowQueueAdd(false);
+                }}
+              >
+                <input
+                  aria-label="Song title"
+                  placeholder="Song title"
+                  value={queueTitle}
+                  onChange={(event) => setQueueTitle(event.target.value)}
+                />
+                <input
+                  aria-label="YouTube URL"
+                  placeholder="YouTube URL"
+                  value={queueUrl}
+                  onChange={(event) => setQueueUrl(event.target.value)}
+                />
+                {queueAddError && <small>{queueAddError}</small>}
+                <button type="submit">Add song</button>
+              </form>
+            )}
+            {queue.map((track, trackIndex) => (
+              <button
+                type="button"
+                key={track.id}
+                className={trackIndex === index ? "active" : ""}
+                onClick={() => onSelect(trackIndex)}
+              >
+                {track.title}
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
+      {!minimized && (
+        <label
+          className="music-volume"
+          title={`Volume ${Math.round(volume * 100)}%`}
+        >
+          <span className="sr-only">Volume</span>
+          <button
+            type="button"
+            className="music-control"
+            aria-label={volume === 0 ? "Unmute" : "Mute"}
+            onClick={() => setVolume((value) => (value === 0 ? 0.8 : 0))}
+          >
+            {volume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          </button>
+          <input
+            aria-label="Volume"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={volume}
+            onChange={(event) => setVolume(Number(event.target.value))}
+          />
+          <span>{Math.round(volume * 100)}%</span>
+        </label>
+      )}
+      <div className="music-media" aria-hidden={minimized}>
+        {current?.kind === "audio" ? (
+          <audio
+            ref={audioRef}
+            controls
+            onPlay={() => onPlaying(true)}
+            onPause={() => onPlaying(false)}
+            onEnded={onEnded}
+          />
+        ) : (
+          <>
+            <div
+              ref={youtubeContainerRef}
+              className="global-youtube-player"
+              aria-label="YouTube player"
+            />
+            {youtubeError && (
+              <a
+                className="youtube-fallback-link"
+                href={safeUrl(current.url) || undefined}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open on YouTube
+              </a>
+            )}
+          </>
+        )}
+      </div>
+      {!minimized && (
+        <button
+          type="button"
+          className="music-resize-handle"
+          aria-label="Resize music player"
+          onPointerDown={beginResize}
+          onClick={(event) => event.preventDefault()}
+        >
+          ↘
+        </button>
+      )}
     </div>
   );
 }
@@ -3856,7 +5607,9 @@ function MediaPage({
   const [imagePrompt, setImagePrompt] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
   const [imageNote, setImageNote] = useState("");
-  const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
+  const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(
+    null,
+  );
   const [imageSourceData, setImageSourceData] = useState<string | null>(null);
   const [imageSourceMime, setImageSourceMime] = useState("image/png");
   const [imageSourceName, setImageSourceName] = useState("");
@@ -3865,13 +5618,17 @@ function MediaPage({
   const [videoPrompt, setVideoPrompt] = useState("");
   const [videoBusy, setVideoBusy] = useState(false);
   const [videoNote, setVideoNote] = useState("");
-  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
+  const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(
+    null,
+  );
   const [checkingVideoId, setCheckingVideoId] = useState<string | null>(null);
   const [localTracks, setLocalTracks] = useState<PlayerTrack[]>([]);
   const [youtubeQuery, setYoutubeQuery] = useState("");
   const [youtubeResults, setYoutubeResults] = useState<PlayerTrack[]>([]);
   const [youtubeNote, setYoutubeNote] = useState("");
-  const [savedPlaylist, setSavedPlaylist] = useState<YouTubePlaylist | null>(null);
+  const [savedPlaylist, setSavedPlaylist] = useState<YouTubePlaylist | null>(
+    null,
+  );
   const [playlistTitle, setPlaylistTitle] = useState("");
   const [playlistUrl, setPlaylistUrl] = useState("");
   const [playlistNote, setPlaylistNote] = useState("");
@@ -3881,27 +5638,88 @@ function MediaPage({
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const change = (key: keyof typeof form, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
-  useEffect(() => { void loadYouTubePlaylist().then(setSavedPlaylist).catch((error) => setPlaylistNote(error instanceof Error ? error.message : "Could not load saved playlist.")); }, []);
+  useEffect(() => {
+    void loadYouTubePlaylist()
+      .then(setSavedPlaylist)
+      .catch((error) =>
+        setPlaylistNote(
+          error instanceof Error
+            ? error.message
+            : "Could not load saved playlist.",
+        ),
+      );
+  }, []);
   const addPlaylistSong = async (event: React.FormEvent) => {
     event.preventDefault();
     const id = youtubeVideoId(playlistUrl.trim());
-    if (!savedPlaylist || !playlistTitle.trim() || !id) { setPlaylistNote("Enter a song title and a valid YouTube video URL."); return; }
-    try { const item = await addYouTubeItem(savedPlaylist.id, playlistTitle, playlistUrl); setSavedPlaylist((current) => current ? { ...current, items: [...current.items, item] } : current); onAddQueue([{ id: `youtube-${id}`, title: item.title, url: item.url, source: "YouTube playlist", kind: "youtube", youtubeId: id }]); setPlaylistTitle(""); setPlaylistUrl(""); setPlaylistNote("Song added. It is now in your playlist and queue."); } catch (error) { setPlaylistNote(error instanceof Error ? error.message : "Could not add song."); }
+    if (!savedPlaylist || !playlistTitle.trim() || !id) {
+      setPlaylistNote("Enter a song title and a valid YouTube video URL.");
+      return;
+    }
+    try {
+      const item = await addYouTubeItem(
+        savedPlaylist.id,
+        playlistTitle,
+        playlistUrl,
+      );
+      setSavedPlaylist((current) =>
+        current ? { ...current, items: [...current.items, item] } : current,
+      );
+      onAddQueue([
+        {
+          id: `youtube-${id}`,
+          title: item.title,
+          url: item.url,
+          source: "YouTube playlist",
+          kind: "youtube",
+          youtubeId: id,
+        },
+      ]);
+      setPlaylistTitle("");
+      setPlaylistUrl("");
+      setPlaylistNote("Song added. It is now in your playlist and queue.");
+    } catch (error) {
+      setPlaylistNote(
+        error instanceof Error ? error.message : "Could not add song.",
+      );
+    }
   };
   const setPlaylistPublic = async (isPublic: boolean) => {
     if (!savedPlaylist || playlistBusy) return;
     setPlaylistBusy(true);
     try {
-      const updated = await updateYouTubePlaylist({ id: savedPlaylist.id, title: "Emmanuels playlist", is_public: isPublic });
-      setSavedPlaylist((current) => current ? { ...current, ...updated } : current);
-      setPlaylistNote(isPublic ? `Emmanuels playlist is public. Share this link: ${playlistLink(savedPlaylist.id)}` : "Playlist is private again.");
-    } catch (error) { setPlaylistNote(error instanceof Error ? error.message : "Could not update playlist visibility."); }
-    finally { setPlaylistBusy(false); }
+      const updated = await updateYouTubePlaylist({
+        id: savedPlaylist.id,
+        title: "Emmanuels playlist",
+        is_public: isPublic,
+      });
+      setSavedPlaylist((current) =>
+        current ? { ...current, ...updated } : current,
+      );
+      setPlaylistNote(
+        isPublic
+          ? `Emmanuels playlist is public. Share this link: ${playlistLink(savedPlaylist.id)}`
+          : "Playlist is private again.",
+      );
+    } catch (error) {
+      setPlaylistNote(
+        error instanceof Error
+          ? error.message
+          : "Could not update playlist visibility.",
+      );
+    } finally {
+      setPlaylistBusy(false);
+    }
   };
   const downloadPlaylist = (format: "txt" | "json") => {
     if (!savedPlaylist?.items.length) return;
-    const body = format === "json" ? youtubePlaylistExportJson(savedPlaylist) : youtubePlaylistExportText(savedPlaylist);
-    const blob = new Blob([body], { type: format === "json" ? "application/json" : "text/plain;charset=utf-8" });
+    const body =
+      format === "json"
+        ? youtubePlaylistExportJson(savedPlaylist)
+        : youtubePlaylistExportText(savedPlaylist);
+    const blob = new Blob([body], {
+      type: format === "json" ? "application/json" : "text/plain;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -3914,7 +5732,12 @@ function MediaPage({
     if (!savedPlaylist?.items.length) return;
     const text = `${savedPlaylist.title}\n${playlistLink(savedPlaylist.id)}\n\n${youtubePlaylistExportText(savedPlaylist)}`;
     try {
-      if (navigator.share) await navigator.share({ title: savedPlaylist.title, text, url: playlistLink(savedPlaylist.id) });
+      if (navigator.share)
+        await navigator.share({
+          title: savedPlaylist.title,
+          text,
+          url: playlistLink(savedPlaylist.id),
+        });
       else {
         await navigator.clipboard.writeText(text);
         setPlaylistNote("Playlist copied to your clipboard.");
@@ -3925,21 +5748,30 @@ function MediaPage({
         await navigator.clipboard.writeText(text);
         setPlaylistNote("Playlist copied to your clipboard.");
       } catch {
-        setPlaylistNote("Sharing is unavailable here. Download the TXT or JSON export instead.");
+        setPlaylistNote(
+          "Sharing is unavailable here. Download the TXT or JSON export instead.",
+        );
       }
     }
   };
 
   const addLocalTracks = (files: FileList | null) => {
     if (!files?.length) return;
-    const tracks = Array.from(files).filter((file) => file.type.startsWith("audio/")).map((file) => ({
-      id: `${file.name}-${file.lastModified}-${file.size}`,
-      title: file.name.replace(/\.[^.]+$/, ""),
-      url: URL.createObjectURL(file),
-      source: "This device",
-      kind: "audio" as const,
-    }));
-    const next = [...localTracks, ...tracks.filter((track) => !localTracks.some((item) => item.id === track.id))];
+    const tracks = Array.from(files)
+      .filter((file) => file.type.startsWith("audio/"))
+      .map((file) => ({
+        id: `${file.name}-${file.lastModified}-${file.size}`,
+        title: file.name.replace(/\.[^.]+$/, ""),
+        url: URL.createObjectURL(file),
+        source: "This device",
+        kind: "audio" as const,
+      }));
+    const next = [
+      ...localTracks,
+      ...tracks.filter(
+        (track) => !localTracks.some((item) => item.id === track.id),
+      ),
+    ];
     setLocalTracks(next);
     onPlayQueue(next, 0);
   };
@@ -3950,7 +5782,14 @@ function MediaPage({
     if (!query) return;
     const directId = youtubeVideoId(query);
     if (directId) {
-      const track = { id: `youtube-${directId}`, title: "YouTube track", url: `https://www.youtube.com/watch?v=${directId}`, source: "YouTube", kind: "youtube" as const, youtubeId: directId };
+      const track = {
+        id: `youtube-${directId}`,
+        title: "YouTube track",
+        url: `https://www.youtube.com/watch?v=${directId}`,
+        source: "YouTube",
+        kind: "youtube" as const,
+        youtubeId: directId,
+      };
       setYoutubeResults([track]);
       onPlayQueue([track], 0);
       setYoutubeNote("YouTube track added to the global queue.");
@@ -3958,44 +5797,108 @@ function MediaPage({
     }
     const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY?.trim();
     if (!apiKey) {
-      window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, "_blank", "noopener,noreferrer");
-      setYoutubeNote("Search opened on YouTube. Choose a video, copy its URL, then paste it here to add it to the global queue.");
+      window.open(
+        `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
+        "_blank",
+        "noopener,noreferrer",
+      );
+      setYoutubeNote(
+        "Search opened on YouTube. Choose a video, copy its URL, then paste it here to add it to the global queue.",
+      );
       return;
     }
-    void fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=8&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`)
+    void fetch(
+      `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=8&q=${encodeURIComponent(query)}&key=${encodeURIComponent(apiKey)}`,
+    )
       .then(async (response) => {
-        if (!response.ok) throw new Error("YouTube search is unavailable right now.");
-        return response.json() as Promise<{ items?: Array<{ id?: { videoId?: string }; snippet?: { title?: string; channelTitle?: string } }> }>;
+        if (!response.ok)
+          throw new Error("YouTube search is unavailable right now.");
+        return response.json() as Promise<{
+          items?: Array<{
+            id?: { videoId?: string };
+            snippet?: { title?: string; channelTitle?: string };
+          }>;
+        }>;
       })
       .then((data) => {
-        const tracks = (data.items ?? []).flatMap((item) => item.id?.videoId ? [{ id: `youtube-${item.id.videoId}`, title: item.snippet?.title ?? "YouTube track", url: `https://www.youtube.com/watch?v=${item.id.videoId}`, source: `YouTube · ${item.snippet?.channelTitle ?? ""}`, kind: "youtube" as const, youtubeId: item.id.videoId }] : []);
+        const tracks = (data.items ?? []).flatMap((item) =>
+          item.id?.videoId
+            ? [
+                {
+                  id: `youtube-${item.id.videoId}`,
+                  title: item.snippet?.title ?? "YouTube track",
+                  url: `https://www.youtube.com/watch?v=${item.id.videoId}`,
+                  source: `YouTube · ${item.snippet?.channelTitle ?? ""}`,
+                  kind: "youtube" as const,
+                  youtubeId: item.id.videoId,
+                },
+              ]
+            : [],
+        );
         setYoutubeResults(tracks);
-        if (tracks.length) { onPlayQueue(tracks, 0); setYoutubeNote(`${tracks.length} YouTube tracks added to the global queue.`); }
-        else setYoutubeNote("No YouTube music results found.");
+        if (tracks.length) {
+          onPlayQueue(tracks, 0);
+          setYoutubeNote(
+            `${tracks.length} YouTube tracks added to the global queue.`,
+          );
+        } else setYoutubeNote("No YouTube music results found.");
       })
-      .catch((error) => setYoutubeNote(error instanceof Error ? error.message : "Could not search YouTube."));
+      .catch((error) =>
+        setYoutubeNote(
+          error instanceof Error ? error.message : "Could not search YouTube.",
+        ),
+      );
   };
 
   const openYoutubeSearch = () => {
     const query = youtubeQuery.trim();
     if (!query) return;
-    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, "_blank", "noopener,noreferrer");
-    setYoutubeNote("Choose a video in the YouTube tab, copy its URL, then paste it here and add it to the queue.");
+    window.open(
+      `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+    setYoutubeNote(
+      "Choose a video in the YouTube tab, copy its URL, then paste it here and add it to the queue.",
+    );
   };
 
   const queueSavedMedia = (item: MediaResource) => {
     const id = youtubeVideoId(item.url);
     if (item.kind === "youtube" && id) {
-      onAddQueue([{ id: `youtube-${id}`, title: item.title, url: item.url, source: item.source, kind: "youtube", youtubeId: id }]);
+      onAddQueue([
+        {
+          id: `youtube-${id}`,
+          title: item.title,
+          url: item.url,
+          source: item.source,
+          kind: "youtube",
+          youtubeId: id,
+        },
+      ]);
       return;
     }
-    onAddQueue([{ id: `audio-${item.id}`, title: item.title, url: item.url, source: item.source, kind: "audio" }]);
+    onAddQueue([
+      {
+        id: `audio-${item.id}`,
+        title: item.title,
+        url: item.url,
+        source: item.source,
+        kind: "audio",
+      },
+    ]);
   };
 
   useEffect(() => {
     void listMediaAssets()
       .then(setCloudAssets)
-      .catch((error) => setCloudError(error instanceof Error ? error.message : "Could not load cloud media."));
+      .catch((error) =>
+        setCloudError(
+          error instanceof Error
+            ? error.message
+            : "Could not load cloud media.",
+        ),
+      );
   }, []);
 
   const openCloudAsset = async (asset: MediaAsset) => {
@@ -4003,7 +5906,9 @@ function MediaPage({
       const url = await getMediaAssetUrl(asset);
       if (url) window.open(url, "_blank", "noopener,noreferrer");
     } catch (error) {
-      setCloudError(error instanceof Error ? error.message : "Could not open cloud media.");
+      setCloudError(
+        error instanceof Error ? error.message : "Could not open cloud media.",
+      );
     }
   };
 
@@ -4011,9 +5916,22 @@ function MediaPage({
     try {
       const url = await getMediaAssetUrl(asset);
       if (!url) throw new Error("This media file has no playable URL.");
-      onPlayQueue([{ id: `cloud-${asset.id}`, title: asset.title, url, source: "Saved media", kind: "audio" }], 0);
+      onPlayQueue(
+        [
+          {
+            id: `cloud-${asset.id}`,
+            title: asset.title,
+            url,
+            source: "Saved media",
+            kind: "audio",
+          },
+        ],
+        0,
+      );
     } catch (error) {
-      setCloudError(error instanceof Error ? error.message : "Could not play saved media.");
+      setCloudError(
+        error instanceof Error ? error.message : "Could not play saved media.",
+      );
     }
   };
 
@@ -4023,23 +5941,46 @@ function MediaPage({
     setCloudError("");
     try {
       const status = await getVideoJobStatus(asset.id);
-      setCloudAssets((current) => current.map((item) => item.id === asset.id
-        ? { ...item, ...status.asset, metadata: { ...item.metadata, ...status.asset.metadata } }
-        : item));
+      setCloudAssets((current) =>
+        current.map((item) =>
+          item.id === asset.id
+            ? {
+                ...item,
+                ...status.asset,
+                metadata: { ...item.metadata, ...status.asset.metadata },
+              }
+            : item,
+        ),
+      );
       if (status.status === "ready") {
-        const url = status.signed_url || await getMediaAssetUrl(status.asset);
+        const url = status.signed_url || (await getMediaAssetUrl(status.asset));
         setGeneratedVideoUrl(url);
         setCloudError("Video finished. Open it above or from Cloud media.");
       } else if (status.status === "failed") {
         const metadata = status.asset.metadata || {};
-        setCloudError(status.provider_error || String(metadata.last_error || "The available video providers could not finish this clip."));
+        setCloudError(
+          status.provider_error ||
+            String(
+              metadata.last_error ||
+                "The available video providers could not finish this clip.",
+            ),
+        );
       } else if (status.status === "deleted") {
-        setCloudError("This video asset was deleted; status checks will not restart its provider job.");
+        setCloudError(
+          "This video asset was deleted; status checks will not restart its provider job.",
+        );
       } else {
-        setCloudError(status.provider_error || `Video is still ${status.status}${status.retry_after_seconds ? `; check again in about ${status.retry_after_seconds} seconds` : status.retrying ? "; a fallback provider is being tried" : ". Check again in about 30 seconds"}.`);
+        setCloudError(
+          status.provider_error ||
+            `Video is still ${status.status}${status.retry_after_seconds ? `; check again in about ${status.retry_after_seconds} seconds` : status.retrying ? "; a fallback provider is being tried" : ". Check again in about 30 seconds"}.`,
+        );
       }
     } catch (error) {
-      setCloudError(error instanceof Error ? error.message : "Could not check video status.");
+      setCloudError(
+        error instanceof Error
+          ? error.message
+          : "Could not check video status.",
+      );
     } finally {
       setCheckingVideoId(null);
     }
@@ -4051,16 +5992,24 @@ function MediaPage({
       await navigator.clipboard.writeText(share.url);
       setFilmNote("A 7-day share link was copied to your clipboard.");
     } catch (error) {
-      setCloudError(error instanceof Error ? error.message : "Could not share cloud media.");
+      setCloudError(
+        error instanceof Error ? error.message : "Could not share cloud media.",
+      );
     }
   };
 
   const shareCloudAssetWithGroup = async (asset: MediaAsset) => {
     try {
       await createMediaShare({ assetId: asset.id, visibility: "group" });
-      setFilmNote("Saved media is now shared with Law Hub. Other signed-in members can find it in Media.");
+      setFilmNote(
+        "Saved media is now shared with Law Hub. Other signed-in members can find it in Media.",
+      );
     } catch (error) {
-      setCloudError(error instanceof Error ? error.message : "Could not share cloud media with the group.");
+      setCloudError(
+        error instanceof Error
+          ? error.message
+          : "Could not share cloud media with the group.",
+      );
     }
   };
 
@@ -4068,24 +6017,48 @@ function MediaPage({
     if (!window.confirm(`Delete “${asset.title}” and its stored file?`)) return;
     try {
       await deleteMediaAsset(asset);
-      setCloudAssets((current) => current.filter((item) => item.id !== asset.id));
+      setCloudAssets((current) =>
+        current.filter((item) => item.id !== asset.id),
+      );
     } catch (error) {
-      setCloudError(error instanceof Error ? error.message : "Could not delete cloud media.");
+      setCloudError(
+        error instanceof Error
+          ? error.message
+          : "Could not delete cloud media.",
+      );
     }
   };
 
-  const uploadPublicVideo = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadPublicVideo = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("video/")) { setUploadNote("Choose a video file."); return; }
-    setUploadBusy(true); setUploadNote("");
+    if (!file.type.startsWith("video/")) {
+      setUploadNote("Choose a video file.");
+      return;
+    }
+    setUploadBusy(true);
+    setUploadNote("");
     try {
-      const asset = await uploadMediaAsset({ file, title: file.name.replace(/\.[^.]+$/, ""), kind: "film_clip", metadata: { visibility: "public" } });
+      const asset = await uploadMediaAsset({
+        file,
+        title: file.name.replace(/\.[^.]+$/, ""),
+        kind: "film_clip",
+        metadata: { visibility: "public" },
+      });
       setCloudAssets((current) => [asset, ...current]);
-      setUploadNote("Video uploaded publicly. Anyone with its media link can play it.");
-    } catch (error) { setUploadNote(error instanceof Error ? error.message : "Could not upload video."); }
-    finally { setUploadBusy(false); }
+      setUploadNote(
+        "Video uploaded publicly. Anyone with its media link can play it.",
+      );
+    } catch (error) {
+      setUploadNote(
+        error instanceof Error ? error.message : "Could not upload video.",
+      );
+    } finally {
+      setUploadBusy(false);
+    }
   };
 
   const buildFilmPlan = async (event: React.FormEvent) => {
@@ -4103,20 +6076,31 @@ function MediaPage({
           segments: 5,
           segmentDurationSeconds: 180,
           generationUnit: "short provider clips assembled with FFmpeg",
-          providerOrder: ["self-hosted-comfyui", "huggingface-space", "hosted-api-if-configured"],
+          providerOrder: [
+            "self-hosted-comfyui",
+            "huggingface-space",
+            "hosted-api-if-configured",
+          ],
         },
       });
-      await saveFilmShots(project.id, Array.from({ length: 5 }, (_, index) => ({
-        shot_index: index,
-        duration_seconds: 180,
-        prompt: `${filmBrief.trim()}\nThis is segment ${index + 1} of 5. Preserve the same characters, setting, visual style, narration, and story continuity from the previous and next segments.`,
-        continuity_notes: `Segment ${index + 1}/5. Keep the ending state ready for segment ${index + 2}. The provider worker should subdivide this 3-minute plan into supported short shots and stitch them.`,
-      })));
-      setFilmNote("Film plan saved. This creates a storyboard and shot list only; the long-form video renderer is not implemented yet.");
+      await saveFilmShots(
+        project.id,
+        Array.from({ length: 5 }, (_, index) => ({
+          shot_index: index,
+          duration_seconds: 180,
+          prompt: `${filmBrief.trim()}\nThis is segment ${index + 1} of 5. Preserve the same characters, setting, visual style, narration, and story continuity from the previous and next segments.`,
+          continuity_notes: `Segment ${index + 1}/5. Keep the ending state ready for segment ${index + 2}. The provider worker should subdivide this 3-minute plan into supported short shots and stitch them.`,
+        })),
+      );
+      setFilmNote(
+        "Film plan saved. This creates a storyboard and shot list only; the long-form video renderer is not implemented yet.",
+      );
       setFilmTitle("");
       setFilmBrief("");
     } catch (error) {
-      setFilmNote(error instanceof Error ? error.message : "Could not save film plan.");
+      setFilmNote(
+        error instanceof Error ? error.message : "Could not save film plan.",
+      );
     } finally {
       setFilmBusy(false);
     }
@@ -4124,64 +6108,145 @@ function MediaPage({
 
   const chooseImageSource = (file?: File) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setImageNote("Choose a PNG, JPEG, WebP, GIF or HEIC image."); return; }
-    if (file.size > 18 * 1024 * 1024) { setImageNote("Choose an image under 18 MB."); return; }
+    if (!file.type.startsWith("image/")) {
+      setImageNote("Choose a PNG, JPEG, WebP, GIF or HEIC image.");
+      return;
+    }
+    if (file.size > 18 * 1024 * 1024) {
+      setImageNote("Choose an image under 18 MB.");
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = () => { setImageSourceData(String(reader.result)); setImageSourceMime(file.type || "image/png"); setImageSourceName(file.name); setImageAnalysis(""); setImageNote("Image uploaded. Ask Gemini to explain it or revise it below."); };
+    reader.onload = () => {
+      setImageSourceData(String(reader.result));
+      setImageSourceMime(file.type || "image/png");
+      setImageSourceName(file.name);
+      setImageAnalysis("");
+      setImageNote(
+        "Image uploaded. Ask Gemini to explain it or revise it below.",
+      );
+    };
     reader.readAsDataURL(file);
   };
   const analyzeUploadedImage = async () => {
     if (!imageSourceData || imageAnalyzing) return;
-    setImageAnalyzing(true); setImageNote("");
+    setImageAnalyzing(true);
+    setImageNote("");
     try {
-      const result = await analyzeImage({ image_base64: imageSourceData, image_mime_type: imageSourceMime, prompt: imagePrompt.trim() || "Explain this image clearly for a law student. Describe what it shows, identify important labels or relationships, and point out anything that may be unclear." });
-      setImageAnalysis(result.analysis); setImageNote("Image analyzed. Use the explanation to decide what you want revised.");
-    } catch (error) { setImageNote(error instanceof Error ? error.message : "Could not analyze image."); }
-    finally { setImageAnalyzing(false); }
+      const result = await analyzeImage({
+        image_base64: imageSourceData,
+        image_mime_type: imageSourceMime,
+        prompt:
+          imagePrompt.trim() ||
+          "Explain this image clearly for a law student. Describe what it shows, identify important labels or relationships, and point out anything that may be unclear.",
+      });
+      setImageAnalysis(result.analysis);
+      setImageNote(
+        "Image analyzed. Use the explanation to decide what you want revised.",
+      );
+    } catch (error) {
+      setImageNote(
+        error instanceof Error ? error.message : "Could not analyze image.",
+      );
+    } finally {
+      setImageAnalyzing(false);
+    }
   };
   const buildImage = async (event: React.FormEvent) => {
     event.preventDefault();
     if (imagePrompt.trim().length < 8 || imageBusy) return;
-    setImageBusy(true); setImageNote(""); setGeneratedImageUrl(null);
+    setImageBusy(true);
+    setImageNote("");
+    setGeneratedImageUrl(null);
     try {
-      const result = await generateImage({ prompt: imageSourceData ? `Revise the uploaded image as requested. Preserve everything not mentioned, keep the subject's identity, structure, labels and visual context accurate. ${imagePrompt.trim()}` : imagePrompt.trim(), operation: imageSourceData ? "edit" : "generate", image_base64: imageSourceData || undefined, image_mime_type: imageSourceMime });
-      setGeneratedImageUrl(result.signed_url); setImageNote("Image ready and saved in Cloud media. You can download it or use another uploaded image for a further revision."); setCloudAssets((current) => [result.asset, ...current]);
-    } catch (error) { setImageNote(error instanceof Error ? error.message : "Could not generate or revise image."); }
-    finally { setImageBusy(false); }
+      const result = await generateImage({
+        prompt: imageSourceData
+          ? `Revise the uploaded image as requested. Preserve everything not mentioned, keep the subject's identity, structure, labels and visual context accurate. ${imagePrompt.trim()}`
+          : imagePrompt.trim(),
+        operation: imageSourceData ? "edit" : "generate",
+        image_base64: imageSourceData || undefined,
+        image_mime_type: imageSourceMime,
+      });
+      setGeneratedImageUrl(result.signed_url);
+      setImageNote(
+        "Image ready and saved in Cloud media. You can download it or use another uploaded image for a further revision.",
+      );
+      setCloudAssets((current) => [result.asset, ...current]);
+    } catch (error) {
+      setImageNote(
+        error instanceof Error
+          ? error.message
+          : "Could not generate or revise image.",
+      );
+    } finally {
+      setImageBusy(false);
+    }
   };
 
   const buildVideo = async (event: React.FormEvent) => {
     event.preventDefault();
     if (videoPrompt.trim().length < 12 || videoBusy) return;
     setVideoBusy(true);
-      setVideoNote("Trying the free video providers…");
+    setVideoNote("Trying the free video providers…");
     setGeneratedVideoUrl(null);
     try {
       const job = await generateVideoJob({ prompt: videoPrompt.trim() });
       setCloudAssets((current) => [job.asset, ...current]);
-      setVideoNote(job.provider
-        ? `Accepted by ${job.provider}; waiting for the cloud GPU…`
-        : "No free provider accepted the first submission; checking the saved job status before confirming failure…");
+      setVideoNote(
+        job.provider
+          ? `Accepted by ${job.provider}; waiting for the cloud GPU…`
+          : "No free provider accepted the first submission; checking the saved job status before confirming failure…",
+      );
       let nextPollMs = 8000;
       for (let attempt = 0; attempt < 24; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, nextPollMs));
         const status = await getVideoJobStatus(job.asset.id);
-        nextPollMs = Math.max(8000, Math.min(30000, Number(status.retry_after_seconds || 8) * 1000));
-        setCloudAssets((current) => current.map((item) => item.id === job.asset.id
-          ? { ...item, ...status.asset, metadata: { ...item.metadata, ...status.asset.metadata } }
-          : item));
+        nextPollMs = Math.max(
+          8000,
+          Math.min(30000, Number(status.retry_after_seconds || 8) * 1000),
+        );
+        setCloudAssets((current) =>
+          current.map((item) =>
+            item.id === job.asset.id
+              ? {
+                  ...item,
+                  ...status.asset,
+                  metadata: { ...item.metadata, ...status.asset.metadata },
+                }
+              : item,
+          ),
+        );
         if (status.status === "ready") {
-          setGeneratedVideoUrl(status.signed_url || await getMediaAssetUrl(status.asset));
+          setGeneratedVideoUrl(
+            status.signed_url || (await getMediaAssetUrl(status.asset)),
+          );
           setVideoNote("Video ready and saved privately in Supabase Storage.");
           return;
         }
-        if (status.status === "failed") throw new Error(status.provider_error || String(status.asset.metadata?.last_error || "All attempted free video providers could not complete this clip."));
-        if (status.status === "deleted") throw new Error("This video asset was deleted and will not be restarted.");
-        setVideoNote(status.provider_error || `Cloud GPU job is ${status.status}… (${Math.min(99, Math.round(((attempt + 1) / 24) * 100))}%)`);
+        if (status.status === "failed")
+          throw new Error(
+            status.provider_error ||
+              String(
+                status.asset.metadata?.last_error ||
+                  "All attempted free video providers could not complete this clip.",
+              ),
+          );
+        if (status.status === "deleted")
+          throw new Error(
+            "This video asset was deleted and will not be restarted.",
+          );
+        setVideoNote(
+          status.provider_error ||
+            `Cloud GPU job is ${status.status}… (${Math.min(99, Math.round(((attempt + 1) / 24) * 100))}%)`,
+        );
       }
-      setVideoNote("This clip is still queued or processing. It remains in Cloud media; use “Refresh video status” there rather than submitting a duplicate job.");
+      setVideoNote(
+        "This clip is still queued or processing. It remains in Cloud media; use “Refresh video status” there rather than submitting a duplicate job.",
+      );
     } catch (error) {
-      setVideoNote(error instanceof Error ? error.message : "Could not generate video.");
+      setVideoNote(
+        error instanceof Error ? error.message : "Could not generate video.",
+      );
     } finally {
       setVideoBusy(false);
     }
@@ -4195,20 +6260,87 @@ function MediaPage({
         subtitle="Keep links, generated lessons, and long-form film plans in one cloud-backed media space. Your music queue stays available across the whole app."
       />
       <div className="card card-pad music-listener-card">
-        <CardHeader label="Music listener" action="Global queue · private on this device" />
-        <p className="field-hint">Choose a folder of downloaded audio files. They are played locally in your browser and are never uploaded. Use the persistent player at the bottom of the screen to pause, go back, or play the next track from any page.</p>
+        <CardHeader
+          label="Music listener"
+          action="Global queue · private on this device"
+        />
+        <p className="field-hint">
+          Choose a folder of downloaded audio files. They are played locally in
+          your browser and are never uploaded. Use the persistent player at the
+          bottom of the screen to pause, go back, or play the next track from
+          any page.
+        </p>
         <div className="music-listener-grid">
           <div>
-            <input ref={folderInputRef} className="visually-hidden" type="file" accept="audio/*" multiple onChange={(event) => addLocalTracks(event.target.files)} />
-            <button className="primary-button" onClick={() => { folderInputRef.current?.setAttribute("webkitdirectory", ""); folderInputRef.current?.click(); }}><FolderOpen size={15} /> Choose music folder</button>
-            {!!localTracks.length && <div className="local-track-list">{localTracks.map((track, index) => <button className="local-track" key={track.id} onClick={() => onPlayQueue(localTracks, index)}><Music2 size={14} /><span>{track.title}</span><small>Play</small></button>)}</div>}
+            <input
+              ref={folderInputRef}
+              className="visually-hidden"
+              type="file"
+              accept="audio/*"
+              multiple
+              onChange={(event) => addLocalTracks(event.target.files)}
+            />
+            <button
+              className="primary-button"
+              onClick={() => {
+                folderInputRef.current?.setAttribute("webkitdirectory", "");
+                folderInputRef.current?.click();
+              }}
+            >
+              <FolderOpen size={15} /> Choose music folder
+            </button>
+            {!!localTracks.length && (
+              <div className="local-track-list">
+                {localTracks.map((track, index) => (
+                  <button
+                    className="local-track"
+                    key={track.id}
+                    onClick={() => onPlayQueue(localTracks, index)}
+                  >
+                    <Music2 size={14} />
+                    <span>{track.title}</span>
+                    <small>Play</small>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <form className="youtube-listener" onSubmit={searchYoutube}>
-            <label>Search YouTube or paste a YouTube link<input value={youtubeQuery} onChange={(event) => setYoutubeQuery(event.target.value)} placeholder="e.g. study jazz or https://youtu.be/..." /></label>
-            <button className="secondary-button" type="submit"><Youtube size={15} /> Add to global queue</button>
-            <button className="material-link" type="button" onClick={openYoutubeSearch}>Search officially on YouTube</button>
+            <label>
+              Search YouTube or paste a YouTube link
+              <input
+                value={youtubeQuery}
+                onChange={(event) => setYoutubeQuery(event.target.value)}
+                placeholder="e.g. study jazz or https://youtu.be/..."
+              />
+            </label>
+            <button className="secondary-button" type="submit">
+              <Youtube size={15} /> Add to global queue
+            </button>
+            <button
+              className="material-link"
+              type="button"
+              onClick={openYoutubeSearch}
+            >
+              Search officially on YouTube
+            </button>
             {youtubeNote && <p className="field-hint">{youtubeNote}</p>}
-            {!!youtubeResults.length && <div className="local-track-list">{youtubeResults.map((track, index) => <button className="local-track" type="button" key={track.id} onClick={() => onPlayQueue(youtubeResults, index)}><Youtube size={14} /><span>{track.title}</span><small>Queue</small></button>)}</div>}
+            {!!youtubeResults.length && (
+              <div className="local-track-list">
+                {youtubeResults.map((track, index) => (
+                  <button
+                    className="local-track"
+                    type="button"
+                    key={track.id}
+                    onClick={() => onPlayQueue(youtubeResults, index)}
+                  >
+                    <Youtube size={14} />
+                    <span>{track.title}</span>
+                    <small>Queue</small>
+                  </button>
+                ))}
+              </div>
+            )}
           </form>
         </div>
       </div>
@@ -4220,86 +6352,558 @@ function MediaPage({
             event.preventDefault();
             if (!/^https:\/\//i.test(form.url)) return;
             await onCreate(form);
-            setForm({ kind: "youtube", title: "", url: "", topic: "", source: "YouTube" });
+            setForm({
+              kind: "youtube",
+              title: "",
+              url: "",
+              topic: "",
+              source: "YouTube",
+            });
           }}
         >
-          <label>Type<select value={form.kind} onChange={(event) => change("kind", event.target.value as MediaResource["kind"])}><option value="movie">Movie · MovieFree link</option><option value="youtube">YouTube video</option><option value="music">Music</option><option value="court">Court case / lecture</option></select></label>
-          <label>Title<input required value={form.title} onChange={(event) => change("title", event.target.value)} /></label>
-          <label>URL<input required type="url" pattern="https://.+" title="Link must start with https://" value={form.url} onChange={(event) => change("url", event.target.value)} placeholder="https://…" /></label>
-          <label>Law topic<input required value={form.topic} onChange={(event) => change("topic", event.target.value)} placeholder="Evidence, advocacy, constitutional law…" /></label>
-          <label>Source<input required value={form.source} onChange={(event) => change("source", event.target.value)} /></label>
-          <button className="primary-button" type="submit">Add resource</button>
+          <label>
+            Type
+            <select
+              value={form.kind}
+              onChange={(event) =>
+                change("kind", event.target.value as MediaResource["kind"])
+              }
+            >
+              <option value="movie">Movie · MovieFree link</option>
+              <option value="youtube">YouTube video</option>
+              <option value="music">Music</option>
+              <option value="court">Court case / lecture</option>
+            </select>
+          </label>
+          <label>
+            Title
+            <input
+              required
+              value={form.title}
+              onChange={(event) => change("title", event.target.value)}
+            />
+          </label>
+          <label>
+            URL
+            <input
+              required
+              type="url"
+              pattern="https://.+"
+              title="Link must start with https://"
+              value={form.url}
+              onChange={(event) => change("url", event.target.value)}
+              placeholder="https://…"
+            />
+          </label>
+          <label>
+            Law topic
+            <input
+              required
+              value={form.topic}
+              onChange={(event) => change("topic", event.target.value)}
+              placeholder="Evidence, advocacy, constitutional law…"
+            />
+          </label>
+          <label>
+            Source
+            <input
+              required
+              value={form.source}
+              onChange={(event) => change("source", event.target.value)}
+            />
+          </label>
+          <button className="primary-button" type="submit">
+            Add resource
+          </button>
         </form>
       </div>
 
-      <div className="card card-pad youtube-playlist-card" style={{ marginTop: 18 }}>
-        <CardHeader label="Emmanuels playlist" action={`${savedPlaylist?.items.length ?? 0} songs`} />
-        <p className="field-hint">This playlist is public to everyone. Anyone with the share link can open it and play every song.</p>
-        {!!savedPlaylist?.items.length && <div className="media-actions"><button className="primary-button" type="button" onClick={() => onPlayQueue(playlistTracks(savedPlaylist.items), 0)}><Play size={13} /> Play all songs</button><button className="secondary-button" type="button" onClick={() => void setPlaylistPublic(true)} disabled={playlistBusy}>{playlistBusy ? "Updating…" : "Make my playlist public"}</button><button className="secondary-button" type="button" onClick={() => void sharePlaylist()}>Share playlist link</button><button className="secondary-button" type="button" onClick={() => downloadPlaylist("txt")}><Download size={13} /> Download TXT</button><button className="secondary-button" type="button" onClick={() => downloadPlaylist("json")}><Download size={13} /> Download JSON</button></div>}
-        <form className="data-form playlist-add-form" onSubmit={(event) => void addPlaylistSong(event)}>
-          <label>Song title<input required value={playlistTitle} onChange={(event) => setPlaylistTitle(event.target.value)} placeholder="e.g. Focus study music" /></label>
-          <label>YouTube video URL<input required type="url" value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://www.youtube.com/watch?v=…" /></label>
-          <button className="primary-button" type="submit">Add new song</button>
+      <div
+        className="card card-pad youtube-playlist-card"
+        style={{ marginTop: 18 }}
+      >
+        <CardHeader
+          label="Emmanuels playlist"
+          action={`${savedPlaylist?.items.length ?? 0} songs`}
+        />
+        <p className="field-hint">
+          This playlist is public to everyone. Anyone with the share link can
+          open it and play every song.
+        </p>
+        {!!savedPlaylist?.items.length && (
+          <div className="media-actions">
+            <button
+              className="primary-button"
+              type="button"
+              onClick={() =>
+                onPlayQueue(playlistTracks(savedPlaylist.items), 0)
+              }
+            >
+              <Play size={13} /> Play all songs
+            </button>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => void setPlaylistPublic(true)}
+              disabled={playlistBusy}
+            >
+              {playlistBusy ? "Updating…" : "Make my playlist public"}
+            </button>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => void sharePlaylist()}
+            >
+              Share playlist link
+            </button>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => downloadPlaylist("txt")}
+            >
+              <Download size={13} /> Download TXT
+            </button>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => downloadPlaylist("json")}
+            >
+              <Download size={13} /> Download JSON
+            </button>
+          </div>
+        )}
+        <form
+          className="data-form playlist-add-form"
+          onSubmit={(event) => void addPlaylistSong(event)}
+        >
+          <label>
+            Song title
+            <input
+              required
+              value={playlistTitle}
+              onChange={(event) => setPlaylistTitle(event.target.value)}
+              placeholder="e.g. Focus study music"
+            />
+          </label>
+          <label>
+            YouTube video URL
+            <input
+              required
+              type="url"
+              value={playlistUrl}
+              onChange={(event) => setPlaylistUrl(event.target.value)}
+              placeholder="https://www.youtube.com/watch?v=…"
+            />
+          </label>
+          <button className="primary-button" type="submit">
+            Add new song
+          </button>
         </form>
         {playlistNote && <p className="field-hint">{playlistNote}</p>}
-        {savedPlaylist?.items.length ? <div className="playlist-list">{savedPlaylist.items.map((item, index) => <div className="playlist-row" key={item.id}><button className="playlist-play" type="button" onClick={() => { const tracks = playlistTracks(savedPlaylist.items); const trackIndex = tracks.findIndex((track) => track.id === `youtube-playlist-${item.id}`); if (trackIndex >= 0) onPlayQueue(tracks, trackIndex); }}>{index + 1}. {item.title}</button><button className="icon-button" type="button" aria-label={`Remove ${item.title}`} onClick={async () => { await removeYouTubeItem(item.id); setSavedPlaylist((current) => current ? { ...current, items: current.items.filter((song) => song.id !== item.id) } : current); }}>×</button></div>)}</div> : <div className="empty">Your playlist is empty. Add your first YouTube song above.</div>}
+        {savedPlaylist?.items.length ? (
+          <div className="playlist-list">
+            {savedPlaylist.items.map((item, index) => (
+              <div className="playlist-row" key={item.id}>
+                <button
+                  className="playlist-play"
+                  type="button"
+                  onClick={() => {
+                    const tracks = playlistTracks(savedPlaylist.items);
+                    const trackIndex = tracks.findIndex(
+                      (track) => track.id === `youtube-playlist-${item.id}`,
+                    );
+                    if (trackIndex >= 0) onPlayQueue(tracks, trackIndex);
+                  }}
+                >
+                  {index + 1}. {item.title}
+                </button>
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label={`Remove ${item.title}`}
+                  onClick={async () => {
+                    await removeYouTubeItem(item.id);
+                    setSavedPlaylist((current) =>
+                      current
+                        ? {
+                            ...current,
+                            items: current.items.filter(
+                              (song) => song.id !== item.id,
+                            ),
+                          }
+                        : current,
+                    );
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="empty">
+            Your playlist is empty. Add your first YouTube song above.
+          </div>
+        )}
       </div>
 
       <div className="card card-pad" style={{ marginTop: 18 }}>
         <CardHeader label="Public video upload" action="Playable by everyone" />
-        <p className="field-hint">Upload a video here and it is stored in the public media library, like a YouTube link. Do not upload confidential material.</p>
-        <label className="primary-button upload-button">{uploadBusy ? "Uploading…" : "Choose video to upload"}<input type="file" accept="video/*" onChange={(event) => void uploadPublicVideo(event)} disabled={uploadBusy} /></label>
+        <p className="field-hint">
+          Upload a video here and it is stored in the public media library, like
+          a YouTube link. Do not upload confidential material.
+        </p>
+        <label className="primary-button upload-button">
+          {uploadBusy ? "Uploading…" : "Choose video to upload"}
+          <input
+            type="file"
+            accept="video/*"
+            onChange={(event) => void uploadPublicVideo(event)}
+            disabled={uploadBusy}
+          />
+        </label>
         {uploadNote && <p className="field-hint">{uploadNote}</p>}
       </div>
 
       <div className="card card-pad" style={{ marginTop: 18 }}>
-        <CardHeader label="Video Studio" action="Hugging Face Spaces · best effort" />
-        <p className="field-hint">Generate one short clip through a public GPU queue. Jobs may wait, fail, or take several minutes; this is not the narrated-slide MP4 export in Learning Studio. It requires the Supabase video functions and media storage to be deployed.</p>
-        <form className="data-form" onSubmit={(event) => void buildVideo(event)}>
-          <label>Video scene<textarea required minLength={12} rows={4} value={videoPrompt} onChange={(event) => setVideoPrompt(event.target.value)} placeholder="A law student walks through a quiet Nairobi courthouse at sunrise, cinematic camera movement, realistic documentary style" /></label>
-          <button className="primary-button" type="submit" disabled={videoBusy}>{videoBusy ? "Generating cloud video…" : "Generate short video clip"}</button>
+        <CardHeader
+          label="Video Studio"
+          action="Hugging Face Spaces · best effort"
+        />
+        <p className="field-hint">
+          Generate one short clip through a public GPU queue. Jobs may wait,
+          fail, or take several minutes; this is not the narrated-slide MP4
+          export in Learning Studio. It requires the Supabase video functions
+          and media storage to be deployed.
+        </p>
+        <form
+          className="data-form"
+          onSubmit={(event) => void buildVideo(event)}
+        >
+          <label>
+            Video scene
+            <textarea
+              required
+              minLength={12}
+              rows={4}
+              value={videoPrompt}
+              onChange={(event) => setVideoPrompt(event.target.value)}
+              placeholder="A law student walks through a quiet Nairobi courthouse at sunrise, cinematic camera movement, realistic documentary style"
+            />
+          </label>
+          <button className="primary-button" type="submit" disabled={videoBusy}>
+            {videoBusy
+              ? "Generating cloud video…"
+              : "Generate short video clip"}
+          </button>
           {videoNote && <p className="field-hint">{videoNote}</p>}
         </form>
-        {generatedVideoUrl && <div className="generated-video-result"><video src={generatedVideoUrl} controls playsInline /><a className="material-link" href={generatedVideoUrl} target="_blank" rel="noreferrer">Open full-size video</a></div>}
+        {generatedVideoUrl && (
+          <div className="generated-video-result">
+            <video src={generatedVideoUrl} controls playsInline />
+            <a
+              className="material-link"
+              href={generatedVideoUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open full-size video
+            </a>
+          </div>
+        )}
       </div>
 
       <div className="card card-pad" style={{ marginTop: 18 }}>
-        <CardHeader label="Image Studio" action="Gemini Nano Banana · generate, explain, revise" />
-        <p className="field-hint">Generate an illustrative study image or upload any image for Gemini to analyze and revise. Ask what you do not understand, then describe the exact change you want. Uploaded images are sent to Gemini for processing; do not upload confidential material.</p>
-        <label className="primary-button upload-button">{imageSourceName ? `Replace ${imageSourceName}` : "Upload image to analyze or revise"}<input type="file" accept="image/*" onChange={(event) => { chooseImageSource(event.target.files?.[0]); event.currentTarget.value = ""; }} disabled={imageBusy || imageAnalyzing} /></label>
-        {imageSourceData && <div className="generated-image-result"><img src={imageSourceData} alt={imageSourceName || "Uploaded reference"} /><div className="media-actions"><button className="secondary-button" type="button" onClick={() => void analyzeUploadedImage()} disabled={imageAnalyzing}>{imageAnalyzing ? "Analyzing…" : "Explain this image"}</button><button className="secondary-button" type="button" onClick={() => { setImageSourceData(null); setImageSourceName(""); setImageAnalysis(""); setImageNote(""); }}>Remove image</button></div></div>}
-        {imageAnalysis && <div className="practice-answer"><strong>Gemini image explanation</strong><Markdown text={imageAnalysis} /></div>}
-        <form className="data-form" onSubmit={(event) => void buildImage(event)}>
-          <label>{imageSourceData ? "What should Gemini revise?" : "What should Gemini create?"}<textarea required minLength={8} rows={4} value={imagePrompt} onChange={(event) => setImagePrompt(event.target.value)} placeholder={imageSourceData ? "Explain the unclear labels and redraw the diagram with clearer arrows and larger text" : "A clear illustrative diagram explaining the hierarchy of Kenyan courts, editorial educational style, readable labels"} /></label>
-          <button className="primary-button" type="submit" disabled={imageBusy}>{imageBusy ? <><ImageIcon size={16} /> Working…</> : <><Sparkles size={16} /> {imageSourceData ? "Revise image" : "Generate image"}</>}</button>
+        <CardHeader
+          label="Image Studio"
+          action="Gemini Nano Banana · generate, explain, revise"
+        />
+        <p className="field-hint">
+          Generate an illustrative study image or upload any image for Gemini to
+          analyze and revise. Ask what you do not understand, then describe the
+          exact change you want. Uploaded images are sent to Gemini for
+          processing; do not upload confidential material.
+        </p>
+        <label className="primary-button upload-button">
+          {imageSourceName
+            ? `Replace ${imageSourceName}`
+            : "Upload image to analyze or revise"}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(event) => {
+              chooseImageSource(event.target.files?.[0]);
+              event.currentTarget.value = "";
+            }}
+            disabled={imageBusy || imageAnalyzing}
+          />
+        </label>
+        {imageSourceData && (
+          <div className="generated-image-result">
+            <img
+              src={imageSourceData}
+              alt={imageSourceName || "Uploaded reference"}
+            />
+            <div className="media-actions">
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => void analyzeUploadedImage()}
+                disabled={imageAnalyzing}
+              >
+                {imageAnalyzing ? "Analyzing…" : "Explain this image"}
+              </button>
+              <button
+                className="secondary-button"
+                type="button"
+                onClick={() => {
+                  setImageSourceData(null);
+                  setImageSourceName("");
+                  setImageAnalysis("");
+                  setImageNote("");
+                }}
+              >
+                Remove image
+              </button>
+            </div>
+          </div>
+        )}
+        {imageAnalysis && (
+          <div className="practice-answer">
+            <strong>Gemini image explanation</strong>
+            <Markdown text={imageAnalysis} />
+          </div>
+        )}
+        <form
+          className="data-form"
+          onSubmit={(event) => void buildImage(event)}
+        >
+          <label>
+            {imageSourceData
+              ? "What should Gemini revise?"
+              : "What should Gemini create?"}
+            <textarea
+              required
+              minLength={8}
+              rows={4}
+              value={imagePrompt}
+              onChange={(event) => setImagePrompt(event.target.value)}
+              placeholder={
+                imageSourceData
+                  ? "Explain the unclear labels and redraw the diagram with clearer arrows and larger text"
+                  : "A clear illustrative diagram explaining the hierarchy of Kenyan courts, editorial educational style, readable labels"
+              }
+            />
+          </label>
+          <button className="primary-button" type="submit" disabled={imageBusy}>
+            {imageBusy ? (
+              <>
+                <ImageIcon size={16} /> Working…
+              </>
+            ) : (
+              <>
+                <Sparkles size={16} />{" "}
+                {imageSourceData ? "Revise image" : "Generate image"}
+              </>
+            )}
+          </button>
           {imageNote && <p className="field-hint">{imageNote}</p>}
         </form>
-        {generatedImageUrl && <div className="generated-image-result"><img src={generatedImageUrl} alt={imagePrompt} /><a className="material-link" href={generatedImageUrl} target="_blank" rel="noreferrer">Open full-size image</a></div>}
+        {generatedImageUrl && (
+          <div className="generated-image-result">
+            <img src={generatedImageUrl} alt={imagePrompt} />
+            <a
+              className="material-link"
+              href={generatedImageUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open full-size image
+            </a>
+          </div>
+        )}
       </div>
 
       <div className="card card-pad" style={{ marginTop: 18 }}>
-        <CardHeader label="Long-form film planner" action="Supabase cloud plan" />
-        <p className="field-hint">Save a connected 15-minute storyboard as five 3-minute segments. This currently saves the plan and shots only; it does not generate or stitch a 15-minute film.</p>
-        <form className="data-form" onSubmit={(event) => void buildFilmPlan(event)}>
-          <label>Film title<input required value={filmTitle} onChange={(event) => setFilmTitle(event.target.value)} placeholder="e.g. The rule of law in Kenya" /></label>
-          <label>Film brief<textarea required rows={4} value={filmBrief} onChange={(event) => setFilmBrief(event.target.value)} placeholder="Describe the story, lesson, characters, visual style, and narration." /></label>
-          <button className="primary-button" type="submit" disabled={filmBusy}>{filmBusy ? "Saving plan…" : "Save 15-minute film plan"}</button>
+        <CardHeader
+          label="Long-form film planner"
+          action="Supabase cloud plan"
+        />
+        <p className="field-hint">
+          Save a connected 15-minute storyboard as five 3-minute segments. This
+          currently saves the plan and shots only; it does not generate or
+          stitch a 15-minute film.
+        </p>
+        <form
+          className="data-form"
+          onSubmit={(event) => void buildFilmPlan(event)}
+        >
+          <label>
+            Film title
+            <input
+              required
+              value={filmTitle}
+              onChange={(event) => setFilmTitle(event.target.value)}
+              placeholder="e.g. The rule of law in Kenya"
+            />
+          </label>
+          <label>
+            Film brief
+            <textarea
+              required
+              rows={4}
+              value={filmBrief}
+              onChange={(event) => setFilmBrief(event.target.value)}
+              placeholder="Describe the story, lesson, characters, visual style, and narration."
+            />
+          </label>
+          <button className="primary-button" type="submit" disabled={filmBusy}>
+            {filmBusy ? "Saving plan…" : "Save 15-minute film plan"}
+          </button>
           {filmNote && <p className="field-hint">{filmNote}</p>}
         </form>
       </div>
 
-      {cloudError && <div className="connection-error" style={{ marginTop: 18 }}>{cloudError}</div>}
-        {cloudAssets.length > 0 && <><PageHeading eyebrow="Generated and uploaded" title="Cloud media archive." subtitle="Generated podcasts, lessons, images, and videos are saved privately here and remain available across signed-in devices." /><div className="media-grid">{cloudAssets.map((asset) => <article className="card media-card" key={asset.id}><div className="media-link-card"><Film size={24} /><strong>{asset.title}</strong><span className="chip">{asset.kind} · {asset.status}</span><div className="media-actions">{asset.kind === "podcast_audio" && asset.status === "ready" && <button className="secondary-button" onClick={() => void playCloudAsset(asset)}><Play size={13} /> Play podcast</button>}{(asset.kind === "video_lesson" || asset.kind === "film_clip") && (asset.status === "queued" || asset.status === "processing") && <button className="secondary-button" disabled={videoBusy || checkingVideoId === asset.id} onClick={() => void refreshVideoStatus(asset)}>{checkingVideoId === asset.id ? "Checking…" : videoBusy ? "Generation checking…" : "Refresh video status"}</button>}<button className="secondary-button" onClick={() => void openCloudAsset(asset)}>Open cloud file</button><button className="secondary-button" onClick={() => void shareCloudAssetWithGroup(asset)}>Share with members</button><button className="secondary-button" onClick={() => void shareCloudAsset(asset)}>Copy 7-day link</button><button className="danger-button" onClick={() => void removeCloudAsset(asset)}>Delete</button></div></div></article>)}</div></>}
+      {cloudError && (
+        <div className="connection-error" style={{ marginTop: 18 }}>
+          {cloudError}
+        </div>
+      )}
+      {cloudAssets.length > 0 && (
+        <>
+          <PageHeading
+            eyebrow="Generated and uploaded"
+            title="Cloud media archive."
+            subtitle="Generated podcasts, lessons, images, and videos are saved privately here and remain available across signed-in devices."
+          />
+          <div className="media-grid">
+            {cloudAssets.map((asset) => (
+              <article className="card media-card" key={asset.id}>
+                <div className="media-link-card">
+                  <Film size={24} />
+                  <strong>{asset.title}</strong>
+                  <span className="chip">
+                    {asset.kind} · {asset.status}
+                  </span>
+                  <div className="media-actions">
+                    {asset.kind === "podcast_audio" &&
+                      asset.status === "ready" && (
+                        <button
+                          className="secondary-button"
+                          onClick={() => void playCloudAsset(asset)}
+                        >
+                          <Play size={13} /> Play podcast
+                        </button>
+                      )}
+                    {(asset.kind === "video_lesson" ||
+                      asset.kind === "film_clip") &&
+                      (asset.status === "queued" ||
+                        asset.status === "processing") && (
+                        <button
+                          className="secondary-button"
+                          disabled={videoBusy || checkingVideoId === asset.id}
+                          onClick={() => void refreshVideoStatus(asset)}
+                        >
+                          {checkingVideoId === asset.id
+                            ? "Checking…"
+                            : videoBusy
+                              ? "Generation checking…"
+                              : "Refresh video status"}
+                        </button>
+                      )}
+                    <button
+                      className="secondary-button"
+                      onClick={() => void openCloudAsset(asset)}
+                    >
+                      Open cloud file
+                    </button>
+                    <button
+                      className="secondary-button"
+                      onClick={() => void shareCloudAssetWithGroup(asset)}
+                    >
+                      Share with members
+                    </button>
+                    <button
+                      className="secondary-button"
+                      onClick={() => void shareCloudAsset(asset)}
+                    >
+                      Copy 7-day link
+                    </button>
+                    <button
+                      className="danger-button"
+                      onClick={() => void removeCloudAsset(asset)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="media-grid">
         {media.map((item) => (
           <article className="card media-card" key={item.id}>
-            <div className="media-frame">{item.kind === "youtube" || item.kind === "court" ? <iframe src={toEmbedUrl(item.url)} title={item.title} loading="lazy" allowFullScreen /> : <div className="media-link-card"><Film size={24} /><strong>{item.title}</strong><a href={safeUrl(item.url) || undefined} target="_blank" rel="noreferrer">Open resource</a></div>}</div>
-            <div className="card-pad"><span className="chip">{item.kind}</span><h3>{item.title}</h3><p>{item.topic} · {item.source}</p><div className="media-actions">{(item.kind === "youtube" || item.kind === "music") && <button className="secondary-button" onClick={() => queueSavedMedia(item)}><Play size={13} /> Add to queue</button>}{safeUrl(item.url) && <a className="material-link" href={safeUrl(item.url)} target="_blank" rel="noreferrer">Open in new tab</a>}</div></div>
+            <div className="media-frame">
+              {item.kind === "youtube" || item.kind === "court" ? (
+                <iframe
+                  src={toEmbedUrl(item.url)}
+                  title={item.title}
+                  loading="lazy"
+                  allowFullScreen
+                />
+              ) : (
+                <div className="media-link-card">
+                  <Film size={24} />
+                  <strong>{item.title}</strong>
+                  <a
+                    href={safeUrl(item.url) || undefined}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open resource
+                  </a>
+                </div>
+              )}
+            </div>
+            <div className="card-pad">
+              <span className="chip">{item.kind}</span>
+              <h3>{item.title}</h3>
+              <p>
+                {item.topic} · {item.source}
+              </p>
+              <div className="media-actions">
+                {(item.kind === "youtube" || item.kind === "music") && (
+                  <button
+                    className="secondary-button"
+                    onClick={() => queueSavedMedia(item)}
+                  >
+                    <Play size={13} /> Add to queue
+                  </button>
+                )}
+                {safeUrl(item.url) && (
+                  <a
+                    className="material-link"
+                    href={safeUrl(item.url)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open in new tab
+                  </a>
+                )}
+              </div>
+            </div>
           </article>
         ))}
       </div>
-      {!media.length && !cloudAssets.length && <div className="card card-pad empty">Your collection is empty. Add a link or create a cloud film plan above.</div>}
+      {!media.length && !cloudAssets.length && (
+        <div className="card card-pad empty">
+          Your collection is empty. Add a link or create a cloud film plan
+          above.
+        </div>
+      )}
     </>
   );
 }
@@ -4729,6 +7333,7 @@ function PracticeCoach() {
 }
 
 function LibraryPageReal({
+  mobileHeader,
   materials,
   learnerLevel,
   isAdmin,
@@ -4747,6 +7352,7 @@ function LibraryPageReal({
   canDelete,
   onDelete,
 }: {
+  mobileHeader: ReactNode;
   materials: Material[];
   learnerLevel: LearnerLevel | "";
   isAdmin: boolean;
@@ -4760,7 +7366,14 @@ function LibraryPageReal({
   openTextbook: (material: Material) => void;
   onBulkImport: (file: File) => Promise<void>;
   bulkImportBusy: boolean;
-  bulkImportProgress: { phase: string; total: number; done: number; indexed: number; failed: number; current: string };
+  bulkImportProgress: {
+    phase: string;
+    total: number;
+    done: number;
+    indexed: number;
+    failed: number;
+    current: string;
+  };
   onMaterialStatusChange: (material: Material) => void;
   canDelete: (material: Material) => boolean;
   onDelete: (material: Material) => void;
@@ -4771,76 +7384,157 @@ function LibraryPageReal({
   const [sessionFilter, setSessionFilter] = useState("all");
   const [courseFilter, setCourseFilter] = useState("all");
   const [ingestionFilter, setIngestionFilter] = useState("all");
-  const [yearFilter, setYearFilter] = useState(isAdmin ? "all" : learnerLevel || "all");
-  useEffect(() => setYearFilter(isAdmin ? "all" : learnerLevel || "all"), [learnerLevel, isAdmin]);
+  const [yearFilter, setYearFilter] = useState(
+    isAdmin ? "all" : learnerLevel || "all",
+  );
+  useEffect(
+    () => setYearFilter(isAdmin ? "all" : learnerLevel || "all"),
+    [learnerLevel, isAdmin],
+  );
   const [sortBy, setSortBy] = useState("date-desc");
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [libraryGuideOpen, setLibraryGuideOpen] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem("lawhub-saved-library") || "[]") as string[]; } catch { return []; }
+    try {
+      return JSON.parse(
+        localStorage.getItem("lawhub-saved-library") || "[]",
+      ) as string[];
+    } catch {
+      return [];
+    }
   });
-  const [offlineBooks, setOfflineBooks] = useState<Awaited<ReturnType<typeof listOfflineBooks>>>([]);
+  const [offlineBooks, setOfflineBooks] = useState<
+    Awaited<ReturnType<typeof listOfflineBooks>>
+  >([]);
   const [offlineBusyId, setOfflineBusyId] = useState<string | null>(null);
   const [libraryPage, setLibraryPage] = useState(1);
   const libraryPageSize = 18;
-  useEffect(() => setLibraryPage(1), [search, unitFilter, typeFilter, paperYearFilter, sessionFilter, courseFilter, ingestionFilter, yearFilter, sortBy]);
-  const [organizerJob, setOrganizerJob] = useState<LibraryOrganizerJob | null>(null);
+  const [isPhone, setIsPhone] = useState(
+    () => window.matchMedia("(max-width: 760px)").matches,
+  );
+  const [phoneTools, setPhoneTools] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const update = () => setIsPhone(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(
+    () => setLibraryPage(1),
+    [
+      search,
+      unitFilter,
+      typeFilter,
+      paperYearFilter,
+      sessionFilter,
+      courseFilter,
+      ingestionFilter,
+      yearFilter,
+      sortBy,
+    ],
+  );
+  const [organizerJob, setOrganizerJob] = useState<LibraryOrganizerJob | null>(
+    null,
+  );
   const [organizerLoadError, setOrganizerLoadError] = useState("");
   useEffect(() => {
     let active = true;
     const loadOrganizerProgress = async () => {
       if (!isAdmin || !supabase) return;
-      const { data, error } = await supabase.functions.invoke("organize-library", { body: { action: "latest" } });
+      const { data, error } = await supabase.functions.invoke(
+        "organize-library",
+        { body: { action: "latest" } },
+      );
       if (!active) return;
-      if (error) { setOrganizerLoadError(error.message || "Could not load organizer progress."); return; }
+      if (error) {
+        setOrganizerLoadError(
+          error.message || "Could not load organizer progress.",
+        );
+        return;
+      }
       setOrganizerLoadError("");
-      setOrganizerJob(data?.job ? data.job as LibraryOrganizerJob : null);
+      setOrganizerJob(data?.job ? (data.job as LibraryOrganizerJob) : null);
     };
     void loadOrganizerProgress();
     const timer = window.setInterval(() => void loadOrganizerProgress(), 5000);
-    return () => { active = false; window.clearInterval(timer); };
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [isAdmin]);
   const archiveInputRef = useRef<HTMLInputElement>(null);
-  const [retryingMaterialId, setRetryingMaterialId] = useState<string | null>(null);
+  const [retryingMaterialId, setRetryingMaterialId] = useState<string | null>(
+    null,
+  );
   useEffect(() => {
-    window.localStorage.setItem("lawhub-saved-library", JSON.stringify(savedIds));
+    window.localStorage.setItem(
+      "lawhub-saved-library",
+      JSON.stringify(savedIds),
+    );
   }, [savedIds]);
   useEffect(() => {
-    void listOfflineBooks().then(setOfflineBooks).catch(() => setOfflineBooks([]));
+    void listOfflineBooks()
+      .then(setOfflineBooks)
+      .catch(() => setOfflineBooks([]));
   }, []);
-  const offlineById = useMemo(() => new Map(offlineBooks.map((book) => [book.material.id, book])), [offlineBooks]);
+  const offlineById = useMemo(
+    () => new Map(offlineBooks.map((book) => [book.material.id, book])),
+    [offlineBooks],
+  );
   const libraryMaterials = useMemo(() => {
     const existing = new Set(materials.map((material) => material.id));
-    return [...materials, ...offlineBooks.map((book) => book.material).filter((material) => !existing.has(material.id))];
+    return [
+      ...materials,
+      ...offlineBooks
+        .map((book) => book.material)
+        .filter((material) => !existing.has(material.id)),
+    ];
   }, [materials, offlineBooks]);
   const toggleSaved = (material: Material) => {
-    setSavedIds((current) => current.includes(material.id) ? current.filter((id) => id !== material.id) : [...current, material.id]);
+    setSavedIds((current) =>
+      current.includes(material.id)
+        ? current.filter((id) => id !== material.id)
+        : [...current, material.id],
+    );
   };
   const saveForOffline = async (material: Material) => {
     if (!isLawHubAndroidApp()) {
-      setNotice("Offline book downloads are available inside the Law Hub Android app.");
+      setNotice(
+        "Offline book downloads are available inside the Law Hub Android app.",
+      );
       return;
     }
     setOfflineBusyId(material.id);
     try {
       const source = materialSourceUrl(material);
-      if (!source) throw new Error("This Library item has no downloadable file.");
+      if (!source)
+        throw new Error("This Library item has no downloadable file.");
       const response = await fetch(source);
-      if (!response.ok) throw new Error(`Could not download this book (${response.status}).`);
+      if (!response.ok)
+        throw new Error(`Could not download this book (${response.status}).`);
       await saveOfflineBook(material, await response.blob());
-      setSavedIds((current) => current.includes(material.id) ? current : [...current, material.id]);
+      setSavedIds((current) =>
+        current.includes(material.id) ? current : [...current, material.id],
+      );
       setOfflineBooks(await listOfflineBooks());
-      setNotice("Saved inside the Android app. It is now available without internet.");
+      setNotice(
+        "Saved inside the Android app. It is now available without internet.",
+      );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save this book offline.");
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not save this book offline.",
+      );
     } finally {
       setOfflineBusyId(null);
     }
   };
   const openSavedReader = async (material: Material) => {
     const offlineUrl = await getOfflineBookUrl(material.id).catch(() => null);
-    if (offlineUrl) openReader({ ...material, url: offlineUrl, storage_path: undefined });
+    if (offlineUrl)
+      openReader({ ...material, url: offlineUrl, storage_path: undefined });
     else openReader(material);
   };
   const readLibraryAttachment = async (material: Material): Promise<File> => {
@@ -4848,51 +7542,96 @@ function LibraryPageReal({
     let storageError = "";
     if (material.storage_path && supabase) {
       try {
-        const stored = await supabase.storage.from("materials").download(material.storage_path);
+        const stored = await supabase.storage
+          .from("materials")
+          .download(material.storage_path);
         if (stored.error) storageError = stored.error.message;
         else blob = stored.data;
       } catch (cause) {
-        storageError = cause instanceof Error ? cause.message : "storage download failed";
+        storageError =
+          cause instanceof Error ? cause.message : "storage download failed";
       }
     }
     const sourceUrl = safeUrl(material.url);
     if (!blob && sourceUrl) {
       const response = await fetch(sourceUrl);
-      if (!response.ok) throw new Error(`Could not read the original Library file (${response.status}). ${storageError}`.trim());
+      if (!response.ok)
+        throw new Error(
+          `Could not read the original Library file (${response.status}). ${storageError}`.trim(),
+        );
       blob = await response.blob();
     }
     if (!blob?.size) {
-      throw new Error(storageError || "This Library item has no readable attached file. Add its original PDF or Word document, then try again.");
+      throw new Error(
+        storageError ||
+          "This Library item has no readable attached file. Add its original PDF or Word document, then try again.",
+      );
     }
-    const filePath = material.storage_path || (sourceUrl ? new URL(sourceUrl).pathname : "");
-    let filename = filePath.split("/").pop()?.replace(/[^a-zA-Z0-9._-]/g, "-") ?? "";
-    const existingExtension = /\.([a-z0-9]{1,8})$/i.exec(filename)?.[1]?.toLowerCase();
-    const extension = existingExtension || (blob.type === "application/pdf"
-      ? "pdf"
-      : blob.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        ? "docx"
-        : blob.type === "application/msword" ? "doc" : "txt");
+    const filePath =
+      material.storage_path || (sourceUrl ? new URL(sourceUrl).pathname : "");
+    let filename =
+      filePath
+        .split("/")
+        .pop()
+        ?.replace(/[^a-zA-Z0-9._-]/g, "-") ?? "";
+    const existingExtension = /\.([a-z0-9]{1,8})$/i
+      .exec(filename)?.[1]
+      ?.toLowerCase();
+    const extension =
+      existingExtension ||
+      (blob.type === "application/pdf"
+        ? "pdf"
+        : blob.type ===
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          ? "docx"
+          : blob.type === "application/msword"
+            ? "doc"
+            : "txt");
     if (!existingExtension) {
-      const safeTitle = material.title.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/^-+|-+$/g, "") || "library-book";
+      const safeTitle =
+        material.title
+          .replace(/[^a-zA-Z0-9._-]/g, "-")
+          .replace(/^-+|-+$/g, "") || "library-book";
       filename = `${safeTitle}.${extension}`;
     }
-    return new File([blob], filename, { type: blob.type || "application/octet-stream" });
+    return new File([blob], filename, {
+      type: blob.type || "application/octet-stream",
+    });
   };
   const retryMaterialIndexing = async (material: Material) => {
     if (retryingMaterialId) return;
     setRetryingMaterialId(material.id);
     try {
-      const extracting = await repository.updateMaterialIngestion(material.id, "indexing", null);
+      const extracting = await repository.updateMaterialIngestion(
+        material.id,
+        "indexing",
+        null,
+      );
       onMaterialStatusChange(extracting);
       const file = await readLibraryAttachment(material);
-      const indexed = await uploadLibraryMaterial(file, `Past paper · ${material.course_code ?? material.unit} · ${material.exam_session ?? material.source}`, material.author ?? undefined, material.target_years ?? [], material.id);
-      const ready = await repository.updateMaterialIngestion(material.id, "ready", null);
+      const indexed = await uploadLibraryMaterial(
+        file,
+        `Past paper · ${material.course_code ?? material.unit} · ${material.exam_session ?? material.source}`,
+        material.author ?? undefined,
+        material.target_years ?? [],
+        material.id,
+      );
+      const ready = await repository.updateMaterialIngestion(
+        material.id,
+        "ready",
+        null,
+      );
       onMaterialStatusChange(ready);
       setNotice(`Re-indexed ${indexed.chunks} AI sections successfully.`);
     } catch (error) {
-      const detail = error instanceof Error ? error.message : "AI indexing failed";
+      const detail =
+        error instanceof Error ? error.message : "AI indexing failed";
       try {
-        const failed = await repository.updateMaterialIngestion(material.id, "failed", detail);
+        const failed = await repository.updateMaterialIngestion(
+          material.id,
+          "failed",
+          detail,
+        );
         onMaterialStatusChange(failed);
       } catch {
         // Keep the user-facing error even if the status update fails.
@@ -4902,19 +7641,52 @@ function LibraryPageReal({
       setRetryingMaterialId(null);
     }
   };
-  const units = [...new Set(libraryMaterials.map((material) => material.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const types = [...new Set(libraryMaterials.map((material) => material.type).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const paperYears = [...new Set(libraryMaterials.map((material) => material.exam_year).filter((year): year is number => Number.isFinite(year)))].sort((a, b) => b - a);
-  const examSessions = [...new Set(libraryMaterials.map((material) => material.exam_session).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
-  const courseCodes = [...new Set(libraryMaterials.map((material) => material.course_code).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
-  const normalizedSearch = search.trim().toLocaleLowerCase().replace(/[^a-z0-9\s]/g, " ");
+  const units = [
+    ...new Set(
+      libraryMaterials.map((material) => material.unit).filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  const types = [
+    ...new Set(
+      libraryMaterials.map((material) => material.type).filter(Boolean),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  const paperYears = [
+    ...new Set(
+      libraryMaterials
+        .map((material) => material.exam_year)
+        .filter((year): year is number => Number.isFinite(year)),
+    ),
+  ].sort((a, b) => b - a);
+  const examSessions = [
+    ...new Set(
+      libraryMaterials
+        .map((material) => material.exam_session)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  const courseCodes = [
+    ...new Set(
+      libraryMaterials
+        .map((material) => material.course_code)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
+  const normalizedSearch = search
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ");
   const levenshtein = (left: string, right: string) => {
     const row = Array.from({ length: right.length + 1 }, (_, index) => index);
     for (let i = 1; i <= left.length; i += 1) {
-      let diagonal = row[0]; row[0] = i;
+      let diagonal = row[0];
+      row[0] = i;
       for (let j = 1; j <= right.length; j += 1) {
         const above = row[j];
-        row[j] = left[i - 1] === right[j - 1] ? diagonal : Math.min(row[j] + 1, row[j - 1] + 1, diagonal + 1);
+        row[j] =
+          left[i - 1] === right[j - 1]
+            ? diagonal
+            : Math.min(row[j] + 1, row[j - 1] + 1, diagonal + 1);
         diagonal = above;
       }
     }
@@ -4922,32 +7694,118 @@ function LibraryPageReal({
   };
   const fuzzyMatches = (material: Material) => {
     if (!normalizedSearch) return true;
-    const haystack = [material.title, material.topic, material.unit, material.course_code, material.exam_session, material.paper_variant, material.type].filter(Boolean).join(" ").toLocaleLowerCase();
+    const haystack = [
+      material.title,
+      material.topic,
+      material.unit,
+      material.course_code,
+      material.exam_session,
+      material.paper_variant,
+      material.type,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLocaleLowerCase();
     const words = haystack.split(/\s+/).filter(Boolean);
-    return normalizedSearch.split(/\s+/).filter(Boolean).every((token) => haystack.includes(token) || words.some((word) => word.length > 2 && levenshtein(token, word) <= Math.max(1, Math.floor(token.length * 0.34))));
+    return normalizedSearch
+      .split(/\s+/)
+      .filter(Boolean)
+      .every(
+        (token) =>
+          haystack.includes(token) ||
+          words.some(
+            (word) =>
+              word.length > 2 &&
+              levenshtein(token, word) <=
+                Math.max(1, Math.floor(token.length * 0.34)),
+          ),
+      );
   };
   const visibleMaterials = [...libraryMaterials]
     .filter((material) => !savedOnly || savedIds.includes(material.id))
     .filter(fuzzyMatches)
     .filter((material) => unitFilter === "all" || material.unit === unitFilter)
     .filter((material) => typeFilter === "all" || material.type === typeFilter)
-    .filter((material) => paperYearFilter === "all" || String(material.exam_year ?? "") === paperYearFilter)
-    .filter((material) => sessionFilter === "all" || material.exam_session === sessionFilter)
-    .filter((material) => courseFilter === "all" || material.course_code === courseFilter)
-    .filter((material) => ingestionFilter === "all" || (material.ingestion_status || "ready") === ingestionFilter)
-    .filter((material) => isAdmin
-      ? yearFilter === "all" || materialVisibleToLevel(material.target_years, yearFilter)
-      : materialVisibleToLevel(material.target_years, learnerLevel))
+    .filter(
+      (material) =>
+        paperYearFilter === "all" ||
+        String(material.exam_year ?? "") === paperYearFilter,
+    )
+    .filter(
+      (material) =>
+        sessionFilter === "all" || material.exam_session === sessionFilter,
+    )
+    .filter(
+      (material) =>
+        courseFilter === "all" || material.course_code === courseFilter,
+    )
+    .filter(
+      (material) =>
+        ingestionFilter === "all" ||
+        (material.ingestion_status || "ready") === ingestionFilter,
+    )
+    .filter((material) =>
+      isAdmin
+        ? yearFilter === "all" ||
+          materialVisibleToLevel(material.target_years, yearFilter)
+        : materialVisibleToLevel(material.target_years, learnerLevel),
+    )
     .sort((a, b) => {
-      if (sortBy === "date-asc") return (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
+      if (sortBy === "date-asc")
+        return (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0);
       if (sortBy === "title-asc") return a.title.localeCompare(b.title);
       if (sortBy === "title-desc") return b.title.localeCompare(a.title);
       return (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0);
     });
-  const totalLibraryPages = Math.max(1, Math.ceil(visibleMaterials.length / libraryPageSize));
-  const pagedMaterials = visibleMaterials.slice((libraryPage - 1) * libraryPageSize, libraryPage * libraryPageSize);
+  const totalLibraryPages = Math.max(
+    1,
+    Math.ceil(visibleMaterials.length / libraryPageSize),
+  );
+  const pagedMaterials = visibleMaterials.slice(
+    (libraryPage - 1) * libraryPageSize,
+    libraryPage * libraryPageSize,
+  );
+  if (isPhone && !phoneTools) {
+    return (
+      <MobileLibrary
+        header={mobileHeader}
+        search={search}
+        setSearch={setSearch}
+        all={libraryMaterials.filter(
+          (material) =>
+            isAdmin ||
+            materialVisibleToLevel(material.target_years, learnerLevel),
+        )}
+        visible={visibleMaterials}
+        paged={pagedMaterials}
+        unit={unitFilter}
+        setUnit={setUnitFilter}
+        type={typeFilter}
+        setType={setTypeFilter}
+        savedOnly={savedOnly}
+        setSavedOnly={setSavedOnly}
+        savedIds={savedIds}
+        toggleSaved={toggleSaved}
+        page={libraryPage}
+        pages={totalLibraryPages}
+        setPage={setLibraryPage}
+        preview={(material) => void openSavedReader(material)}
+        openTextbook={openTextbook}
+        showAllTools={() => setPhoneTools(true)}
+      />
+    );
+  }
   return (
     <>
+      {isPhone && (
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => setPhoneTools(false)}
+        >
+          Back to simple view
+        </button>
+      )}
       <PageHeading
         eyebrow="Shared source desk"
         title="The library."
@@ -4971,67 +7829,131 @@ function LibraryPageReal({
         >
           <Filter size={14} /> Filters
         </button>
-        <div id="library-filter-controls" className="library-filters" aria-label="Filter library materials" hidden={!filtersOpen}>
+        <div
+          id="library-filter-controls"
+          className="library-filters"
+          aria-label="Filter library materials"
+          hidden={!filtersOpen}
+        >
           <label>
             <span>Unit</span>
-            <select value={unitFilter} onChange={(event) => setUnitFilter(event.target.value)}>
+            <select
+              value={unitFilter}
+              onChange={(event) => setUnitFilter(event.target.value)}
+            >
               <option value="all">All units</option>
-              {units.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+              {units.map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
             </select>
           </label>
           <label>
             <span>Category</span>
-            <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+            <select
+              value={typeFilter}
+              onChange={(event) => setTypeFilter(event.target.value)}
+            >
               <option value="all">All categories</option>
-              {types.map((type) => <option key={type} value={type}>{type}</option>)}
+              {types.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
             </select>
           </label>
           <label>
             <span>Course code</span>
-            <select value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)}>
+            <select
+              value={courseFilter}
+              onChange={(event) => setCourseFilter(event.target.value)}
+            >
               <option value="all">All courses</option>
-              {courseCodes.map((code) => <option key={code} value={code}>{code}</option>)}
+              {courseCodes.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
             </select>
           </label>
           <label>
             <span>Exam year</span>
-            <select value={paperYearFilter} onChange={(event) => setPaperYearFilter(event.target.value)}>
+            <select
+              value={paperYearFilter}
+              onChange={(event) => setPaperYearFilter(event.target.value)}
+            >
               <option value="all">All years</option>
-              {paperYears.map((year) => <option key={year} value={String(year)}>{year}</option>)}
+              {paperYears.map((year) => (
+                <option key={year} value={String(year)}>
+                  {year}
+                </option>
+              ))}
             </select>
           </label>
           <label>
             <span>Exam session</span>
-            <select value={sessionFilter} onChange={(event) => setSessionFilter(event.target.value)}>
+            <select
+              value={sessionFilter}
+              onChange={(event) => setSessionFilter(event.target.value)}
+            >
               <option value="all">All sessions</option>
-              {examSessions.map((session) => <option key={session} value={session}>{session}</option>)}
+              {examSessions.map((session) => (
+                <option key={session} value={session}>
+                  {session}
+                </option>
+              ))}
             </select>
           </label>
           <label>
             <span>Index status</span>
-            <select value={ingestionFilter} onChange={(event) => setIngestionFilter(event.target.value)}>
+            <select
+              value={ingestionFilter}
+              onChange={(event) => setIngestionFilter(event.target.value)}
+            >
               <option value="all">All statuses</option>
               <option value="ready">Ready</option>
               <option value="embedding">Embedding</option>
               <option value="failed">Failed</option>
             </select>
           </label>
-          {isAdmin ? <label>
-            <span>Study level</span>
-            <select value={yearFilter} onChange={(event) => setYearFilter(event.target.value)}>
-              <option value="all">All cohorts</option>
-              {learnerLevels.filter((item) => item.id !== "prefer-not-to-say").map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-            </select>
-          </label> : <label>
-            <span>Study level</span>
-            <select value={learnerLevel || "shared"} disabled>
-              <option value={learnerLevel || "shared"}>{learnerLevels.find((item) => item.id === learnerLevel)?.label ?? "Not set · shared resources only"}</option>
-            </select>
-            <span className="field-hint">Cohort-tagged materials stay scoped to your saved level.</span>
-          </label>}
+          {isAdmin ? (
+            <label>
+              <span>Study level</span>
+              <select
+                value={yearFilter}
+                onChange={(event) => setYearFilter(event.target.value)}
+              >
+                <option value="all">All cohorts</option>
+                {learnerLevels
+                  .filter((item) => item.id !== "prefer-not-to-say")
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ) : (
+            <label>
+              <span>Study level</span>
+              <select value={learnerLevel || "shared"} disabled>
+                <option value={learnerLevel || "shared"}>
+                  {learnerLevels.find((item) => item.id === learnerLevel)
+                    ?.label ?? "Not set · shared resources only"}
+                </option>
+              </select>
+              <span className="field-hint">
+                Cohort-tagged materials stay scoped to your saved level.
+              </span>
+            </label>
+          )}
           <label>
             <span>Sort by</span>
-            <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value)}
+            >
               <option value="date-desc">Date · newest</option>
               <option value="date-asc">Date · oldest</option>
               <option value="title-asc">Title · A–Z</option>
@@ -5050,56 +7972,230 @@ function LibraryPageReal({
             if (file) void onBulkImport(file);
           }}
         />
-        <button className="secondary-button" type="button" disabled={bulkImportBusy} onClick={() => archiveInputRef.current?.click()}>
-          <FolderOpen size={14} /> {bulkImportBusy ? "Importing archive…" : "Import archive"}
+        <button
+          className="secondary-button"
+          type="button"
+          disabled={bulkImportBusy}
+          onClick={() => archiveInputRef.current?.click()}
+        >
+          <FolderOpen size={14} />{" "}
+          {bulkImportBusy ? "Importing archive…" : "Import archive"}
         </button>
-        {isAdmin && <button className="secondary-button" type="button" onClick={openAdmin}>
-          <Sparkles size={14} /> Organize Library
-        </button>}
-        <button className="secondary-button" type="button" onClick={() => setLibraryGuideOpen((open) => !open)} aria-expanded={libraryGuideOpen}>
-          <BookOpen size={14} /> {libraryGuideOpen ? "Hide Library guide" : "How to use Library"}
+        {isAdmin && (
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={openAdmin}
+          >
+            <Sparkles size={14} /> Organize Library
+          </button>
+        )}
+        <button
+          className="secondary-button"
+          type="button"
+          onClick={() => setLibraryGuideOpen((open) => !open)}
+          aria-expanded={libraryGuideOpen}
+        >
+          <BookOpen size={14} />{" "}
+          {libraryGuideOpen ? "Hide Library guide" : "How to use Library"}
         </button>
-        <button className={`secondary-button ${savedOnly ? "active" : ""}`} type="button" onClick={() => setSavedOnly((value) => !value)} aria-pressed={savedOnly}>
-          <Bookmark size={14} fill={savedOnly ? "currentColor" : "none"} /> Saved library ({savedIds.length})
+        <button
+          className={`secondary-button ${savedOnly ? "active" : ""}`}
+          type="button"
+          onClick={() => setSavedOnly((value) => !value)}
+          aria-pressed={savedOnly}
+        >
+          <Bookmark size={14} fill={savedOnly ? "currentColor" : "none"} />{" "}
+          Saved library ({savedIds.length})
         </button>
         <button className="primary-button" onClick={openCreate}>
           <Plus size={14} style={{ verticalAlign: "middle" }} /> Add material
         </button>
       </div>
-      {(organizerJob || organizerLoadError) && <section className="card card-pad library-organizer-progress" style={{ marginBottom: 16 }}>
-        <div className="card-header"><div><div className="section-label">Library organization progress</div><div className="field-hint">This panel updates automatically while imported papers are being checked.</div></div><span className={`chip ${organizerJob?.status === "completed" ? "green" : ""}`}>{organizerJob?.status ?? "unavailable"}</span></div>
-        {organizerLoadError ? <div className="connection-error" style={{ marginTop: 10 }}>Organizer progress is temporarily unavailable. Your saved progress is safe.</div> : organizerJob && <><div className="library-progress-summary"><strong>{organizerJob.processed} of {organizerJob.total}</strong><span>{organizerJob.succeeded} corrected · {organizerJob.failed} failed · {organizerJob.total ? Math.round(organizerJob.processed / organizerJob.total * 100) : 100}%</span></div><div className="progress library-progress-track"><span style={{ width: `${organizerJob.total ? Math.min(100, organizerJob.processed / organizerJob.total * 100) : 100}%` }} /></div>{organizerJob.next_retry_at && <div className="field-hint" style={{ marginTop: 8 }}>A provider is temporarily unavailable. The organizer skipped it and will retry with another eligible model.</div>}<button className="secondary-button" type="button" style={{ marginTop: 10 }} onClick={openAdmin}>{organizerJob.status === "completed" ? "View organizer details" : "Open organizer controls"}</button></>}
-      </section>}
-      {libraryGuideOpen && <section className="card card-pad library-guide" style={{ marginBottom: 16 }}>
-        <div className="card-header"><div><div className="section-label">How to use the Library</div><div className="field-hint">A quick guide to finding, opening, and maintaining the collection.</div></div><button className="icon-button" type="button" onClick={() => setLibraryGuideOpen(false)} aria-label="Close Library guide"><X size={15} /></button></div>
-        <div className="page-grid" style={{ marginTop: 14 }}>
-          <div><strong>1. Search normally</strong><p className="field-hint">Use the large search box for titles, topics, units, course codes, exam sessions, and variants. Small spelling mistakes are supported.</p></div>
-          <div><strong>2. Filter and move through pages</strong><p className="field-hint">Open <b>Filters</b> to narrow by unit, category, course code, exam year, exam session, indexing status, or study level. Use Previous and Next below the table.</p></div>
-          <div><strong>3. Read and maintain</strong><p className="field-hint"><b>Preview & read</b> opens the attached material. Use <b>Retry AI</b> when indexing has failed.</p></div>
-          {isAdmin && <div><strong>4. Organize imported papers</strong><p className="field-hint">Use <b>Organize Library</b> to extract titles, units, course codes, years, sessions, and variants from the paper itself. Progress is saved and can resume.</p></div>}
-        </div>
-      </section>}
+      {(organizerJob || organizerLoadError) && (
+        <section
+          className="card card-pad library-organizer-progress"
+          style={{ marginBottom: 16 }}
+        >
+          <div className="card-header">
+            <div>
+              <div className="section-label">Library organization progress</div>
+              <div className="field-hint">
+                This panel updates automatically while imported papers are being
+                checked.
+              </div>
+            </div>
+            <span
+              className={`chip ${organizerJob?.status === "completed" ? "green" : ""}`}
+            >
+              {organizerJob?.status ?? "unavailable"}
+            </span>
+          </div>
+          {organizerLoadError ? (
+            <div className="connection-error" style={{ marginTop: 10 }}>
+              Organizer progress is temporarily unavailable. Your saved progress
+              is safe.
+            </div>
+          ) : (
+            organizerJob && (
+              <>
+                <div className="library-progress-summary">
+                  <strong>
+                    {organizerJob.processed} of {organizerJob.total}
+                  </strong>
+                  <span>
+                    {organizerJob.succeeded} corrected · {organizerJob.failed}{" "}
+                    failed ·{" "}
+                    {organizerJob.total
+                      ? Math.round(
+                          (organizerJob.processed / organizerJob.total) * 100,
+                        )
+                      : 100}
+                    %
+                  </span>
+                </div>
+                <div className="progress library-progress-track">
+                  <span
+                    style={{
+                      width: `${organizerJob.total ? Math.min(100, (organizerJob.processed / organizerJob.total) * 100) : 100}%`,
+                    }}
+                  />
+                </div>
+                {organizerJob.next_retry_at && (
+                  <div className="field-hint" style={{ marginTop: 8 }}>
+                    A provider is temporarily unavailable. The organizer skipped
+                    it and will retry with another eligible model.
+                  </div>
+                )}
+                <button
+                  className="secondary-button"
+                  type="button"
+                  style={{ marginTop: 10 }}
+                  onClick={openAdmin}
+                >
+                  {organizerJob.status === "completed"
+                    ? "View organizer details"
+                    : "Open organizer controls"}
+                </button>
+              </>
+            )
+          )}
+        </section>
+      )}
+      {libraryGuideOpen && (
+        <section
+          className="card card-pad library-guide"
+          style={{ marginBottom: 16 }}
+        >
+          <div className="card-header">
+            <div>
+              <div className="section-label">How to use the Library</div>
+              <div className="field-hint">
+                A quick guide to finding, opening, and maintaining the
+                collection.
+              </div>
+            </div>
+            <button
+              className="icon-button"
+              type="button"
+              onClick={() => setLibraryGuideOpen(false)}
+              aria-label="Close Library guide"
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <div className="page-grid" style={{ marginTop: 14 }}>
+            <div>
+              <strong>1. Search normally</strong>
+              <p className="field-hint">
+                Use the large search box for titles, topics, units, course
+                codes, exam sessions, and variants. Small spelling mistakes are
+                supported.
+              </p>
+            </div>
+            <div>
+              <strong>2. Filter and move through pages</strong>
+              <p className="field-hint">
+                Open <b>Filters</b> to narrow by unit, category, course code,
+                exam year, exam session, indexing status, or study level. Use
+                Previous and Next below the table.
+              </p>
+            </div>
+            <div>
+              <strong>3. Read and maintain</strong>
+              <p className="field-hint">
+                <b>Preview & read</b> opens the attached material. Use{" "}
+                <b>Retry AI</b> when indexing has failed.
+              </p>
+            </div>
+            {isAdmin && (
+              <div>
+                <strong>4. Organize imported papers</strong>
+                <p className="field-hint">
+                  Use <b>Organize Library</b> to extract titles, units, course
+                  codes, years, sessions, and variants from the paper itself.
+                  Progress is saved and can resume.
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       {bulkImportProgress.phase !== "idle" && (
-        <section className="card card-pad" style={{ marginBottom: 16 }} aria-live="polite">
+        <section
+          className="card card-pad"
+          style={{ marginBottom: 16 }}
+          aria-live="polite"
+        >
           <div className="detail-title">
             <div>
               <div className="eyebrow">BULK LIBRARY IMPORT</div>
               <h2 style={{ fontSize: 20, margin: "6px 0" }}>
-                {bulkImportProgress.phase === "complete" ? "Archive import complete" : bulkImportProgress.phase === "failed" ? "Archive import stopped" : "Importing your archive…"}
+                {bulkImportProgress.phase === "complete"
+                  ? "Archive import complete"
+                  : bulkImportProgress.phase === "failed"
+                    ? "Archive import stopped"
+                    : "Importing your archive…"}
               </h2>
-              <p className="field-hint">{bulkImportProgress.current || "Preparing files…"}</p>
+              <p className="field-hint">
+                {bulkImportProgress.current || "Preparing files…"}
+              </p>
             </div>
-            <strong>{bulkImportProgress.total ? `${Math.round((bulkImportProgress.done / bulkImportProgress.total) * 100)}%` : "0%"}</strong>
+            <strong>
+              {bulkImportProgress.total
+                ? `${Math.round((bulkImportProgress.done / bulkImportProgress.total) * 100)}%`
+                : "0%"}
+            </strong>
           </div>
-          <div style={{ height: 8, borderRadius: 99, background: "var(--line, #e5ded2)", overflow: "hidden", margin: "12px 0" }}>
-            <div style={{ height: "100%", width: `${bulkImportProgress.total ? (bulkImportProgress.done / bulkImportProgress.total) * 100 : 0}%`, background: "var(--accent, #b56b42)", transition: "width .2s ease" }} />
+          <div
+            style={{
+              height: 8,
+              borderRadius: 99,
+              background: "var(--line, #e5ded2)",
+              overflow: "hidden",
+              margin: "12px 0",
+            }}
+          >
+            <div
+              style={{
+                height: "100%",
+                width: `${bulkImportProgress.total ? (bulkImportProgress.done / bulkImportProgress.total) * 100 : 0}%`,
+                background: "var(--accent, #b56b42)",
+                transition: "width .2s ease",
+              }}
+            />
           </div>
           <div className="field-hint">
-            {bulkImportProgress.phase === "extracting" && !bulkImportProgress.total
+            {bulkImportProgress.phase === "extracting" &&
+            !bulkImportProgress.total
               ? "Scanning archive entries… the file count will appear shortly."
               : `${bulkImportProgress.done} of ${bulkImportProgress.total} files processed · ${bulkImportProgress.indexed} AI sections indexed · ${bulkImportProgress.failed} failed`}
           </div>
-          <div className="field-hint" style={{ marginTop: 6 }}>Each paper is uploaded and indexed separately, so one failure does not stop the rest. Nested RAR, ZIP, and 7Z archives are opened automatically.</div>
+          <div className="field-hint" style={{ marginTop: 6 }}>
+            Each paper is uploaded and indexed separately, so one failure does
+            not stop the rest. Nested RAR, ZIP, and 7Z archives are opened
+            automatically.
+          </div>
         </section>
       )}
       <div className="card card-pad table-wrap">
@@ -5119,7 +8215,17 @@ function LibraryPageReal({
               <tr key={material.id}>
                 <td>
                   <span className="material-title">{material.title}</span>
-                  <span className="material-sub">{material.author ? `By ${material.author} · ` : ""}{material.topic}{material.paper_variant && material.paper_variant !== "Regular" ? ` · ${material.paper_variant}` : ""}{material.target_years?.length ? ` · ${material.target_years.map((id) => learnerLevels.find((level) => level.id === id)?.label ?? id).join(", ")}` : " · All cohorts"}</span>
+                  <span className="material-sub">
+                    {material.author ? `By ${material.author} · ` : ""}
+                    {material.topic}
+                    {material.paper_variant &&
+                    material.paper_variant !== "Regular"
+                      ? ` · ${material.paper_variant}`
+                      : ""}
+                    {material.target_years?.length
+                      ? ` · ${material.target_years.map((id) => learnerLevels.find((level) => level.id === id)?.label ?? id).join(", ")}`
+                      : " · All cohorts"}
+                  </span>
                 </td>
                 <td>
                   <span className="chip">
@@ -5130,24 +8236,39 @@ function LibraryPageReal({
                 <td>{material.unit}</td>
                 <td>{material.date}</td>
                 <td>
-                  {material.ingestion_status && material.ingestion_status !== "ready" && <span className="chip">{material.ingestion_status}</span>}
-                  {material.ingestion_error && <span className="material-sub" title={material.ingestion_error}>{material.ingestion_error}</span>}
+                  {material.ingestion_status &&
+                    material.ingestion_status !== "ready" && (
+                      <span className="chip">{material.ingestion_status}</span>
+                    )}
+                  {material.ingestion_error && (
+                    <span
+                      className="material-sub"
+                      title={material.ingestion_error}
+                    >
+                      {material.ingestion_error}
+                    </span>
+                  )}
                   {material.url ? (
-                    <div className="library-reading-actions" aria-label={`Reading options for ${material.title}`}>
-                      <span className="library-reading-label">Choose how to read</span>
+                    <div
+                      className="library-reading-actions"
+                      aria-label={`Reading options for ${material.title}`}
+                    >
+                      <span className="library-reading-label">
+                        Choose how to read
+                      </span>
                       <div className="resource-actions">
-                      <button
-                        className="primary-button library-preview-action material-preview-button"
-                        onClick={() => void openSavedReader(material)}
-                      >
-                        <BookOpen size={14} /> Preview
-                      </button>
-                      <button
-                        className="secondary-button library-textbook-action"
-                        onClick={() => openTextbook(material)}
-                      >
-                        <BookOpen size={14} /> Open textbook
-                      </button>
+                        <button
+                          className="primary-button library-preview-action material-preview-button"
+                          onClick={() => void openSavedReader(material)}
+                        >
+                          <BookOpen size={14} /> Preview
+                        </button>
+                        <button
+                          className="secondary-button library-textbook-action"
+                          onClick={() => openTextbook(material)}
+                        >
+                          <BookOpen size={14} /> Open textbook
+                        </button>
                       </div>
                     </div>
                   ) : (
@@ -5161,13 +8282,53 @@ function LibraryPageReal({
                       onClick={() => toggleSaved(material)}
                       aria-label={`${savedIds.includes(material.id) ? "Remove" : "Save"} ${material.title}`}
                     >
-                      <Bookmark size={12} fill={savedIds.includes(material.id) ? "currentColor" : "none"} /> {savedIds.includes(material.id) ? "Saved" : "Save"}
+                      <Bookmark
+                        size={12}
+                        fill={
+                          savedIds.includes(material.id)
+                            ? "currentColor"
+                            : "none"
+                        }
+                      />{" "}
+                      {savedIds.includes(material.id) ? "Saved" : "Save"}
                     </button>
-                    {isLawHubAndroidApp() && <button className="secondary-button small-action" type="button" disabled={offlineBusyId === material.id} onClick={() => void saveForOffline(material)}>
-                      {offlineBusyId === material.id ? "Saving…" : offlineById.has(material.id) ? "Saved offline" : "Save offline"}
-                    </button>}
-                    {offlineById.has(material.id) && <button className="secondary-button small-action" type="button" onClick={() => void removeOfflineBook(material.id).then(async () => { setOfflineBooks(await listOfflineBooks()); setNotice("Removed from the Android offline shelf."); })}>Remove offline</button>}
-                    <button className="secondary-button small-action" onClick={() => openEdit(material)} aria-label={`Edit ${material.title}`}>Edit</button>
+                    {isLawHubAndroidApp() && (
+                      <button
+                        className="secondary-button small-action"
+                        type="button"
+                        disabled={offlineBusyId === material.id}
+                        onClick={() => void saveForOffline(material)}
+                      >
+                        {offlineBusyId === material.id
+                          ? "Saving…"
+                          : offlineById.has(material.id)
+                            ? "Saved offline"
+                            : "Save offline"}
+                      </button>
+                    )}
+                    {offlineById.has(material.id) && (
+                      <button
+                        className="secondary-button small-action"
+                        type="button"
+                        onClick={() =>
+                          void removeOfflineBook(material.id).then(async () => {
+                            setOfflineBooks(await listOfflineBooks());
+                            setNotice(
+                              "Removed from the Android offline shelf.",
+                            );
+                          })
+                        }
+                      >
+                        Remove offline
+                      </button>
+                    )}
+                    <button
+                      className="secondary-button small-action"
+                      onClick={() => openEdit(material)}
+                      aria-label={`Edit ${material.title}`}
+                    >
+                      Edit
+                    </button>
                     {material.ingestion_status === "failed" && material.url && (
                       <button
                         className="secondary-button small-action"
@@ -5176,7 +8337,9 @@ function LibraryPageReal({
                         onClick={() => void retryMaterialIndexing(material)}
                         aria-label={`Retry indexing ${material.title}`}
                       >
-                        {retryingMaterialId === material.id ? "Retrying…" : "Retry AI"}
+                        {retryingMaterialId === material.id
+                          ? "Retrying…"
+                          : "Retry AI"}
                       </button>
                     )}
                     {canDelete(material) && (
@@ -5196,18 +8359,57 @@ function LibraryPageReal({
         </table>
         {!visibleMaterials.length && (
           <div className="empty illustrated-empty">
-            <CartoonIllustration kind="library-desk" label="A shared law library desk" />
-            No materials match these search and filter choices. Adjust the filters or add a material.
+            <CartoonIllustration
+              kind="library-desk"
+              label="A shared law library desk"
+            />
+            No materials match these search and filter choices. Adjust the
+            filters or add a material.
           </div>
         )}
-        {visibleMaterials.length > 0 && <div className="library-pagination" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 4px 2px" }}>
-          <span className="field-hint">Showing {(libraryPage - 1) * libraryPageSize + 1}–{Math.min(libraryPage * libraryPageSize, visibleMaterials.length)} of {visibleMaterials.length}</span>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <button className="secondary-button small-action" type="button" disabled={libraryPage <= 1} onClick={() => setLibraryPage((page) => Math.max(1, page - 1))}><ChevronLeft size={13} /> Previous</button>
-            <span className="chip">Page {libraryPage} of {totalLibraryPages}</span>
-            <button className="secondary-button small-action" type="button" disabled={libraryPage >= totalLibraryPages} onClick={() => setLibraryPage((page) => Math.min(totalLibraryPages, page + 1))}>Next <ChevronRight size={13} /></button>
+        {visibleMaterials.length > 0 && (
+          <div
+            className="library-pagination"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              padding: "14px 4px 2px",
+            }}
+          >
+            <span className="field-hint">
+              Showing {(libraryPage - 1) * libraryPageSize + 1}–
+              {Math.min(libraryPage * libraryPageSize, visibleMaterials.length)}{" "}
+              of {visibleMaterials.length}
+            </span>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button
+                className="secondary-button small-action"
+                type="button"
+                disabled={libraryPage <= 1}
+                onClick={() => setLibraryPage((page) => Math.max(1, page - 1))}
+              >
+                <ChevronLeft size={13} /> Previous
+              </button>
+              <span className="chip">
+                Page {libraryPage} of {totalLibraryPages}
+              </span>
+              <button
+                className="secondary-button small-action"
+                type="button"
+                disabled={libraryPage >= totalLibraryPages}
+                onClick={() =>
+                  setLibraryPage((page) =>
+                    Math.min(totalLibraryPages, page + 1),
+                  )
+                }
+              >
+                Next <ChevronRight size={13} />
+              </button>
+            </div>
           </div>
-        </div>}
+        )}
       </div>
     </>
   );
@@ -5230,8 +8432,12 @@ function AssignmentsPageReal({
   bump: (id: string) => Promise<void>;
   openCreate: () => void;
 }) {
-  const cohortAssignments = assignments.filter((assignment) => materialVisibleToLevel(assignment.target_years, learnerLevel));
-  const cohortSelected = cohortAssignments.find((assignment) => assignment.id === selectedId);
+  const cohortAssignments = assignments.filter((assignment) =>
+    materialVisibleToLevel(assignment.target_years, learnerLevel),
+  );
+  const cohortSelected = cohortAssignments.find(
+    (assignment) => assignment.id === selectedId,
+  );
   return (
     <>
       <PageHeading
@@ -5261,7 +8467,19 @@ function AssignmentsPageReal({
                   <span className="chip">{assignment.status}</span>
                   <strong>{assignment.due}</strong>
                 </div>
-                <button className="secondary-button small-action" onClick={() => setSelected(selectedId === assignment.id ? "" : assignment.id)} aria-expanded={selectedId === assignment.id}>{selectedId === assignment.id ? "Hide assignment" : "View assignment"}</button>
+                <button
+                  className="secondary-button small-action"
+                  onClick={() =>
+                    setSelected(
+                      selectedId === assignment.id ? "" : assignment.id,
+                    )
+                  }
+                  aria-expanded={selectedId === assignment.id}
+                >
+                  {selectedId === assignment.id
+                    ? "Hide assignment"
+                    : "View assignment"}
+                </button>
               </div>
             ))}
           </div>
@@ -5347,7 +8565,11 @@ function MaterialForm({
   uploadPhase?: LibraryUploadPhase | null;
   onProgress?: (phase: LibraryUploadPhase) => void;
   onClose: () => void;
-  onCreated?: (material: Omit<Material, "id">, file?: File, extractedText?: string) => Promise<void>;
+  onCreated?: (
+    material: Omit<Material, "id">,
+    file?: File,
+    extractedText?: string,
+  ) => Promise<void>;
   onUpdated?: (material: Omit<Material, "id">) => Promise<void>;
 }) {
   const [file, setFile] = useState<File>();
@@ -5355,12 +8577,14 @@ function MaterialForm({
   const imagePickerRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [extracting, setExtracting] = useState(false);
-  const [detailMode, setDetailMode] = useState<"manual" | "ai" | null>(initial ? "manual" : null);
+  const [detailMode, setDetailMode] = useState<"manual" | "ai" | null>(
+    initial ? "manual" : null,
+  );
   const [savingMaterial, setSavingMaterial] = useState(false);
   const [extractNote, setExtractNote] = useState("");
   const [form, setForm] = useState<Omit<Material, "id">>(() =>
     initial
-        ? {
+      ? {
           title: initial.title,
           author: initial.author ?? "",
           type: initial.type,
@@ -5375,7 +8599,7 @@ function MaterialForm({
           university: initial.university ?? university,
           target_years: initial.target_years ?? [],
         }
-        : {
+      : {
           title: "",
           author: "",
           type: "Lecture notes",
@@ -5397,17 +8621,23 @@ function MaterialForm({
     setForm((current) => ({ ...current, [key]: value }));
   const extractBookDetails = async (selectedFile: File | undefined) => {
     if (!selectedFile || initial || extracting) return;
-      let extractedText = "";
-      let usedFirstPagesFallback = false;
-      onProgress?.("reading");
-      setExtracting(true);
-      setExtractNote(selectedFile.name.toLowerCase().endsWith(".pdf")
+    let extractedText = "";
+    let usedFirstPagesFallback = false;
+    onProgress?.("reading");
+    setExtracting(true);
+    setExtractNote(
+      selectedFile.name.toLowerCase().endsWith(".pdf")
         ? "Checking the PDF text layer; scanned pages will be read with OCR…"
-        : "Reading the book and extracting details…");
-      try {
-        const text = (await extractText(selectedFile, (completed, total) => {
-          setExtractNote(`Reading scanned PDF with OCR: page ${completed} of ${total}… Keep this window open.`);
-        })).trim();
+        : "Reading the book and extracting details…",
+    );
+    try {
+      const text = (
+        await extractText(selectedFile, (completed, total) => {
+          setExtractNote(
+            `Reading scanned PDF with OCR: page ${completed} of ${total}… Keep this window open.`,
+          );
+        })
+      ).trim();
       if (!text) {
         throw new Error(
           "OCR could not find readable text in this file. Try a clearer scan or enter the details manually.",
@@ -5416,9 +8646,14 @@ function MaterialForm({
       extractedText = text;
       extractedTextRef.current = { file: selectedFile, text };
       if (text.length < 60) {
-        setExtractNote("OCR found only a small amount of text. AI will still try to identify the details; review them carefully.");
+        setExtractNote(
+          "OCR found only a small amount of text. AI will still try to identify the details; review them carefully.",
+        );
       }
-      const availableUnits = ["All units", ...units.map((unit) => unit.name)].join("; ");
+      const availableUnits = [
+        "All units",
+        ...units.map((unit) => unit.name),
+      ].join("; ");
       const result = await askAI({
         feature: "book_metadata",
         mode: "general",
@@ -5442,9 +8677,10 @@ function MaterialForm({
       if (!metadata || typeof metadata !== "object") {
         throw new Error("The provider returned no usable book details.");
       }
-      const matchingUnit = metadata?.unit === "All units"
-        ? "All units"
-        : units.find((unit) => unit.name === metadata?.unit)?.name;
+      const matchingUnit =
+        metadata?.unit === "All units"
+          ? "All units"
+          : units.find((unit) => unit.name === metadata?.unit)?.name;
       setForm((current) => ({
         ...current,
         title:
@@ -5460,7 +8696,9 @@ function MaterialForm({
         author: metadata?.author?.trim() || current.author,
         date: metadata?.date?.trim() || current.date,
       }));
-      setExtractNote("Details extracted. Review them before saving. Scanned pages were read with OCR; check names, case citations, and section numbers against the original PDF.");
+      setExtractNote(
+        "Details extracted. Review them before saving. Scanned pages were read with OCR; check names, case citations, and section numbers against the original PDF.",
+      );
     } catch (error) {
       // If the full PDF read failed partway through, retry the cover and first
       // content page only. This keeps upload useful without silently claiming
@@ -5468,10 +8706,22 @@ function MaterialForm({
       if (!extractedText && selectedFile.name.toLowerCase().endsWith(".pdf")) {
         try {
           usedFirstPagesFallback = true;
-          extractedText = (await extractText(selectedFile, (completed, total) => {
-            setExtractNote(`Full read stopped. Recovering the first two PDF pages: page ${completed} of ${total}…`);
-          }, { maxPdfPages: 2 })).trim();
-          if (extractedText) extractedTextRef.current = { file: selectedFile, text: extractedText };
+          extractedText = (
+            await extractText(
+              selectedFile,
+              (completed, total) => {
+                setExtractNote(
+                  `Full read stopped. Recovering the first two PDF pages: page ${completed} of ${total}…`,
+                );
+              },
+              { maxPdfPages: 2 },
+            )
+          ).trim();
+          if (extractedText)
+            extractedTextRef.current = {
+              file: selectedFile,
+              text: extractedText,
+            };
         } catch {
           extractedText = "";
         }
@@ -5501,7 +8751,8 @@ function MaterialForm({
   const chooseFile = (selectedFile: File | undefined) => {
     setFile(selectedFile);
     extractedTextRef.current = null;
-    if (selectedFile && detailMode === "ai") void extractBookDetails(selectedFile);
+    if (selectedFile && detailMode === "ai")
+      void extractBookDetails(selectedFile);
   };
   const chooseDetailMode = (mode: "manual" | "ai") => {
     setDetailMode(mode);
@@ -5513,191 +8764,373 @@ function MaterialForm({
         title={initial ? "Edit book details" : "Add library material"}
         onClose={onClose}
       >
-      <form
-        className="data-form"
-        onDragOver={(event) => {
-          event.preventDefault();
-          if (!initial) setDragActive(true);
-        }}
-        onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+        <form
+          className="data-form"
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!initial) setDragActive(true);
+          }}
+          onDragLeave={(event) => {
+            if (
+              !event.currentTarget.contains(event.relatedTarget as Node | null)
+            )
+              setDragActive(false);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
             setDragActive(false);
-        }}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragActive(false);
-          if (!initial) chooseFile(event.dataTransfer.files?.[0]);
-        }}
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (savingMaterial || extracting) return;
-          setSavingMaterial(true);
-          onProgress?.(initial ? "saving" : "checking");
-          try {
-            const extractedText = file && extractedTextRef.current?.file === file
-              ? extractedTextRef.current.text
-              : undefined;
-            await (initial ? onUpdated?.(form) : onCreated?.(form, file, extractedText));
-          } finally {
-            setSavingMaterial(false);
-          }
-        }}
-      >
-        {!initial && (
-          <fieldset className="library-detail-mode">
-            <legend>How should we add the details?</legend>
-            <p className="field-hint">Choose how you want to describe this material before saving it.</p>
-            <div className="library-detail-mode-options">
-              <button type="button" className={detailMode === "manual" ? "selected" : ""} onClick={() => chooseDetailMode("manual")}>
-                <strong>Add details manually</strong>
-                <span>You enter the title, unit, topics, and source yourself.</span>
-              </button>
-              <button type="button" className={detailMode === "ai" ? "selected" : ""} onClick={() => chooseDetailMode("ai")}>
-                <strong>AI extract details automatically</strong>
-                <span>Law Hub reads the file and fills in the details for you to review.</span>
-              </button>
-            </div>
-            {detailMode === "ai" && !file && <span className="field-hint">Choose a file below to start AI extraction.</span>}
-          </fieldset>
-        )}
-        <label>
-          Title
-          <input
-            required
-            value={form.title}
-            onChange={(event) => change("title", event.target.value)}
-          />
-        </label>
-        <label>
-          Type
-          <select
-            value={form.type}
-            onChange={(event) => change("type", event.target.value)}
-          >
-            <option>Lecture notes</option>
-            <option>Case brief</option>
-            <option>Statute</option>
-            <option>Textbook</option>
-            <option>Past paper</option>
-            <option>Guide</option>
-          </select>
-        </label>
-        <label>
-          Author
-          <span className="field-hint">Author, lecturer, editor, or institution named in the source</span>
-          <input
-            value={form.author ?? ""}
-            onChange={(event) => change("author", event.target.value)}
-            placeholder="e.g. Prof. W. J. Kamba"
-          />
-        </label>
-        <label>
-          Unit
-          <select
-            value={form.unit}
-            onChange={(event) => change("unit", event.target.value)}
-          >
-            <option value="All units">All units</option>
-            {units.map((unit) => (
-              <option key={unit.id}>{unit.name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Topics
-          <span className="field-hint">
-            Separate multiple topics with commas
-          </span>
-          <input
-            required
-            value={form.topic}
-            onChange={(event) => change("topic", event.target.value)}
-          />
-        </label>
-        <fieldset className="cohort-fieldset">
-          <legend>Who is this material for?</legend>
-          <p className="field-hint">Leave all unchecked to make it available to every cohort.</p>
-          <div className="cohort-options">{learnerLevels.filter((item) => item.id !== "prefer-not-to-say").map((item) => <label key={item.id}><input type="checkbox" checked={form.target_years?.includes(item.id) ?? false} onChange={(event) => setForm((current) => ({ ...current, target_years: event.target.checked ? [...(current.target_years ?? []), item.id] : (current.target_years ?? []).filter((id) => id !== item.id) }))} />{item.label}</label>)}</div>
-        </fieldset>
-        <label>Library visibility
-          <select value={form.sharing_scope ?? "all"} onChange={(event) => setForm((current) => ({ ...current, sharing_scope: event.target.value, university: event.target.value === "university" ? university : current.university }))}>
-            <option value="all">Share with all signed-in learners</option>
-            <option value="university" disabled={!university}>Share with my university only</option>
-            <option value="private">Keep private to me</option>
-          </select>
-          <span className="field-hint">University-only sharing requires a university saved in your profile.</span>
-        </label>
-        <label>
-          Source
-          <input
-            required
-            value={form.source}
-            onChange={(event) => change("source", event.target.value)}
-          />
-        </label>
-        <label>
-          Material link{" "}
-          <span className="field-hint">Optional if uploading a file</span>
-          <input
-            type="url"
-            pattern="https?://.+"
-            title="Link must start with http:// or https://"
-            value={form.url ?? ""}
-            onChange={(event) => change("url", event.target.value)}
-            placeholder="https://…"
-          />
-        </label>
-        <div className="material-upload-field">
-          <label htmlFor="library-material-document-upload">
-            Upload document{" "}
-            <span className="field-hint">Optional PDF, Word, PPTX, or text file</span>
-          </label>
-          <span className="field-hint">Scanned or photographed PDFs are supported. Law Hub will read them page by page with OCR; keep this window open until the page count finishes.</span>
-          <span className={`material-dropzone ${dragActive ? "active" : ""} ${file ? "has-file" : ""}`}>
-            <strong>{file ? file.name : "Drag and drop a book here"}</strong>
-            <small>{file ? detailMode === "ai" ? "AI details are being prepared for review." : "Add the details manually below." : "or choose a PDF, Word DOCX, PPTX, or text file"}</small>
-            <input
-              id="library-material-document-upload"
-              type="file"
-              accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
-              onChange={(event) => chooseFile(event.target.files?.[0])}
-            />
-          </span>
-          <button type="button" className="secondary-button material-image-upload" onClick={() => imagePickerRef.current?.click()}>
-            <ImageIcon size={14} /> Choose image
-          </button>
-          <input ref={imagePickerRef} type="file" hidden accept="image/*" onChange={(event) => { chooseFile(event.target.files?.[0]); event.currentTarget.value = ""; }} />
-          {extracting && (
-            <span className="field-hint">
-              {extractNote || "AI is analysing the readable text…"}
-            </span>
-          )}
-          {(savingMaterial || uploadPhase) && !initial && (
-            <div className={`library-upload-status ${uploadPhase === "blocked" || uploadPhase === "error" ? "is-error" : uploadPhase === "complete" ? "is-complete" : ""}`} role="status" aria-live="polite">
-              <strong>{uploadPhase === "reading" ? "Reading book" : uploadPhase === "checking" ? "Checking for similar material" : uploadPhase === "uploading" ? "Uploading file" : uploadPhase === "saving" ? "Saving Library record" : uploadPhase === "indexing" ? "Indexing readable text" : uploadPhase === "blocked" ? "Upload blocked" : uploadPhase === "error" ? "Upload needs attention" : uploadPhase === "complete" ? "Saved" : "Preparing upload"}</strong>
-              <div className="library-upload-steps" aria-hidden="true">
-                {["reading", "checking", "uploading", "indexing"].map((step) => <span key={step} className={uploadPhase === step ? "active" : ["checking", "uploading", "saving", "indexing", "complete"].includes(uploadPhase ?? "") && ["reading", "checking", "uploading", "indexing"].indexOf(step) < ["checking", "uploading", "saving", "indexing", "complete"].indexOf(uploadPhase ?? "") ? "done" : ""} />)}
+            if (!initial) chooseFile(event.dataTransfer.files?.[0]);
+          }}
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (savingMaterial || extracting) return;
+            setSavingMaterial(true);
+            onProgress?.(initial ? "saving" : "checking");
+            try {
+              const extractedText =
+                file && extractedTextRef.current?.file === file
+                  ? extractedTextRef.current.text
+                  : undefined;
+              await (initial
+                ? onUpdated?.(form)
+                : onCreated?.(form, file, extractedText));
+            } finally {
+              setSavingMaterial(false);
+            }
+          }}
+        >
+          {!initial && (
+            <fieldset className="library-detail-mode">
+              <legend>How should we add the details?</legend>
+              <p className="field-hint">
+                Choose how you want to describe this material before saving it.
+              </p>
+              <div className="library-detail-mode-options">
+                <button
+                  type="button"
+                  className={detailMode === "manual" ? "selected" : ""}
+                  onClick={() => chooseDetailMode("manual")}
+                >
+                  <strong>Add details manually</strong>
+                  <span>
+                    You enter the title, unit, topics, and source yourself.
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={detailMode === "ai" ? "selected" : ""}
+                  onClick={() => chooseDetailMode("ai")}
+                >
+                  <strong>AI extract details automatically</strong>
+                  <span>
+                    Law Hub reads the file and fills in the details for you to
+                    review.
+                  </span>
+                </button>
               </div>
-              <span>{uploadPhase === "blocked" ? "A similar Library item already exists. Review the message above and use the existing entry instead." : uploadPhase === "indexing" ? "The file is saved. Law Hub is adding its readable text to the AI knowledge base…" : uploadPhase === "complete" ? "Your book is now available in the Library." : file && file.size > 6 * 1024 * 1024 && uploadPhase === "uploading" ? "Uploading in resumable chunks; keep this window open." : "Please keep this window open while Law Hub finishes this step."}</span>
+              {detailMode === "ai" && !file && (
+                <span className="field-hint">
+                  Choose a file below to start AI extraction.
+                </span>
+              )}
+            </fieldset>
+          )}
+          <label>
+            Title
+            <input
+              required
+              value={form.title}
+              onChange={(event) => change("title", event.target.value)}
+            />
+          </label>
+          <label>
+            Type
+            <select
+              value={form.type}
+              onChange={(event) => change("type", event.target.value)}
+            >
+              <option>Lecture notes</option>
+              <option>Case brief</option>
+              <option>Statute</option>
+              <option>Textbook</option>
+              <option>Past paper</option>
+              <option>Guide</option>
+            </select>
+          </label>
+          <label>
+            Author
+            <span className="field-hint">
+              Author, lecturer, editor, or institution named in the source
+            </span>
+            <input
+              value={form.author ?? ""}
+              onChange={(event) => change("author", event.target.value)}
+              placeholder="e.g. Prof. W. J. Kamba"
+            />
+          </label>
+          <label>
+            Unit
+            <select
+              value={form.unit}
+              onChange={(event) => change("unit", event.target.value)}
+            >
+              <option value="All units">All units</option>
+              {units.map((unit) => (
+                <option key={unit.id}>{unit.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Topics
+            <span className="field-hint">
+              Separate multiple topics with commas
+            </span>
+            <input
+              required
+              value={form.topic}
+              onChange={(event) => change("topic", event.target.value)}
+            />
+          </label>
+          <fieldset className="cohort-fieldset">
+            <legend>Who is this material for?</legend>
+            <p className="field-hint">
+              Leave all unchecked to make it available to every cohort.
+            </p>
+            <div className="cohort-options">
+              {learnerLevels
+                .filter((item) => item.id !== "prefer-not-to-say")
+                .map((item) => (
+                  <label key={item.id}>
+                    <input
+                      type="checkbox"
+                      checked={form.target_years?.includes(item.id) ?? false}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          target_years: event.target.checked
+                            ? [...(current.target_years ?? []), item.id]
+                            : (current.target_years ?? []).filter(
+                                (id) => id !== item.id,
+                              ),
+                        }))
+                      }
+                    />
+                    {item.label}
+                  </label>
+                ))}
             </div>
-          )}
-          {!extracting && extractNote && (
-            <span className="field-hint">{extractNote}</span>
-          )}
-        </div>
-        <button className="primary-button" type="submit" disabled={savingMaterial || extracting}>
-          {savingMaterial ? "Saving and indexing…" : initial ? "Save book details" : file ? "Upload material" : "Save material link"}
-        </button>
-      </form>
+          </fieldset>
+          <label>
+            Library visibility
+            <select
+              value={form.sharing_scope ?? "all"}
+              onChange={(event) =>
+                setForm((current) => ({
+                  ...current,
+                  sharing_scope: event.target.value,
+                  university:
+                    event.target.value === "university"
+                      ? university
+                      : current.university,
+                }))
+              }
+            >
+              <option value="all">Share with all signed-in learners</option>
+              <option value="university" disabled={!university}>
+                Share with my university only
+              </option>
+              <option value="private">Keep private to me</option>
+            </select>
+            <span className="field-hint">
+              University-only sharing requires a university saved in your
+              profile.
+            </span>
+          </label>
+          <label>
+            Source
+            <input
+              required
+              value={form.source}
+              onChange={(event) => change("source", event.target.value)}
+            />
+          </label>
+          <label>
+            Material link{" "}
+            <span className="field-hint">Optional if uploading a file</span>
+            <input
+              type="url"
+              pattern="https?://.+"
+              title="Link must start with http:// or https://"
+              value={form.url ?? ""}
+              onChange={(event) => change("url", event.target.value)}
+              placeholder="https://…"
+            />
+          </label>
+          <div className="material-upload-field">
+            <label htmlFor="library-material-document-upload">
+              Upload document{" "}
+              <span className="field-hint">
+                Optional PDF, Word, PPTX, or text file
+              </span>
+            </label>
+            <span className="field-hint">
+              Scanned or photographed PDFs are supported. Law Hub will read them
+              page by page with OCR; keep this window open until the page count
+              finishes.
+            </span>
+            <span
+              className={`material-dropzone ${dragActive ? "active" : ""} ${file ? "has-file" : ""}`}
+            >
+              <strong>{file ? file.name : "Drag and drop a book here"}</strong>
+              <small>
+                {file
+                  ? detailMode === "ai"
+                    ? "AI details are being prepared for review."
+                    : "Add the details manually below."
+                  : "or choose a PDF, Word DOCX, PPTX, or text file"}
+              </small>
+              <input
+                id="library-material-document-upload"
+                type="file"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
+                onChange={(event) => chooseFile(event.target.files?.[0])}
+              />
+            </span>
+            <button
+              type="button"
+              className="secondary-button material-image-upload"
+              onClick={() => imagePickerRef.current?.click()}
+            >
+              <ImageIcon size={14} /> Choose image
+            </button>
+            <input
+              ref={imagePickerRef}
+              type="file"
+              hidden
+              accept="image/*"
+              onChange={(event) => {
+                chooseFile(event.target.files?.[0]);
+                event.currentTarget.value = "";
+              }}
+            />
+            {extracting && (
+              <span className="field-hint">
+                {extractNote || "AI is analysing the readable text…"}
+              </span>
+            )}
+            {(savingMaterial || uploadPhase) && !initial && (
+              <div
+                className={`library-upload-status ${uploadPhase === "blocked" || uploadPhase === "error" ? "is-error" : uploadPhase === "complete" ? "is-complete" : ""}`}
+                role="status"
+                aria-live="polite"
+              >
+                <strong>
+                  {uploadPhase === "reading"
+                    ? "Reading book"
+                    : uploadPhase === "checking"
+                      ? "Checking for similar material"
+                      : uploadPhase === "uploading"
+                        ? "Uploading file"
+                        : uploadPhase === "saving"
+                          ? "Saving Library record"
+                          : uploadPhase === "indexing"
+                            ? "Indexing readable text"
+                            : uploadPhase === "blocked"
+                              ? "Upload blocked"
+                              : uploadPhase === "error"
+                                ? "Upload needs attention"
+                                : uploadPhase === "complete"
+                                  ? "Saved"
+                                  : "Preparing upload"}
+                </strong>
+                <div className="library-upload-steps" aria-hidden="true">
+                  {["reading", "checking", "uploading", "indexing"].map(
+                    (step) => (
+                      <span
+                        key={step}
+                        className={
+                          uploadPhase === step
+                            ? "active"
+                            : [
+                                  "checking",
+                                  "uploading",
+                                  "saving",
+                                  "indexing",
+                                  "complete",
+                                ].includes(uploadPhase ?? "") &&
+                                [
+                                  "reading",
+                                  "checking",
+                                  "uploading",
+                                  "indexing",
+                                ].indexOf(step) <
+                                  [
+                                    "checking",
+                                    "uploading",
+                                    "saving",
+                                    "indexing",
+                                    "complete",
+                                  ].indexOf(uploadPhase ?? "")
+                              ? "done"
+                              : ""
+                        }
+                      />
+                    ),
+                  )}
+                </div>
+                <span>
+                  {uploadPhase === "blocked"
+                    ? "A similar Library item already exists. Review the message above and use the existing entry instead."
+                    : uploadPhase === "indexing"
+                      ? "The file is saved. Law Hub is adding its readable text to the AI knowledge base…"
+                      : uploadPhase === "complete"
+                        ? "Your book is now available in the Library."
+                        : file &&
+                            file.size > 6 * 1024 * 1024 &&
+                            uploadPhase === "uploading"
+                          ? "Uploading in resumable chunks; keep this window open."
+                          : "Please keep this window open while Law Hub finishes this step."}
+                </span>
+              </div>
+            )}
+            {!extracting && extractNote && (
+              <span className="field-hint">{extractNote}</span>
+            )}
+          </div>
+          <button
+            className="primary-button"
+            type="submit"
+            disabled={savingMaterial || extracting}
+          >
+            {savingMaterial
+              ? "Saving and indexing…"
+              : initial
+                ? "Save book details"
+                : file
+                  ? "Upload material"
+                  : "Save material link"}
+          </button>
+        </form>
       </FormShell>
       {extracting && (
-        <div className="library-ai-extract-overlay" role="dialog" aria-modal="true" aria-live="polite">
+        <div
+          className="library-ai-extract-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-live="polite"
+        >
           <div className="library-ai-extract-card">
             <span className="library-ai-extract-spinner" aria-hidden="true" />
             <p className="library-ai-extract-eyebrow">AI DETAIL EXTRACTION</p>
             <h2>Reading your material…</h2>
-            <p>{extractNote || "Law Hub is reading the file and identifying its title, author, unit, and topics."}</p>
-            <small>Please keep this window open. You can review every extracted detail before saving.</small>
+            <p>
+              {extractNote ||
+                "Law Hub is reading the file and identifying its title, author, unit, and topics."}
+            </p>
+            <small>
+              Please keep this window open. You can review every extracted
+              detail before saving.
+            </small>
           </div>
         </div>
       )}
@@ -5774,8 +9207,32 @@ function AssignmentForm({
         </label>
         <fieldset className="assignment-cohort-field">
           <legend>Visible to which study levels?</legend>
-          <p className="field-hint">Leave all boxes unchecked to share with every signed-in learner.</p>
-          <div className="cohort-options">{learnerLevels.filter((item) => item.id !== "prefer-not-to-say").map((item) => <label key={item.id}><input type="checkbox" checked={Boolean(form.target_years?.includes(item.id))} onChange={(event) => setForm((current) => ({ ...current, target_years: event.target.checked ? [...(current.target_years ?? []), item.id] : (current.target_years ?? []).filter((level) => level !== item.id) }))} />{item.label}</label>)}</div>
+          <p className="field-hint">
+            Leave all boxes unchecked to share with every signed-in learner.
+          </p>
+          <div className="cohort-options">
+            {learnerLevels
+              .filter((item) => item.id !== "prefer-not-to-say")
+              .map((item) => (
+                <label key={item.id}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.target_years?.includes(item.id))}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        target_years: event.target.checked
+                          ? [...(current.target_years ?? []), item.id]
+                          : (current.target_years ?? []).filter(
+                              (level) => level !== item.id,
+                            ),
+                      }))
+                    }
+                  />
+                  {item.label}
+                </label>
+              ))}
+          </div>
         </fieldset>
         <label>
           Brief
@@ -5792,7 +9249,13 @@ function AssignmentForm({
     </FormShell>
   );
 }
-function UsernamePrompt({ onSave, onLater }: { onSave: (username: string) => Promise<void>; onLater: () => void }) {
+function UsernamePrompt({
+  onSave,
+  onLater,
+}: {
+  onSave: (username: string) => Promise<void>;
+  onLater: () => void;
+}) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -5800,26 +9263,78 @@ function UsernamePrompt({ onSave, onLater }: { onSave: (username: string) => Pro
     event.preventDefault();
     const normalized = value.trim().toLowerCase();
     if (!/^[a-z0-9._]+$/.test(normalized)) {
-      setError("Use letters, numbers, periods, or underscores. Numbers are optional.");
+      setError(
+        "Use letters, numbers, periods, or underscores. Numbers are optional.",
+      );
       return;
     }
-    setBusy(true); setError("");
-    try { await onSave(normalized); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "That username could not be saved."); }
-    finally { setBusy(false); }
+    setBusy(true);
+    setError("");
+    try {
+      await onSave(normalized);
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "That username could not be saved.",
+      );
+    } finally {
+      setBusy(false);
+    }
   };
-  return <div className="username-required-overlay" role="dialog" aria-modal="true" aria-labelledby="username-required-title">
-    <form className="card card-pad username-required-card" onSubmit={submit}>
-      <button className="username-prompt-close" type="button" onClick={onLater} aria-label="Close username setup"><X size={18} /></button>
-      <div className="section-label">Optional setup</div>
-      <h2 id="username-required-title">Choose your username.</h2>
-      <p className="field-hint">You can set this now or later in Messages. It is separate from your private email. Numbers are optional, and there is no character-count limit.</p>
-      <label className="data-form">Username<input required value={value} onChange={(event) => setValue(event.target.value.replace(/\s/g, ""))} placeholder="e.g. emmakori" autoComplete="username" /></label>
-      {error && <div className="connection-error" role="alert">{error}</div>}
-      <button className="primary-button" type="submit" disabled={busy}>{busy ? "Saving…" : "Save username"}</button>
-      <button className="username-prompt-later" type="button" onClick={onLater}>Later</button>
-    </form>
-  </div>;
+  return (
+    <div
+      className="username-required-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="username-required-title"
+    >
+      <form className="card card-pad username-required-card" onSubmit={submit}>
+        <button
+          className="username-prompt-close"
+          type="button"
+          onClick={onLater}
+          aria-label="Close username setup"
+        >
+          <X size={18} />
+        </button>
+        <div className="section-label">Optional setup</div>
+        <h2 id="username-required-title">Choose your username.</h2>
+        <p className="field-hint">
+          You can set this now or later in Messages. It is separate from your
+          private email. Numbers are optional, and there is no character-count
+          limit.
+        </p>
+        <label className="data-form">
+          Username
+          <input
+            required
+            value={value}
+            onChange={(event) =>
+              setValue(event.target.value.replace(/\s/g, ""))
+            }
+            placeholder="e.g. emmakori"
+            autoComplete="username"
+          />
+        </label>
+        {error && (
+          <div className="connection-error" role="alert">
+            {error}
+          </div>
+        )}
+        <button className="primary-button" type="submit" disabled={busy}>
+          {busy ? "Saving…" : "Save username"}
+        </button>
+        <button
+          className="username-prompt-later"
+          type="button"
+          onClick={onLater}
+        >
+          Later
+        </button>
+      </form>
+    </div>
+  );
 }
 
 function ProfileSettings({
@@ -5837,7 +9352,9 @@ function ProfileSettings({
   const [university, setUniversity] = useState(profile.university);
   const [role, setRole] = useState(profile.role);
   const [learnerLevel, setLearnerLevel] = useState(profile.learnerLevel);
-  const [learningPreference, setLearningPreference] = useState(profile.learningPreference);
+  const [learningPreference, setLearningPreference] = useState(
+    profile.learningPreference,
+  );
   const [busy, setBusy] = useState("");
   useEffect(() => {
     setName(profile.displayName);
@@ -5845,7 +9362,13 @@ function ProfileSettings({
     setRole(profile.role);
     setLearnerLevel(profile.learnerLevel);
     setLearningPreference(profile.learningPreference);
-  }, [profile.displayName, profile.university, profile.role, profile.learnerLevel, profile.learningPreference]);
+  }, [
+    profile.displayName,
+    profile.university,
+    profile.role,
+    profile.learnerLevel,
+    profile.learningPreference,
+  ]);
   const completion =
     ([name.trim(), role.trim(), profile.avatarUrl].filter(Boolean).length / 3) *
     100;
@@ -5853,7 +9376,13 @@ function ProfileSettings({
     event.preventDefault();
     setBusy("profile");
     try {
-      await onSave({ displayName: name.trim(), university, role: role.trim(), learnerLevel, learningPreference });
+      await onSave({
+        displayName: name.trim(),
+        university,
+        role: role.trim(),
+        learnerLevel,
+        learningPreference,
+      });
       setNotice("Profile saved.");
     } catch (error) {
       setNotice(
@@ -5885,9 +9414,13 @@ function ProfileSettings({
     setBusy("theme");
     try {
       await onSave({ appearanceTheme: themeId });
-      setNotice(`Theme set to ${THEME_PRESETS.find((item) => item.id === themeId)?.label ?? "your choice"}.`);
+      setNotice(
+        `Theme set to ${THEME_PRESETS.find((item) => item.id === themeId)?.label ?? "your choice"}.`,
+      );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save the theme.");
+      setNotice(
+        error instanceof Error ? error.message : "Could not save the theme.",
+      );
     } finally {
       setBusy("");
     }
@@ -5896,9 +9429,15 @@ function ProfileSettings({
     setBusy("wallpaper");
     try {
       await onSave({ wallpaperUrl: "" });
-      setNotice("Custom wallpaper removed. Your selected theme background is now in use.");
+      setNotice(
+        "Custom wallpaper removed. Your selected theme background is now in use.",
+      );
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not remove the custom wallpaper.");
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Could not remove the custom wallpaper.",
+      );
     } finally {
       setBusy("");
     }
@@ -5941,26 +9480,70 @@ function ProfileSettings({
           </label>
           <label>
             Study level
-            <select value={learnerLevel} onChange={(event) => { const value = event.target.value as LearnerLevel; setLearnerLevel(value); setRole(learnerLevels.find((item) => item.id === value)?.label ?? role); }}>
+            <select
+              value={learnerLevel}
+              onChange={(event) => {
+                const value = event.target.value as LearnerLevel;
+                setLearnerLevel(value);
+                setRole(
+                  learnerLevels.find((item) => item.id === value)?.label ??
+                    role,
+                );
+              }}
+            >
               <option value="">Choose a study level</option>
-              {learnerLevels.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              {learnerLevels.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
             </select>
-            <span className="field-hint">Save your profile to apply this level to the dashboard, learning tools and year-filtered Library.</span>
+            <span className="field-hint">
+              Save your profile to apply this level to the dashboard, learning
+              tools and year-filtered Library.
+            </span>
           </label>
-          <label>University
-            <select value={university} onChange={(event) => setUniversity(event.target.value)}>
+          <label>
+            University
+            <select
+              value={university}
+              onChange={(event) => setUniversity(event.target.value)}
+            >
               <option value="">Choose your university</option>
-              {KENYAN_UNIVERSITIES.map((item) => <option key={item} value={item}>{item}</option>)}
+              {KENYAN_UNIVERSITIES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
             </select>
-            <span className="field-hint">This controls which school-only Library materials you can see.</span>
+            <span className="field-hint">
+              This controls which school-only Library materials you can see.
+            </span>
           </label>
-          <label>How should study help be tailored?
-            <select value={learningPreference} onChange={(event) => setLearningPreference(event.target.value as LearningPreference)}>
+          <label>
+            How should study help be tailored?
+            <select
+              value={learningPreference}
+              onChange={(event) =>
+                setLearningPreference(event.target.value as LearningPreference)
+              }
+            >
               <option value="">Choose a support style</option>
-              {learningPreferences.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              {learningPreferences.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
             </select>
           </label>
-          <label>Role or other detail (optional)<input value={role} onChange={(event) => setRole(event.target.value)} placeholder="e.g. research focus" /></label>
+          <label>
+            Role or other detail (optional)
+            <input
+              value={role}
+              onChange={(event) => setRole(event.target.value)}
+              placeholder="e.g. research focus"
+            />
+          </label>
           <button
             className="primary-button"
             type="submit"
@@ -6009,18 +9592,29 @@ function ProfileSettings({
         )}
       </div>
       <p className="field-hint profile-wallpaper-note">
-        Your profile picture is only used as your avatar. It is never used as a wallpaper; choose a separate image above or pick a built-in theme below.
+        Your profile picture is only used as your avatar. It is never used as a
+        wallpaper; choose a separate image above or pick a built-in theme below.
       </p>
-      <section className="appearance-settings" aria-labelledby="appearance-settings-title">
+      <section
+        className="appearance-settings"
+        aria-labelledby="appearance-settings-title"
+      >
         <div className="appearance-settings-heading">
           <div>
             <span className="section-label">Workspace appearance</span>
             <h3 id="appearance-settings-title">Choose your study atmosphere</h3>
-            <p className="field-hint">Each theme changes the app palette and, where shown, its wallpaper. Your choice is saved to your profile.</p>
+            <p className="field-hint">
+              Each theme changes the app palette and, where shown, its
+              wallpaper. Your choice is saved to your profile.
+            </p>
           </div>
           {busy === "theme" && <span className="quiet">Saving theme…</span>}
         </div>
-        <div className="theme-gallery" role="group" aria-label="Workspace themes">
+        <div
+          className="theme-gallery"
+          role="group"
+          aria-label="Workspace themes"
+        >
           {THEME_PRESETS.map((preset) => (
             <button
               className={`theme-card${profile.appearanceTheme === preset.id ? " selected" : ""}`}
@@ -6033,9 +9627,17 @@ function ProfileSettings({
               <span
                 className="theme-card-preview"
                 aria-hidden="true"
-                style={{ backgroundImage: preset.wallpaper ? `linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.28)), url("${preset.wallpaper}")` : "linear-gradient(135deg, #f5f1e8, #dce7d9)" }}
+                style={{
+                  backgroundImage: preset.wallpaper
+                    ? `linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.28)), url("${preset.wallpaper}")`
+                    : "linear-gradient(135deg, #f5f1e8, #dce7d9)",
+                }}
               >
-                {profile.appearanceTheme === preset.id && <span className="theme-card-selected"><Check size={13} /> Selected</span>}
+                {profile.appearanceTheme === preset.id && (
+                  <span className="theme-card-selected">
+                    <Check size={13} /> Selected
+                  </span>
+                )}
               </span>
               <span className="theme-card-copy">
                 <strong>{preset.label}</strong>
@@ -6046,7 +9648,9 @@ function ProfileSettings({
         </div>
         {profile.wallpaperUrl && (
           <p className="field-hint appearance-wallpaper-hint">
-            A custom wallpaper is currently active and overrides the theme photo. Choose “Use theme background” above to return to the selected preset wallpaper.
+            A custom wallpaper is currently active and overrides the theme
+            photo. Choose “Use theme background” above to return to the selected
+            preset wallpaper.
           </p>
         )}
       </section>
@@ -6054,7 +9658,15 @@ function ProfileSettings({
   );
 }
 
-function SettingsPage({ setNotice, design, onDesignChange }: { setNotice: (n: string) => void; design: PlatformDesign; onDesignChange: (design: PlatformDesign) => void }) {
+function SettingsPage({
+  setNotice,
+  design,
+  onDesignChange,
+}: {
+  setNotice: (n: string) => void;
+  design: PlatformDesign;
+  onDesignChange: (design: PlatformDesign) => void;
+}) {
   const connected = isSupabaseConfigured;
   return (
     <>
@@ -6069,11 +9681,35 @@ function SettingsPage({ setNotice, design, onDesignChange }: { setNotice: (n: st
         stamp={false}
       />
       <div className="card card-pad" style={{ marginBottom: 18 }}>
-        <CardHeader label="Authenticated home design" action="Administrator only" />
-        <p className="field-hint">Signed-in members and newly registered users use the Old design by default. The public landing page always keeps its New design.</p>
-        <div className="platform-design-toggle" role="group" aria-label="Authenticated home design">
-          <button type="button" className={design === "old" ? "is-active" : ""} aria-pressed={design === "old"} onClick={() => onDesignChange("old")}>Old home</button>
-          <button type="button" className={design === "new" ? "is-active" : ""} aria-pressed={design === "new"} onClick={() => onDesignChange("new")}>New home</button>
+        <CardHeader
+          label="Authenticated home design"
+          action="Administrator only"
+        />
+        <p className="field-hint">
+          Signed-in members and newly registered users use the Old design by
+          default. The public landing page always keeps its New design.
+        </p>
+        <div
+          className="platform-design-toggle"
+          role="group"
+          aria-label="Authenticated home design"
+        >
+          <button
+            type="button"
+            className={design === "old" ? "is-active" : ""}
+            aria-pressed={design === "old"}
+            onClick={() => onDesignChange("old")}
+          >
+            Old home
+          </button>
+          <button
+            type="button"
+            className={design === "new" ? "is-active" : ""}
+            aria-pressed={design === "new"}
+            onClick={() => onDesignChange("new")}
+          >
+            New home
+          </button>
         </div>
       </div>
       <div className="grid grid-two">

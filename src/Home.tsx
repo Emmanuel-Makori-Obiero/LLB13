@@ -24,6 +24,7 @@ import "./home-groups.css";
 import "./home-focused.css";
 import "./home-reference.css";
 import "./home-phone.css";
+import CurrentPlanBadge from "./CurrentPlanBadge";
 
 type Props = {
   name: string;
@@ -224,6 +225,7 @@ export default function Home(props: Props) {
             )}
           </div>
         </div>
+        <CurrentPlanBadge onOpen={() => setPage("subscription")} />
       </section>
       <div className="home-ref-searchwrap">
         <HomeFeatureSearch setPage={setPage} compact />
