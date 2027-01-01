@@ -1362,6 +1362,13 @@ function LawHubApp() {
       setNotice(error instanceof Error ? error.message : "Could not save appearance.");
     });
   };
+  const openAppearanceSettings = () => {
+    setMenuOpen(false);
+    setPage("account");
+    window.setTimeout(() => {
+      document.getElementById("appearance-settings-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  };
   const saveAdaptationSurvey = async () => {
     if (!surveyLevel || !surveyPreference) return;
     const selected = learnerLevels.find((item) => item.id === surveyLevel)!;
@@ -1750,15 +1757,32 @@ function LawHubApp() {
               <div className="profile-name">
                 {profile.displayName || userEmail?.split("@")[0]}
               </div>
-              <button
-                type="button"
-                className="nav-item mobile-theme-toggle"
-                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                onClick={() => { setMenuOpen(false); toggleSavedTheme(); }}
-              >
-                {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-                {theme === "dark" ? "Light mode" : "Dark mode"}
-              </button>
+              <section className="mobile-appearance-panel" aria-label="Appearance settings">
+                <span className="mobile-appearance-label">Appearance</span>
+                <div className="mobile-appearance-modes" role="group" aria-label="Choose light or dark mode">
+                  <button
+                    type="button"
+                    className={`mobile-appearance-mode${theme === "light" ? " is-active" : ""}`}
+                    aria-pressed={theme === "light"}
+                    onClick={() => { setMenuOpen(false); if (theme !== "light") toggleSavedTheme(); }}
+                  >
+                    <Sun size={16} /> <span>Light mode</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`mobile-appearance-mode${theme === "dark" ? " is-active" : ""}`}
+                    aria-pressed={theme === "dark"}
+                    onClick={() => { setMenuOpen(false); if (theme !== "dark") toggleSavedTheme(); }}
+                  >
+                    <Moon size={16} /> <span>Dark mode</span>
+                  </button>
+                </div>
+                <button type="button" className="mobile-wallpaper-action" onClick={openAppearanceSettings}>
+                  <ImageIcon size={16} />
+                  <span>Wallpaper &amp; themes</span>
+                  <ChevronRight size={16} />
+                </button>
+              </section>
               <button
                 className="nav-item"
                 onClick={async () => {

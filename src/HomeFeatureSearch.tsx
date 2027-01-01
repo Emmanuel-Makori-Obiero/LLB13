@@ -165,7 +165,7 @@ export default function HomeFeatureSearch({ setPage, compact = false }: { setPag
       <label htmlFor="home-feature-search-input">Search LawHub</label>
       <div className="home-feature-search-row">
         <Search size={16} aria-hidden="true" />
-        <input id="home-feature-search-input" value={query} onChange={(event) => { setQuery(event.target.value); if (feedback) setFeedback(""); }} placeholder={compact ? "Describe what you want to do (e.g., find a case, open study group)..." : "e.g. I want to open a group"} aria-describedby="home-feature-search-help home-feature-search-feedback" disabled={searching} />
+        <input id="home-feature-search-input" value={query} onChange={(event) => { setQuery(event.target.value); if (feedback) setFeedback(""); }} placeholder={compact ? "Describe what you want to do…" : "e.g. I want to open a group"} aria-describedby="home-feature-search-help home-feature-search-feedback" disabled={searching} />
         <button type="submit" disabled={searching}>{searching ? "Finding…" : compact ? "Ask LawHub" : "Find"}</button>
       </div>
     </form>

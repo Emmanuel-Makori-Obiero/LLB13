@@ -200,11 +200,13 @@
 .home-ref-tool-icon.tint-green { background: #dcf2e3; color: #15803d; }
 .home-ref-tool-icon.tint-yellow { background: #fef3c7; color: #92400e; }
 .home-ref-tool-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.home-ref-tool-copy strong { font-size: 14.5px; font-weight: 800; color: var(--ink); }
+.home-ref-tool { min-width: 0; }
+.home-ref-tool-copy strong { min-width: 0; font-size: 14.5px; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
 .home-ref-tool-copy small {
   font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 /* --- Schedule today --- */
@@ -449,13 +451,21 @@
     font-size: 15px;
   }
   :root[data-theme="dark"] .home-ref-searchwrap .home-feature-search {
-    background: #17261f;
-    border-color: #2e4d3c;
+    background: #ffffff !important;
+    border-color: #d8d2c7 !important;
   }
-  :root[data-theme="dark"] .home-ref-searchwrap .home-feature-search-row input { color: #f2f7f4; }
+  :root[data-theme="dark"] .home-ref-searchwrap .home-feature-search-row { background: transparent !important; }
+  :root[data-theme="dark"] .home-ref-searchwrap .home-feature-search-row > svg { color: #59635b !important; }
+  :root[data-theme="dark"] .home-ref-searchwrap .home-feature-search-row input {
+    min-width: 0;
+    background: transparent !important;
+    color: #171614 !important;
+    text-overflow: ellipsis;
+  }
+  :root[data-theme="dark"] .home-ref-searchwrap .home-feature-search-row input::placeholder { color: #68736c !important; }
   :root[data-theme="dark"] .home-ref-searchwrap .home-feature-search-row button {
-    background: #2a4a38;
-    color: #eef4f0;
+    background: #ece7da !important;
+    color: #17352d !important;
   }
 }
 

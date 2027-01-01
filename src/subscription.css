@@ -412,7 +412,18 @@
 .subscription-secure-note { color: #43554d; }
 .subscription-faq h3 { color: #17352d; }
 .subscription-faq-a { color: #33463d; font-size: 15px; }
-.subscription-current-plan { color: #33463d; font-size: 15px; }
+.subscription-current-plan {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #ded8cc;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #17352d;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.subscription-current-plan strong { color: #111614; }
 
 /* Larger, airier feature text on phones; no clipped taglines */
 @media (max-width: 640px) {
@@ -447,11 +458,15 @@
    washed-out labels, black inputs). Give every piece a proper dark
    surface with high-contrast light text. Higher specificity so these
    win over the app's global dark input/text rules. */
-:root[data-theme="dark"] .subscription-checkout,
-:root[data-theme="dark"] .subscription-current-plan {
+:root[data-theme="dark"] .subscription-checkout {
   color: #d7e5dd;
 }
-:root[data-theme="dark"] .subscription-current-plan strong { color: #ffffff; }
+:root[data-theme="dark"] .subscription-current-plan {
+  border-color: #ded8cc;
+  background: #ffffff;
+  color: #17352d;
+}
+:root[data-theme="dark"] .subscription-current-plan strong { color: #111614; }
 :root[data-theme="dark"] .subscription-price-card:not(.popular) {
   background: #17261f;
   border-color: #2e4d3c;
