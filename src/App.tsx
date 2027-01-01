@@ -26,6 +26,7 @@ import {
   FileText,
   ClipboardCheck,
   ClipboardList,
+  Crown,
   Filter,
   Film,
   FolderOpen,
@@ -104,6 +105,7 @@ import AdminPage from "./AdminPage";
 import AdminTestApp from "./AdminTestApp";
 import InstallButton from "./InstallButton";
 import { DataRightsCard, DeleteAccountCard } from "./AccountPage";
+import { SubscriptionCheckout } from "./SubscriptionCheckout";
 import Home from "./Home";
 import NewsPage from "./NewsPage";
 import TimetablePage from "./TimetablePage";
@@ -420,6 +422,7 @@ const validViews = new Set([
   "admin",
   "admin-test-app",
   "account",
+  "subscription",
   "guide",
   "features",
   "more-features",
@@ -1568,6 +1571,13 @@ function LawHubApp() {
       <aside className="sidebar">
         <Brand />
         <nav>
+          <NavItem
+            id="subscription"
+            label="Subscription · Go Premium"
+            icon={Crown}
+            active={view === "subscription"}
+            onClick={() => setPage("subscription")}
+          />
           <div className="nav-label">Start here</div>
           {primaryNav.map((item) => (
             <NavItem
@@ -1683,6 +1693,13 @@ function LawHubApp() {
                 <div className="profile-role">{userEmail}</div>
               </div>
             </button>
+            <NavItem
+              id="subscription"
+              label="Subscription · Go Premium"
+              icon={Crown}
+              active={view === "subscription"}
+              onClick={() => { setMenuOpen(false); setPage("subscription"); }}
+            />
             <div className="nav-label">Start here</div>
             {primaryNav.map((item) => (
               <NavItem
@@ -1790,18 +1807,32 @@ function LawHubApp() {
             </div>
           )}
           {view === "dashboard" && platformDesignLoaded && (
-            <Home
-              name={displayNameForUser(profile.displayName, userEmail ?? "")}
-              learnerLevel={profile.learnerLevel}
-              learningPreference={profile.learningPreference}
-              lessons={lessons}
-              todos={visibleTodos}
-              assignments={visibleAssignments}
-              userId={userId}
-              unreadMessages={unreadDirectMessages}
-              setPage={setPage}
-              design={platformDesign}
-            />
+            <>
+              <Home
+                name={displayNameForUser(profile.displayName, userEmail ?? "")}
+                learnerLevel={profile.learnerLevel}
+                learningPreference={profile.learningPreference}
+                lessons={lessons}
+                todos={visibleTodos}
+                assignments={visibleAssignments}
+                userId={userId}
+                unreadMessages={unreadDirectMessages}
+                setPage={setPage}
+                design={platformDesign}
+              />
+              <SubscriptionCheckout onActivated={() => setNotice("Subscription activated. Enjoy full LawHub access!")} />
+            </>
+          )}
+          {view === "subscription" && (
+            <>
+              <PageHeading
+                eyebrow="LawHub Premium"
+                title="Subscription."
+                subtitle="Unlock full access — pay securely with M-Pesa. You approve every payment with your PIN on your phone."
+                stamp={false}
+              />
+              <SubscriptionCheckout onActivated={() => setNotice("Subscription activated. Enjoy full LawHub access!")} />
+            </>
           )}
           {view === "videos" && <VideosPage media={media} onCreate={async (item) => { const created = await repository.createMedia(item); setMedia((current) => [created, ...current]); }} />}
           {view === "news" && <NewsPage />}
@@ -2193,6 +2224,7 @@ function LawHubApp() {
                 onUpload={uploadProfileAssetAndSave}
                 setNotice={setNotice}
               />
+              <SubscriptionCheckout onActivated={() => setNotice("Subscription activated. Enjoy full LawHub access!")} />
               <DataRightsCard email={userEmail ?? ""} setNotice={setNotice} />
               <DeleteAccountCard
                 email={userEmail ?? ""}
@@ -2360,6 +2392,8 @@ function LawHubApp() {
 const pageLabel = (view: string) =>
   view === "meeting"
     ? "Meeting room"
+    : view === "subscription"
+      ? "Subscription"
     : view === "admin"
       ? "Admin"
       : view === "account"

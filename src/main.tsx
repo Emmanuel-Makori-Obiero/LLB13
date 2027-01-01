@@ -7,6 +7,7 @@ import './layout.css'
 import './mobile.css'
 import './guide.css'
 import './assignment-helper.css'
+import './subscription.css'
 
 type BoundaryState = { hasError: boolean }
 
