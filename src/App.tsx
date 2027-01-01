@@ -1818,6 +1818,7 @@ function LawHubApp() {
               unreadMessages={unreadDirectMessages}
               setPage={setPage}
               design={platformDesign}
+              avatarUrl={profile.avatarUrl}
             />
           )}
           {view === "subscription" && (

@@ -4,11 +4,12 @@ import LearningLoop from "./LearningLoop";
 import ClubPosterCarousel from "./ClubPosterCarousel";
 import HomeFeatureSearch from "./HomeFeatureSearch";
 import CurrentPlanBadge from "./CurrentPlanBadge";
+import ProfileAvatar from "./ProfileAvatar";
 import { CartoonIllustration } from "./cartoon-illustrations";
 import FocusTimer from "./FocusTimer";
 import "./home-groups.css";
 import "./daily-case-home.css";
-type Props = { name: string; learnerLevel: string; learningPreference: string; lessons: Lesson[]; todos: Todo[]; assignments: Assignment[]; userId: string | null; unreadMessages: number; setPage: (id: string) => void };
+type Props = { name: string; learnerLevel: string; learningPreference: string; lessons: Lesson[]; todos: Todo[]; assignments: Assignment[]; userId: string | null; unreadMessages: number; setPage: (id: string) => void; avatarUrl?: string };
 const today = () => new Date().toISOString().slice(0, 10);
 const hm = (t?: string | null) => (t ? t.slice(0, 5) : "");
 const levelCopy: Record<string, { label: string; focus: string; next: string }> = {
@@ -25,7 +26,7 @@ const homeFeatureGroups = [
   { label: "Practise", items: [{ id: "arena", title: "Games Hub", icon: Gavel }, { id: "exam-review", title: "Exam review", icon: FileText }, { id: "research", title: "Research writer", icon: Sparkles }, { id: "legal-process", title: "Legal what-ifs", icon: BookOpen }, { id: "news", title: "Verified News", icon: Newspaper }] },
   { label: "Community", items: [{ id: "groups", title: "Study groups", icon: Users }, { id: "clubs", title: "Law Clubs", icon: Users }, { id: "discussions", title: "Discussions", icon: Users }, { id: "opportunities", title: "Career research", icon: ArrowRight }, { id: "leaderboard", title: "Leaderboard", icon: Gavel }] },
 ];
-export default function HomeDesktop({ name, learnerLevel, learningPreference, lessons, todos, assignments, userId, unreadMessages, setPage }: Props) {
+export default function HomeDesktop({ name, learnerLevel, learningPreference, lessons, todos, assignments, userId, unreadMessages, setPage, avatarUrl }: Props) {
   const t = today();
   const todayLessons = lessons.filter((l) => l.lesson_date === t);
   const next = lessons.filter((l) => l.lesson_date > t).slice(0, 3);
@@ -37,7 +38,7 @@ export default function HomeDesktop({ name, learnerLevel, learningPreference, le
   const preferenceLabel = learningPreference === "guided" ? "Step-by-step support" : learningPreference === "challenge" ? "Challenge mode" : "Balanced support";
   const openOrientationGuide = () => window.dispatchEvent(new CustomEvent("g13:open-lawyer-agent", { detail: { prompt: "I am new to Law Hub. Please be my platform orientation guide. Start by asking what I want to do first, then guide me one small step at a time using the exact page and button names. Explain what each major area is for, but do not give me a long list." } }));
   return <div className="home-dashboard">
-    <section className="home-welcome"><CartoonIllustration kind="study-desk" label="A law student studying at a desk" className="home-welcome-illustration" /><div className="home-welcome-copy"><span className="home-kicker">LAW HUB / STUDY DASHBOARD</span><h1>{greet}, {name}.</h1><p>{level.next}</p><HomeFeatureSearch setPage={setPage} /><div className="home-welcome-actions"><button className="home-primary" onClick={() => setPage("library")}><Library size={16} /> Open library <ArrowRight size={15} /></button><span className="home-level-badge">Level: {level.label}</span><span className="home-level-badge">Support: {preferenceLabel}</span><CurrentPlanBadge onOpen={() => setPage("subscription")} /></div><div className="home-orientation-card"><span className="home-orientation-icon"><HelpCircle size={20} /></span><div><strong>New to Law Hub?</strong><p>Let the Law Hub Guide show you where to start and walk with you, one action at a time.</p></div><button type="button" className="home-orientation-button" onClick={openOrientationGuide}>Show me around <ArrowRight size={15} /></button></div></div></section>
+    <section className="home-welcome"><CartoonIllustration kind="study-desk" label="A law student studying at a desk" className="home-welcome-illustration" /><div className="home-welcome-copy"><span className="home-kicker">LAW HUB / STUDY DASHBOARD</span><div className="home-welcome-greet-row"><button type="button" className="home-welcome-avatar-btn" onClick={() => setPage("account")} aria-label={avatarUrl ? "Open your profile" : "Update profile picture"}><ProfileAvatar image={avatarUrl} size={56} /></button><h1>{greet}, {name}.</h1></div>{!avatarUrl && <button type="button" className="home-ref-update-pic" style={{ color: "#b45309" }} onClick={() => setPage("account")}>Update profile picture</button>}<p>{level.next}</p><HomeFeatureSearch setPage={setPage} /><div className="home-welcome-actions"><button className="home-primary" onClick={() => setPage("library")}><Library size={16} /> Open library <ArrowRight size={15} /></button><span className="home-level-badge">Level: {level.label}</span><span className="home-level-badge">Support: {preferenceLabel}</span><CurrentPlanBadge onOpen={() => setPage("subscription")} /></div><div className="home-orientation-card"><span className="home-orientation-icon"><HelpCircle size={20} /></span><div><strong>New to Law Hub?</strong><p>Let the Law Hub Guide show you where to start and walk with you, one action at a time.</p></div><button type="button" className="home-orientation-button" onClick={openOrientationGuide}>Show me around <ArrowRight size={15} /></button></div></div></section>
     {unreadMessages > 0 && <button type="button" className="home-unread-message" onClick={() => setPage("messages")} aria-label={`Open ${unreadMessages} unread message${unreadMessages === 1 ? "" : "s"}`}><span className="home-unread-icon"><MessageCircle size={18} /></span><span><strong>{unreadMessages} unread message{unreadMessages === 1 ? "" : "s"}</strong><small>Someone sent you a private message. Open Messages to read it.</small></span><ArrowRight size={18} /></button>}
     <ClubPosterCarousel />
     <FocusTimer />

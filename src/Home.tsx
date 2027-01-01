@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpen, CalendarDays, CheckSquare, Clock3, FileText, Library, MessageCircle, Newspaper, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BookOpen, Bot, CalendarDays, CheckSquare, Clapperboard, FileText, Landmark, Library, MessageCircle, Newspaper, NotebookPen, Plus, Users } from "lucide-react";
 import type { Assignment, Lesson, Todo } from "./data/types";
 import ClubPosterCarousel from "./ClubPosterCarousel";
 import CurrentPlanBadge from "./CurrentPlanBadge";
 import HomeDesktop from "./HomeDesktop";
 import HomeFeatureSearch from "./HomeFeatureSearch";
-import { CartoonIllustration } from "./cartoon-illustrations";
 import FocusTimer from "./FocusTimer";
+import ProfileAvatar from "./ProfileAvatar";
 import "./home-groups.css";
 import "./home-focused.css";
+import "./home-reference.css";
 
 type Props = {
   name: string;
@@ -21,6 +22,7 @@ type Props = {
   unreadMessages: number;
   setPage: (id: string) => void;
   design?: "old" | "new";
+  avatarUrl?: string;
 };
 
 const localDateKey = (date: Date) => {
@@ -40,31 +42,20 @@ const shortDate = (date: string) =>
 const shortTime = (time?: string | null) => (time ? time.slice(0, 5) : "Today");
 
 const levelLabels: Record<string, string> = {
-  "llb-year-1": "First year",
-  "llb-year-2": "Second year",
-  "llb-year-3": "Third year",
-  "llb-year-4": "Fourth year",
+  "llb-year-1": "Year 1",
+  "llb-year-2": "Year 2",
+  "llb-year-3": "Year 3",
+  "llb-year-4": "Year 4",
   masters: "Masters / LL.M.",
   phd: "PhD / doctoral",
-  "prefer-not-to-say": "Not specified",
+  "prefer-not-to-say": "Law student",
 };
 
 const preferenceLabels: Record<string, string> = {
   guided: "Step-by-step support",
-  balanced: "A balanced mix",
+  balanced: "Balanced mix",
   challenge: "Challenge mode",
 };
-
-const mobileFeatureLinks = [
-  { id: "timetable", label: "Timetable", icon: CalendarDays },
-  { id: "reels", label: "Law Reels", icon: Sparkles },
-  { id: "library", label: "Library", icon: Library },
-  { id: "news", label: "News", icon: Newspaper },
-  { id: "assignments", label: "Assignments", icon: FileText },
-  { id: "assistant", label: "Study assistant", icon: Sparkles },
-  { id: "groups", label: "Study groups", icon: Users },
-  { id: "more-features", label: "More features", icon: BookOpen },
-];
 
 export default function Home(props: Props) {
   const design = props.design ?? "old";
@@ -82,7 +73,7 @@ export default function Home(props: Props) {
 
   if (!isMobile && design === "new") return <HomeDesktop {...props} />;
 
-  const { name, learnerLevel, learningPreference, lessons, todos, assignments, unreadMessages, setPage } = props;
+  const { name, learnerLevel, learningPreference, lessons, todos, assignments, unreadMessages, setPage, avatarUrl } = props;
   const now = new Date();
   const dateKey = localDateKey(now);
   const hour = now.getHours();
@@ -98,42 +89,58 @@ export default function Home(props: Props) {
     ...todayLessons.map((lesson) => ({ ...lesson, dateLabel: shortTime(lesson.start_time) })),
     ...nextLessons.map((lesson) => ({ ...lesson, dateLabel: shortDate(lesson.lesson_date) })),
   ].slice(0, 3);
-  const openTodos = todos.filter((item) => !item.completed).slice(0, 2);
+  const openTodos = todos.filter((item) => !item.completed).slice(0, 3);
   const activeAssignments = assignments.filter((item) => item.status !== "Completed").slice(0, 2);
-  const nextSteps = [
-    ...openTodos.map((item) => ({
-      id: `todo-${item.id}`,
-      title: item.title,
-      detail: item.due ? `To-do · Due ${item.due}` : "To-do",
-      icon: CheckSquare,
-      destination: "todos",
-    })),
-    ...activeAssignments.map((item) => ({
-      id: `assignment-${item.id}`,
-      title: item.title,
-      detail: item.due ? `Assignment · Due ${item.due}` : "Assignment",
-      icon: FileText,
-      destination: "assignments",
-    })),
-  ].slice(0, 3);
-  const levelLabel = levelLabels[learnerLevel] ?? "Year not set";
-  const preferenceLabel = preferenceLabels[learningPreference] ?? "Study preference not set";
+  const levelLabel = levelLabels[learnerLevel] ?? "Law student";
+  const preferenceLabel = preferenceLabels[learningPreference] ?? "Balanced mix";
+  const hasAvatar = Boolean(avatarUrl);
+  const nextLessonLine = schedule.length
+    ? `Next: ${schedule[0].topic} at ${schedule[0].dateLabel}`
+    : "Your classes and sessions";
+
+  const quickTools = [
+    { id: "timetable", label: "Timetable", detail: nextLessonLine, icon: CalendarDays, tint: "blue" },
+    { id: "library", label: "Library", detail: "Find notes, past papers & more", icon: Library, tint: "amber" },
+    { id: "reels", label: "Law Reels", detail: "Bite-sized legal explanations", icon: Clapperboard, tint: "rose" },
+    { id: "assistant", label: "Study Assistant", detail: "AI case analysis", icon: Bot, tint: "violet" },
+    { id: "groups", label: "Study Groups", detail: "Collaborate with classmates", icon: Users, tint: "green" },
+    { id: "assignments", label: "Assignments", detail: "Track upcoming deadlines", icon: NotebookPen, tint: "yellow" },
+  ];
 
   return (
-    <div className="home-dashboard home-dashboard-focused">
-      <section className="home-welcome home-welcome-focused" aria-label="Welcome">
-        <CartoonIllustration kind="study-desk" label="A law student studying at a desk" className="home-welcome-illustration" />
-        <div className="home-welcome-copy">
-          <span className="home-kicker">LAW HUB</span>
-          <h1>{greeting}, {name}.</h1>
-          <HomeFeatureSearch setPage={setPage} />
-          <div className="home-profile-meta" aria-label="Your study profile">
-            <span><small>Year</small><strong>{levelLabel}</strong></span>
-            <span><small>Study style</small><strong>{preferenceLabel}</strong></span>
+    <div className="home-dashboard home-reference">
+      <section className="home-ref-hero" aria-label="Welcome">
+        <div className="home-ref-brandrow">
+          <span className="home-ref-brand-mark" aria-hidden="true"><Landmark size={22} /></span>
+          <span className="home-ref-brand-copy">
+            <strong>LAWHUB</strong>
+            <small>Study tools for law students</small>
+          </span>
+        </div>
+        <div className="home-ref-greeting">
+          <button
+            type="button"
+            className="home-ref-avatar-btn"
+            onClick={() => setPage("account")}
+            aria-label={hasAvatar ? "Open your profile" : "Update profile picture"}
+          >
+            <ProfileAvatar image={avatarUrl} size={48} />
+          </button>
+          <div className="home-ref-greeting-copy">
+            <h1>{greeting}, {name}</h1>
+            <span className="home-ref-meta-pill">{levelLabel} · {preferenceLabel}</span>
+            {!hasAvatar && (
+              <button type="button" className="home-ref-update-pic" onClick={() => setPage("account")}>
+                Update profile picture
+              </button>
+            )}
           </div>
-          <CurrentPlanBadge onOpen={() => setPage("subscription")} />
         </div>
       </section>
+      <div className="home-ref-searchwrap">
+        <HomeFeatureSearch setPage={setPage} compact />
+        <CurrentPlanBadge onOpen={() => setPage("subscription")} />
+      </div>
 
       {unreadMessages > 0 && (
         <button
@@ -151,88 +158,80 @@ export default function Home(props: Props) {
         </button>
       )}
 
-      <ClubPosterCarousel />
       <FocusTimer />
 
-      <section className="home-study-desk" aria-labelledby="home-study-desk-title">
-        <div className="home-study-desk-heading">
-          <div>
-            <span className="home-section-eyebrow">STUDY DESK</span>
-            <h2 id="home-study-desk-title">Your day</h2>
-          </div>
-          <span className="home-study-date">{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</span>
-        </div>
-
-        <div className="home-desk-grid">
-          <article className="home-desk-card">
-            <div className="home-desk-card-heading">
-              <span className="home-desk-card-icon"><CalendarDays size={21} /></span>
-              <div>
-                <h3>Timetable</h3>
-                <small>{todayLessons.length ? `${todayLessons.length} session${todayLessons.length === 1 ? "" : "s"} today` : "Today and next"}</small>
-              </div>
-              <button type="button" aria-label="Open timetable" onClick={() => setPage("timetable")}>
-                <ArrowRight size={16} />
+      <section className="home-ref-quick" aria-labelledby="home-ref-quick-title">
+        <h2 id="home-ref-quick-title">Quick Tools</h2>
+        <div className="home-ref-quick-grid">
+          {quickTools.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button type="button" key={tool.id} className="home-ref-tool" onClick={() => setPage(tool.id)}>
+                <span className={`home-ref-tool-icon tint-${tool.tint}`}><Icon size={20} /></span>
+                <span className="home-ref-tool-copy">
+                  <strong>{tool.label}</strong>
+                  <small>{tool.detail}</small>
+                </span>
               </button>
-            </div>
-            {schedule.length ? (
-              <div className="home-desk-list">
-                {schedule.map((lesson) => (
-                  <button type="button" className="home-desk-row" key={lesson.id} onClick={() => setPage("timetable")}>
-                    <span className="home-desk-row-date">{lesson.dateLabel}</span>
-                    <span className="home-desk-row-copy">
-                      <strong>{lesson.topic}</strong>
-                      <small>{lesson.unit}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="illustrated-empty"><CartoonIllustration kind="calendar" label="An empty study calendar" /><p className="home-desk-empty">No sessions are on your timetable yet.</p></div>
-            )}
-          </article>
-
-          <article className="home-desk-card">
-            <div className="home-desk-card-heading">
-              <span className="home-desk-card-icon home-desk-card-icon-warm"><Clock3 size={21} /></span>
-              <div>
-                <h3>Next steps</h3>
-                <small>Open tasks and assignments</small>
-              </div>
-              <button type="button" aria-label="Open to-do list" onClick={() => setPage("todos")}>
-                <ArrowRight size={16} />
-              </button>
-            </div>
-            {nextSteps.length ? (
-              <div className="home-desk-list">
-                {nextSteps.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <button type="button" className="home-desk-row" key={item.id} onClick={() => setPage(item.destination)}>
-                      <span className="home-desk-row-icon"><Icon size={18} /></span>
-                      <span className="home-desk-row-copy">
-                        <strong>{item.title}</strong>
-                        <small>{item.detail}</small>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="home-desk-empty">No open tasks or assignments.</p>
-            )}
-          </article>
+            );
+          })}
         </div>
       </section>
 
-      <section className="home-mobile-features" aria-labelledby="home-mobile-features-title">
-        <div className="home-mobile-features-head">
-          <div><span className="home-section-eyebrow">QUICK ACCESS</span><h2 id="home-mobile-features-title">More features</h2></div>
-          <button type="button" onClick={() => setPage("more-features")}>View all <ArrowRight size={15} /></button>
+      <section className="home-ref-schedule" aria-labelledby="home-ref-schedule-title">
+        <div className="home-ref-schedule-head">
+          <h2 id="home-ref-schedule-title">Your Schedule Today</h2>
+          <button type="button" className="home-ref-add-task" onClick={() => setPage("todos")}>
+            <Plus size={14} /> Add task
+          </button>
         </div>
-        <div className="home-mobile-feature-list">
-          {mobileFeatureLinks.map((item) => { const Icon = item.icon; return <button type="button" key={item.id} onClick={() => setPage(item.id)}><Icon size={16} /><span>{item.label}</span><ArrowRight size={14} /></button>; })}
+        <div className="home-ref-schedule-list">
+          {schedule.map((lesson) => (
+            <button type="button" className="home-ref-schedule-row" key={lesson.id} onClick={() => setPage("timetable")}>
+              <span className="home-ref-check" aria-hidden="true" />
+              <span className="home-ref-schedule-copy">
+                <strong>{lesson.topic}</strong>
+                <small>{lesson.unit} · {lesson.dateLabel}</small>
+              </span>
+            </button>
+          ))}
+          {!schedule.length && (
+            <p className="home-ref-empty">No classes scheduled today. Use the time for a short focused study block.</p>
+          )}
+          {openTodos.map((item) => (
+            <button type="button" className="home-ref-schedule-row" key={item.id} onClick={() => setPage("todos")}>
+              <span className="home-ref-check" aria-hidden="true" />
+              <span className="home-ref-schedule-copy">
+                <strong>{item.title}</strong>
+                <small>To-do{item.due ? ` · Due ${item.due}` : ""}</small>
+              </span>
+            </button>
+          ))}
+          {activeAssignments.map((item) => (
+            <button type="button" className="home-ref-schedule-row" key={item.id} onClick={() => setPage("assignments")}>
+              <span className="home-ref-check" aria-hidden="true" />
+              <span className="home-ref-schedule-copy">
+                <strong>{item.title}</strong>
+                <small>Assignment{item.due ? ` · Due ${item.due}` : ""}</small>
+              </span>
+              <span className="home-ref-status-pill">Not started</span>
+            </button>
+          ))}
+          {!schedule.length && !openTodos.length && !activeAssignments.length && (
+            <p className="home-ref-empty">All caught up. Pick a small goal for today.</p>
+          )}
         </div>
+      </section>
+
+      <section className="home-ref-news" aria-labelledby="home-ref-news-title">
+        <h2 id="home-ref-news-title">LawHub News</h2>
+        <ClubPosterCarousel />
+      </section>
+
+      <section className="home-ref-more" aria-label="More LawHub features">
+        <button type="button" onClick={() => setPage("news")}><Newspaper size={16} /> Verified News <ArrowRight size={14} /></button>
+        <button type="button" onClick={() => setPage("daily-quiz")}><CheckSquare size={16} /> Daily Quiz <ArrowRight size={14} /></button>
+        <button type="button" onClick={() => setPage("more-features")}><BookOpen size={16} /> More features <ArrowRight size={14} /></button>
       </section>
     </div>
   );

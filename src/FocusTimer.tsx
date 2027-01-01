@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Maximize2, Pause, Play, ShieldCheck, Square } from "lucide-react";
+import { ArrowLeft, Maximize2, Pause, Play, ShieldCheck, Square, Timer } from "lucide-react";
 import "./focus-timer.css";
 
 const STORAGE_KEY = "lawhub-focus-timer-end-at";
@@ -81,10 +81,10 @@ export default function FocusTimer() {
 
   return <>
     <section className="focus-timer-card" aria-label="Study focus timer">
-      <div><span className="home-section-eyebrow"><ShieldCheck size={14} /> FOCUS MODE</span><h2>Protect one study block.</h2><p>Start a full-screen timer and keep the next minutes for your reading, notes, or revision.</p></div>
+      <div className="focus-timer-head"><span className="focus-timer-head-icon" aria-hidden="true"><Timer size={26} /></span><div><h2>Protect your study block</h2><p>Start a 25 min focused reading or revision session</p></div></div>
       <div className="focus-timer-controls">
         <label>Minutes<input type="number" min="1" max="240" value={minutes} onChange={(event) => setMinutes(Math.max(1, Math.min(240, Number(event.target.value) || 1)))} disabled={Boolean(endAt)} /></label>
-        <button type="button" className="home-primary" onClick={endAt ? () => setFocusOpen(true) : () => void start()}>{endAt ? <><Maximize2 size={15} /> Return to focus</> : <><Play size={15} /> Start focus mode</>}</button>
+        <button type="button" className="home-primary" onClick={endAt ? () => setFocusOpen(true) : () => void start()}>{endAt ? <><Maximize2 size={15} /> Return to focus</> : <><Play size={15} /> Start focus timer ({minutes}m)</>}</button>
       </div>
     </section>
     {permissionGuide && <div className="focus-return-overlay" role="dialog" aria-modal="true" aria-label="Enable Android Focus Mode permission"><div className="focus-permission-card"><span className="focus-timer-kicker"><ShieldCheck size={16} /> ONE-TIME ANDROID PERMISSION</span><h2>Allow LawHub to protect your focus session.</h2><p>Android requires your permission before LawHub can return you to the focus screen when another app opens.</p><ol><li>Tap <strong>Open Android settings</strong>.</li><li>Find <strong>Law Hub</strong> under Accessibility.</li><li>Turn the service on, then press Back to return here.</li></ol><button type="button" className="focus-return-primary" onClick={() => void focusBridge()?.openSettings()}><Maximize2 size={16} /> Open Android settings</button><button type="button" className="focus-return-secondary" onClick={async () => { const enabled = await focusBridge()?.isEnabled(); if (enabled?.enabled) { setPermissionGuide(false); await start(); } }} >I enabled it — continue</button><button type="button" className="focus-guide-cancel" onClick={() => setPermissionGuide(false)}>Cancel</button></div></div>}

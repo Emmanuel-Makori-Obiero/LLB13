@@ -115,7 +115,7 @@ async function askFeatureRouter(query: string, candidates: ScoredMatch[]): Promi
   return parseRouterAnswer(result.answer, candidates.length ? candidates : featureCatalog);
 }
 
-export default function HomeFeatureSearch({ setPage }: { setPage: (id: string) => void }) {
+export default function HomeFeatureSearch({ setPage, compact = false }: { setPage: (id: string) => void; compact?: boolean }) {
   const [query, setQuery] = useState("");
   const [feedback, setFeedback] = useState("");
   const [searching, setSearching] = useState(false);
@@ -154,20 +154,22 @@ export default function HomeFeatureSearch({ setPage }: { setPage: (id: string) =
     }
   };
 
-  return <div className="home-feature-search">
-    <div className="home-feature-search-copy">
-      <strong>Find your next step</strong>
-      <span>Describe what you want to do and LawHub will open the right feature.</span>
-    </div>
+  return <div className={`home-feature-search${compact ? " home-feature-search-compact" : ""}`}>
+    {!compact && (
+      <div className="home-feature-search-copy">
+        <strong>Find your next step</strong>
+        <span>Describe what you want to do and LawHub will open the right feature.</span>
+      </div>
+    )}
     <form onSubmit={submit} role="search" aria-label="Search LawHub features">
       <label htmlFor="home-feature-search-input">Search LawHub</label>
       <div className="home-feature-search-row">
         <Search size={16} aria-hidden="true" />
-        <input id="home-feature-search-input" value={query} onChange={(event) => { setQuery(event.target.value); if (feedback) setFeedback(""); }} placeholder="e.g. I want to open a group" aria-describedby="home-feature-search-help home-feature-search-feedback" disabled={searching} />
-        <button type="submit" disabled={searching}>{searching ? "Finding…" : "Find"}</button>
+        <input id="home-feature-search-input" value={query} onChange={(event) => { setQuery(event.target.value); if (feedback) setFeedback(""); }} placeholder={compact ? "Describe what you want to do (e.g., find a case, open study group)..." : "e.g. I want to open a group"} aria-describedby="home-feature-search-help home-feature-search-feedback" disabled={searching} />
+        <button type="submit" disabled={searching}>{searching ? "Finding…" : compact ? "Ask LawHub" : "Find"}</button>
       </div>
     </form>
-    <small id="home-feature-search-help">Try “open a group”, “find a case”, “read past papers”, or “plan my course”.{candidateCount > 0 ? ` ${candidateCount} possible feature${candidateCount === 1 ? "" : "s"} detected.` : ""}</small>
+    {!compact && <small id="home-feature-search-help">Try “open a group”, “find a case”, “read past papers”, or “plan my course”.{candidateCount > 0 ? ` ${candidateCount} possible feature${candidateCount === 1 ? "" : "s"} detected.` : ""}</small>}
     {feedback && <p id="home-feature-search-feedback" role="status" aria-live="polite">{feedback}</p>}
   </div>;
 }
