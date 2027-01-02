@@ -1319,3 +1319,141 @@
   bottom: auto;
   z-index: 2;
 }
+
+/* Posting sheet. */
+.law-upload-sheet {
+  box-sizing: border-box;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: 22px 22px 0 0;
+  padding-bottom: 0;
+}
+.law-upload-sheet > * {
+  min-width: 0;
+}
+.law-upload-sheet .law-comments-head strong {
+  font-size: 18px;
+}
+.law-field-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+.law-post-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.law-post-types button,
+.law-pick,
+.law-topic-chips button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #d5d0c2;
+  background: #fffdf8;
+  color: #19352f;
+  font: inherit;
+  cursor: pointer;
+}
+.law-post-types button {
+  flex: 1 1 auto;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.law-post-types button[aria-pressed="true"] {
+  border-color: #d96a55;
+  background: #fcebe6;
+  font-weight: 700;
+}
+.law-dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 14px 10px;
+  border: 1.5px dashed #c9c3b2;
+  border-radius: 14px;
+  background: #f5f2ea;
+  text-align: center;
+  font-size: 13px;
+}
+.law-dropzone > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+.law-upload-sheet .law-dropzone label.law-pick {
+  position: relative;
+  display: flex;
+  min-height: 40px;
+  padding: 6px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.law-upload-sheet .law-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.law-pick:focus-within {
+  outline: 2px solid #19352f;
+}
+.law-dropzone small {
+  color: #6b756e;
+  overflow-wrap: anywhere;
+}
+.law-upload-sheet label .law-count {
+  justify-self: end;
+  font-size: 11px;
+}
+.law-upload-sheet input:not([type="file"]),
+.law-upload-sheet textarea {
+  border-radius: 10px;
+  background: #fff;
+  color: #19352f;
+  font-size: 16px;
+}
+.law-topic-chips {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+}
+.law-topic-chips button {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.law-topic-chips button[aria-pressed="true"] {
+  background: #19352f;
+  border-color: #19352f;
+  color: #fff;
+}
+.law-upload-sheet > button[type="submit"] {
+  position: sticky;
+  bottom: 0;
+  min-height: 50px;
+  margin: 0 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 12px;
+  background: #d96a55;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 0 0 12px #fbfaf4;
+}
+/* Keep "(optional)" on the same line as its field name. */
+.law-upload-sheet label:not(.law-pick) {
+  grid-template-columns: auto 1fr;
+  column-gap: 5px;
+}
+.law-upload-sheet
+  label:not(.law-pick)
+  > :is(input, textarea, small, .law-count) {
+  grid-column: 1/-1;
+}

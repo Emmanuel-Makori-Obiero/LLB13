@@ -24,6 +24,10 @@ import {
   X,
   ZoomIn,
   ZoomOut,
+  FolderOpen,
+  Image as ImageIcon,
+  Images,
+  Video,
 } from "lucide-react";
 import { repository, supabase } from "./data/repository";
 import type { LawReel } from "./data/types";
@@ -1138,75 +1142,87 @@ export default function LawReelsPage({ onBack }: Props) {
                   Choose your media and details first. Nothing is posted until
                   you review and confirm it.
                 </p>
-                <fieldset className="law-upload-kind">
-                  <legend>Post type</legend>
-                  <label>
-                    <input
-                      type="radio"
-                      name="law-reel-type"
-                      checked={uploadMediaType === "video"}
-                      onChange={() => chooseUploadMediaType("video")}
-                    />{" "}
-                    Video
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name="law-reel-type"
-                      checked={uploadMediaType === "image"}
-                      onChange={() => chooseUploadMediaType("image")}
-                    />{" "}
-                    Single photo
-                  </label>
-                  <label>
-                    <input
-                      type="radio"
-                      name="law-reel-type"
-                      checked={uploadMediaType === "carousel"}
-                      onChange={() => chooseUploadMediaType("carousel")}
-                    />{" "}
-                    Photo carousel
-                  </label>
-                </fieldset>
-                {uploadMediaType === "video" ? (
-                  <label>
-                    Video
-                    <input
-                      type="file"
-                      accept="video/*"
-                      required
-                      onChange={(event) =>
-                        chooseUploadVideo(event.target.files?.[0] ?? null)
-                      }
-                    />
-                  </label>
-                ) : (
-                  <label>
-                    {uploadMediaType === "image"
-                      ? "Photo image"
-                      : "Carousel images"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
-                      multiple={uploadMediaType === "carousel"}
-                      onChange={(event) => {
-                        chooseUploadImages(
-                          Array.from(event.target.files ?? []),
-                        );
-                        event.currentTarget.value = "";
-                      }}
-                    />
-                    <small>
-                      {uploadMediaType === "image"
-                        ? uploadImages.length
-                          ? `${uploadImages[0].name} selected as one independent post`
-                          : "Choose one image to publish as its own post."
-                        : uploadImages.length
-                          ? `${uploadImages.length} images selected, in display order`
-                          : "Select 2–10 images. You can arrange their display order below."}
-                    </small>
-                  </label>
-                )}
+                <span className="law-field-name">Post type</span>
+                <div
+                  className="law-post-types"
+                  role="group"
+                  aria-label="Post type"
+                >
+                  {(
+                    [
+                      ["video", "Video", Video],
+                      ["image", "Single photo", ImageIcon],
+                      ["carousel", "Photo carousel", Images],
+                    ] as const
+                  ).map(([value, name, Icon]) => (
+                    <button
+                      type="button"
+                      key={value}
+                      aria-pressed={uploadMediaType === value}
+                      onClick={() => chooseUploadMediaType(value)}
+                    >
+                      <Icon size={17} /> {name}
+                    </button>
+                  ))}
+                </div>
+                <span className="law-field-name">
+                  {uploadMediaType === "video"
+                    ? "Upload video from your device"
+                    : uploadMediaType === "image"
+                      ? "Upload a photo from your device"
+                      : "Upload photos from your device"}
+                </span>
+                <div className="law-dropzone">
+                  <Upload size={26} aria-hidden="true" />
+                  <strong>Tap to select media from your device</strong>
+                  <div>
+                    {(["gallery", "files"] as const).map((source) => (
+                      <label
+                        className="law-pick"
+                        key={`${source}-${uploadMediaType}`}
+                      >
+                        {source === "gallery" ? (
+                          <Images size={16} />
+                        ) : (
+                          <FolderOpen size={16} />
+                        )}
+                        {source === "gallery"
+                          ? "Choose from gallery"
+                          : "Browse files"}
+                        <input
+                          type="file"
+                          accept={
+                            uploadMediaType === "video"
+                              ? source === "gallery"
+                                ? "video/*"
+                                : ".mp4,.mov,.webm,.m4v"
+                              : source === "gallery"
+                                ? "image/*"
+                                : ".jpg,.jpeg,.png,.webp,.heic,.heif"
+                          }
+                          multiple={uploadMediaType === "carousel"}
+                          onChange={(event) => {
+                            const files = Array.from(event.target.files ?? []);
+                            event.currentTarget.value = "";
+                            if (!files.length) return;
+                            if (uploadMediaType === "video")
+                              chooseUploadVideo(files[0]);
+                            else chooseUploadImages(files);
+                          }}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <small>
+                    {uploadMediaType === "video"
+                      ? (uploadVideo?.name ?? "MP4, MOV or WEBM video")
+                      : uploadImages.length
+                        ? `${uploadImages.length} selected`
+                        : uploadMediaType === "image"
+                          ? "One JPG, PNG, WEBP or HEIC photo"
+                          : "2–10 photos"}
+                  </small>
+                </div>
                 {uploadMediaType === "carousel" && (
                   <label>
                     Song for this carousel <span>(optional)</span>
@@ -1319,20 +1335,45 @@ export default function LawReelsPage({ onBack }: Props) {
                   <textarea
                     value={uploadCaption}
                     onChange={(event) => setUploadCaption(event.target.value)}
-                    placeholder="What should students remember?"
+                    placeholder="What should students remember? Add a description and hashtags…"
                     maxLength={1200}
                     rows={3}
                   />
+                  <span className="law-count">
+                    {uploadCaption.length} / 1200
+                  </span>
                 </label>
                 <label>
-                  Topic <span>(optional)</span>
+                  Topic / course unit <span>(optional)</span>
                   <input
                     value={uploadTopic}
                     onChange={(event) => setUploadTopic(event.target.value)}
                     placeholder="Add a topic (optional)"
                     maxLength={80}
+                    list="law-reel-topics"
                   />
                 </label>
+                <datalist id="law-reel-topics">
+                  {topics.map((topic) => (
+                    <option key={topic} value={topic} />
+                  ))}
+                </datalist>
+                {topics.length > 0 && (
+                  <div className="law-topic-chips">
+                    {topics.map((topic) => (
+                      <button
+                        type="button"
+                        key={topic}
+                        aria-pressed={uploadTopic === topic}
+                        onClick={() =>
+                          setUploadTopic(uploadTopic === topic ? "" : topic)
+                        }
+                      >
+                        {topic}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <button
                   className="primary-button"
                   type="submit"
