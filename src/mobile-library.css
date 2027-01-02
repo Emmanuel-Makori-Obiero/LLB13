@@ -304,3 +304,24 @@
 .mlib-button.danger {
   color: #b23a2e;
 }
+
+/* Green header, as on the homepage. */
+@media (max-width: 760px) {
+  .app-shell:has(.mlib) .mlib-head {
+    margin: 0 calc(50% - 50vw);
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
+    background: linear-gradient(160deg, #164230, #0b271d);
+    color: #fff;
+  }
+  .app-shell:has(.mlib) .mlib-head h1,
+  .app-shell:has(.mlib) .mlib-head > button,
+  .app-shell:has(.mlib) .mlib-head > button svg {
+    color: #fff;
+  }
+  .app-shell:has(.mlib) .mlib-head small {
+    color: #c9d8cf;
+  }
+  .app-shell:has(.mlib) .content {
+    padding-top: 0 !important;
+  }
+}

@@ -230,3 +230,15 @@
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+.add-material .am-upload-top {
+  min-height: 48px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.am-formats {
+  text-align: center;
+  font-size: 11px;
+  color: #6b756e;
+  overflow-wrap: anywhere;
+}

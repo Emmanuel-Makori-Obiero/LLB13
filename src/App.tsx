@@ -8716,7 +8716,18 @@ function MaterialForm({
           metadata?.title?.trim() ||
           current.title ||
           selectedFile.name.replace(/\.[^.]+$/, ""),
-        type: metadata?.type?.trim() || current.type,
+        type:
+          [
+            "Lecture notes",
+            "Case brief",
+            "Statute",
+            "Textbook",
+            "Past paper",
+            "Guide",
+          ].find(
+            (value) =>
+              value.toLowerCase() === metadata?.type?.trim().toLowerCase(),
+          ) ?? current.type,
         unit: matchingUnit || current.unit,
         topic: Array.isArray(metadata?.topics)
           ? metadata.topics.filter(Boolean).join(", ")
@@ -8844,6 +8855,18 @@ function MaterialForm({
               <p className="am-lead">
                 Add a book, past paper, or note to your library
               </p>
+              <button
+                type="button"
+                className="am-upload am-upload-top"
+                disabled={extracting}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ArrowUp size={16} />{" "}
+                {file ? "Change file" : "Upload file / photo"}
+              </button>
+              <small className="am-formats">
+                {file ? file.name : "PDF, Word, PPTX, image"}
+              </small>
               <div className="am-choices">
                 <div
                   className={`am-choice ai ${detailMode === "ai" ? "selected" : ""}`}
@@ -8862,13 +8885,12 @@ function MaterialForm({
                     className="am-upload"
                     disabled={extracting}
                     onClick={() => {
-                      setDetailMode("ai");
-                      fileInputRef.current?.click();
+                      chooseDetailMode("ai");
+                      if (!file) fileInputRef.current?.click();
                     }}
                   >
-                    <ArrowUp size={15} /> Upload file / photo
+                    Autofill with AI
                   </button>
-                  <small>PDF, Word, PPTX, image</small>
                 </div>
                 <div
                   className={`am-choice ${detailMode === "manual" ? "selected" : ""}`}
@@ -8898,26 +8920,6 @@ function MaterialForm({
                   event.currentTarget.value = "";
                 }}
               />
-              {file && (
-                <div className="am-file">
-                  <span>{file.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    Change
-                  </button>
-                </div>
-              )}
-              {detailMode === "manual" && !file && (
-                <button
-                  type="button"
-                  className="am-manual"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Attach a file (optional)
-                </button>
-              )}
               {extractNote && !extracting && (
                 <span className="field-hint">{extractNote}</span>
               )}
