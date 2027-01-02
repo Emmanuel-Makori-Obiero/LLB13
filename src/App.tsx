@@ -63,6 +63,8 @@ import {
   SkipBack,
   SkipForward,
   Sparkles,
+  ArrowUp,
+  NotebookPen,
   Sun,
   Trash2,
   Trophy,
@@ -245,6 +247,7 @@ const WritingOriginalityPage = lazy(() => import("./WritingOriginalityPage"));
 const ConstitutionPage = lazy(() => import("./ConstitutionPage"));
 const ActsPage = lazy(() => import("./ActsPage"));
 import MobileLibrary from "./MobileLibrary";
+import "./add-material.css";
 const BillsPage = lazy(() => import("./BillsPage"));
 const PenalCodePage = lazy(() => import("./PenalCodePage"));
 
@@ -8599,7 +8602,8 @@ function MaterialForm({
 }) {
   const [file, setFile] = useState<File>();
   const extractedTextRef = useRef<{ file: File; text: string } | null>(null);
-  const imagePickerRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [detailMode, setDetailMode] = useState<"manual" | "ai" | null>(
@@ -8786,11 +8790,11 @@ function MaterialForm({
   return (
     <>
       <FormShell
-        title={initial ? "Edit book details" : "Add library material"}
+        title={initial ? "Edit material" : "Add material"}
         onClose={onClose}
       >
         <form
-          className="data-form"
+          className="data-form add-material"
           onDragOver={(event) => {
             event.preventDefault();
             if (!initial) setDragActive(true);
@@ -8817,136 +8821,199 @@ function MaterialForm({
                   ? extractedTextRef.current.text
                   : undefined;
               await (initial
-                ? onUpdated?.(form)
-                : onCreated?.(form, file, extractedText));
+                ? onUpdated?.({
+                    ...form,
+                    topic: form.topic.trim() || form.title,
+                  })
+                : onCreated?.(
+                    {
+                      ...form,
+                      topic: form.topic.trim() || form.title,
+                      source: form.source.trim() || "Law Hub",
+                    },
+                    file,
+                    extractedText,
+                  ));
             } finally {
               setSavingMaterial(false);
             }
           }}
         >
           {!initial && (
-            <fieldset className="library-detail-mode">
-              <legend>How should we add the details?</legend>
-              <p className="field-hint">
-                Choose how you want to describe this material before saving it.
+            <>
+              <p className="am-lead">
+                Add a book, past paper, or note to your library
               </p>
-              <div className="library-detail-mode-options">
-                <button
-                  type="button"
-                  className={detailMode === "manual" ? "selected" : ""}
-                  onClick={() => chooseDetailMode("manual")}
+              <div className="am-choices">
+                <div
+                  className={`am-choice ai ${detailMode === "ai" ? "selected" : ""}`}
                 >
-                  <strong>Add details manually</strong>
-                  <span>
-                    You enter the title, unit, topics, and source yourself.
+                  <span className="am-badge">
+                    <Sparkles size={13} /> AI autofill
                   </span>
-                </button>
-                <button
-                  type="button"
-                  className={detailMode === "ai" ? "selected" : ""}
-                  onClick={() => chooseDetailMode("ai")}
+                  <Sparkles size={34} aria-hidden="true" />
+                  <strong>AI extract & autofill</strong>
+                  <span>
+                    Upload your file and AI fills in the details for you to
+                    review
+                  </span>
+                  <button
+                    type="button"
+                    className="am-upload"
+                    disabled={extracting}
+                    onClick={() => {
+                      setDetailMode("ai");
+                      fileInputRef.current?.click();
+                    }}
+                  >
+                    <ArrowUp size={15} /> Upload file / photo
+                  </button>
+                  <small>PDF, Word, PPTX, image</small>
+                </div>
+                <div
+                  className={`am-choice ${detailMode === "manual" ? "selected" : ""}`}
                 >
-                  <strong>AI extract details automatically</strong>
-                  <span>
-                    Law Hub reads the file and fills in the details for you to
-                    review.
-                  </span>
-                </button>
+                  <NotebookPen size={34} aria-hidden="true" />
+                  <strong>Add manually</strong>
+                  <span>Type in the title, unit, and details yourself</span>
+                  <button
+                    type="button"
+                    className="am-manual"
+                    onClick={() => {
+                      chooseDetailMode("manual");
+                      titleRef.current?.focus();
+                    }}
+                  >
+                    Enter details manually
+                  </button>
+                </div>
               </div>
-              {detailMode === "ai" && !file && (
-                <span className="field-hint">
-                  Choose a file below to start AI extraction.
-                </span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                hidden
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,image/*"
+                onChange={(event) => {
+                  chooseFile(event.target.files?.[0]);
+                  event.currentTarget.value = "";
+                }}
+              />
+              {file && (
+                <div className="am-file">
+                  <span>{file.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    Change
+                  </button>
+                </div>
               )}
-            </fieldset>
+              {detailMode === "manual" && !file && (
+                <button
+                  type="button"
+                  className="am-manual"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Attach a file (optional)
+                </button>
+              )}
+              {extractNote && !extracting && (
+                <span className="field-hint">{extractNote}</span>
+              )}
+            </>
           )}
+          <h3 className="am-heading">Material details</h3>
           <label>
             Title
             <input
               required
+              ref={titleRef}
+              placeholder="e.g. Musyoka on Criminal Law"
               value={form.title}
               onChange={(event) => change("title", event.target.value)}
             />
           </label>
-          <label>
-            Type
-            <select
-              value={form.type}
-              onChange={(event) => change("type", event.target.value)}
-            >
-              <option>Lecture notes</option>
-              <option>Case brief</option>
-              <option>Statute</option>
-              <option>Textbook</option>
-              <option>Past paper</option>
-              <option>Guide</option>
-            </select>
-          </label>
+          <fieldset className="am-field">
+            <legend>Type</legend>
+            <div className="am-chips">
+              {[
+                "Lecture notes",
+                "Past paper",
+                "Textbook",
+                "Guide",
+                "Case brief",
+                "Statute",
+              ].map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={form.type === value}
+                  onClick={() => change("type", value)}
+                >
+                  {value === "Guide" ? "Study guide" : value}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <label>
             Author
-            <span className="field-hint">
-              Author, lecturer, editor, or institution named in the source
-            </span>
             <input
               value={form.author ?? ""}
               onChange={(event) => change("author", event.target.value)}
               placeholder="e.g. Prof. W. J. Kamba"
             />
           </label>
-          <label>
-            Unit
-            <select
-              value={form.unit}
-              onChange={(event) => change("unit", event.target.value)}
-            >
-              <option value="All units">All units</option>
-              {units.map((unit) => (
-                <option key={unit.id}>{unit.name}</option>
+          <fieldset className="am-field">
+            <legend>Unit</legend>
+            <div className="am-chips">
+              {[...units.map((unit) => unit.name), "All units"].map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  aria-pressed={form.unit === name}
+                  onClick={() => change("unit", name)}
+                >
+                  {name}
+                </button>
               ))}
-            </select>
-          </label>
-          <label>
-            Topics
-            <span className="field-hint">
-              Separate multiple topics with commas
-            </span>
-            <input
-              required
-              value={form.topic}
-              onChange={(event) => change("topic", event.target.value)}
-            />
-          </label>
-          <fieldset className="cohort-fieldset">
-            <legend>Who is this material for?</legend>
-            <p className="field-hint">
-              Leave all unchecked to make it available to every cohort.
-            </p>
-            <div className="cohort-options">
+            </div>
+          </fieldset>
+          <fieldset className="am-field">
+            <legend>Who is this for?</legend>
+            <div className="am-chips">
+              <button
+                type="button"
+                aria-pressed={!form.target_years?.length}
+                onClick={() =>
+                  setForm((current) => ({ ...current, target_years: [] }))
+                }
+              >
+                All cohorts
+              </button>
               {learnerLevels
                 .filter((item) => item.id !== "prefer-not-to-say")
                 .map((item) => (
-                  <label key={item.id}>
-                    <input
-                      type="checkbox"
-                      checked={form.target_years?.includes(item.id) ?? false}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          target_years: event.target.checked
-                            ? [...(current.target_years ?? []), item.id]
-                            : (current.target_years ?? []).filter(
-                                (id) => id !== item.id,
-                              ),
-                        }))
-                      }
-                    />
+                  <button
+                    type="button"
+                    key={item.id}
+                    aria-pressed={form.target_years?.includes(item.id) ?? false}
+                    onClick={() =>
+                      setForm((current) => ({
+                        ...current,
+                        target_years: current.target_years?.includes(item.id)
+                          ? current.target_years.filter((id) => id !== item.id)
+                          : [...(current.target_years ?? []), item.id],
+                      }))
+                    }
+                  >
                     {item.label}
-                  </label>
+                  </button>
                 ))}
             </div>
           </fieldset>
           <label>
-            Library visibility
+            Visibility
             <select
               value={form.sharing_scope ?? "all"}
               onChange={(event) =>
@@ -8971,78 +9038,36 @@ function MaterialForm({
               profile.
             </span>
           </label>
-          <label>
-            Source
-            <input
-              required
-              value={form.source}
-              onChange={(event) => change("source", event.target.value)}
-            />
-          </label>
-          <label>
-            Material link{" "}
-            <span className="field-hint">Optional if uploading a file</span>
-            <input
-              type="url"
-              pattern="https?://.+"
-              title="Link must start with http:// or https://"
-              value={form.url ?? ""}
-              onChange={(event) => change("url", event.target.value)}
-              placeholder="https://…"
-            />
-          </label>
-          <div className="material-upload-field">
-            <label htmlFor="library-material-document-upload">
-              Upload document{" "}
-              <span className="field-hint">
-                Optional PDF, Word, PPTX, or text file
-              </span>
-            </label>
-            <span className="field-hint">
-              Scanned or photographed PDFs are supported. Law Hub will read them
-              page by page with OCR; keep this window open until the page count
-              finishes.
-            </span>
-            <span
-              className={`material-dropzone ${dragActive ? "active" : ""} ${file ? "has-file" : ""}`}
-            >
-              <strong>{file ? file.name : "Drag and drop a book here"}</strong>
-              <small>
-                {file
-                  ? detailMode === "ai"
-                    ? "AI details are being prepared for review."
-                    : "Add the details manually below."
-                  : "or choose a PDF, Word DOCX, PPTX, or text file"}
-              </small>
+          <details className="am-more">
+            <summary>More details (topics, source, link)</summary>
+            <label>
+              Topics
               <input
-                id="library-material-document-upload"
-                type="file"
-                accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
-                onChange={(event) => chooseFile(event.target.files?.[0])}
+                value={form.topic}
+                onChange={(event) => change("topic", event.target.value)}
+                placeholder="Separate with commas"
               />
-            </span>
-            <button
-              type="button"
-              className="secondary-button material-image-upload"
-              onClick={() => imagePickerRef.current?.click()}
-            >
-              <ImageIcon size={14} /> Choose image
-            </button>
-            <input
-              ref={imagePickerRef}
-              type="file"
-              hidden
-              accept="image/*"
-              onChange={(event) => {
-                chooseFile(event.target.files?.[0]);
-                event.currentTarget.value = "";
-              }}
-            />
-            {extracting && (
-              <span className="field-hint">
-                {extractNote || "AI is analysing the readable text…"}
-              </span>
-            )}
+            </label>
+            <label>
+              Source
+              <input
+                value={form.source}
+                onChange={(event) => change("source", event.target.value)}
+              />
+            </label>
+            <label>
+              Material link
+              <input
+                type="url"
+                pattern="https?://.+"
+                title="Link must start with http:// or https://"
+                value={form.url ?? ""}
+                onChange={(event) => change("url", event.target.value)}
+                placeholder="https://…"
+              />
+            </label>
+          </details>
+          <div className="material-upload-field">
             {(savingMaterial || uploadPhase) && !initial && (
               <div
                 className={`library-upload-status ${uploadPhase === "blocked" || uploadPhase === "error" ? "is-error" : uploadPhase === "complete" ? "is-complete" : ""}`}
@@ -9118,23 +9143,27 @@ function MaterialForm({
                 </span>
               </div>
             )}
-            {!extracting && extractNote && (
-              <span className="field-hint">{extractNote}</span>
-            )}
           </div>
           <button
-            className="primary-button"
+            className="primary-button am-submit"
             type="submit"
             disabled={savingMaterial || extracting}
           >
-            {savingMaterial
-              ? "Saving and indexing…"
-              : initial
-                ? "Save book details"
-                : file
-                  ? "Upload material"
-                  : "Save material link"}
+            {savingMaterial ? (
+              "Saving and indexing…"
+            ) : initial ? (
+              "Save changes"
+            ) : (
+              <>
+                <Plus size={17} /> Add to Library
+              </>
+            )}
           </button>
+          {!initial && (
+            <p className="am-tip">
+              Upload a file and I’ll extract the details automatically.
+            </p>
+          )}
         </form>
       </FormShell>
       {extracting && (
