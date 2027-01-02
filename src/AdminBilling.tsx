@@ -37,8 +37,10 @@ const kes = (value: number) => `KES ${Number(value).toLocaleString("en-KE")}`;
 
 export default function AdminBilling({
   setNotice,
+  summary,
 }: {
   setNotice: (notice: string) => void;
+  summary?: boolean;
 }) {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
@@ -101,6 +103,31 @@ export default function AdminBilling({
     if (failed) setNotice(failed.message);
     else await load();
   };
+
+  if (summary) {
+    return (
+      <div className="card card-pad">
+        <div className="card-header">
+          <span className="section-label">Cashflow summary</span>
+        </div>
+        {error && <p className="field-hint">Could not load billing: {error}</p>}
+        <div className="admin-summary">
+          {data &&
+            [
+              ["Today", kes(data.today)],
+              ["This month", kes(data.month)],
+              ["Subscribers", data.subscribers],
+              ["Payments", data.count],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <small>{label}</small>
+                <strong>{value}</strong>
+              </div>
+            ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

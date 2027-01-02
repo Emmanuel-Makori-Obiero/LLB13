@@ -266,6 +266,7 @@ export default function AdminPage({
   onTimetableApplied,
   onOpenTestApp,
 }: Props) {
+  const [tab, setTab] = useState("overview");
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -631,398 +632,471 @@ export default function AdminPage({
         </button>
       </div>
 
-      <div className="admin-stack">
-        {canManageAdmins && <AdminBilling setNotice={setNotice} />}
-        <GlobalServiceControls setNotice={setNotice} />
-        <AdminEngagement />
-        <AdminKahootRooms setNotice={setNotice} />
-        {canManageAdmins && <PlatformAppearanceAdmin setNotice={setNotice} />}
-        <div className="card card-pad">
-          <div className="card-header">
-            <span className="section-label">Library organization</span>
-            <span className="quiet">Admin only</span>
-          </div>
-          <p className="field-hint">
-            Read each imported past paper itself and correct titles, units,
-            course codes, exam sessions, years, and variants. Completed papers
-            are skipped automatically; reloads and rate limits resume from the
-            saved checkpoint.
-          </p>
+      <nav className="admin-tabs" aria-label="Admin sections">
+        {[
+          ["overview", "Overview"],
+          ...(canManageAdmins ? [["cashflow", "Cashflow"]] : []),
+          ["students", "Students"],
+          ["roster", "Roster"],
+          ["timetables", "Timetables"],
+          ["tools", "Tools"],
+        ].map(([id, name]) => (
           <button
-            className="primary-button"
             type="button"
-            disabled={organizerBusy}
-            onClick={() => void runOrganizer()}
+            key={id}
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
           >
-            <Play size={14} />{" "}
-            {organizerBusy
-              ? "Organizing…"
-              : organizerJob?.status === "paused"
-                ? "Resume organization"
-                : "Organize Library"}
+            {name}
           </button>
-          {organizerJob && (
-            <div className="field-hint" style={{ marginTop: 12 }}>
-              {organizerJob.processed} of {organizerJob.total} papers checked ·{" "}
-              {organizerJob.succeeded} corrected · {organizerJob.failed} failed
-              ·{" "}
-              {organizerJob.total
-                ? Math.round(
-                    (organizerJob.processed / organizerJob.total) * 100,
-                  )
-                : 100}
-              %
-            </div>
-          )}
-          {organizerMessage && (
-            <div className="field-hint" style={{ marginTop: 6 }}>
-              {organizerMessage}
-            </div>
-          )}
-          {organizerJob?.status === "paused" && (
-            <div className="field-hint" style={{ marginTop: 10 }}>
-              The unavailable model was skipped. Saved progress will continue
-              automatically after the retry delay.
-            </div>
-          )}
-        </div>
-        <AdminOversight />
-        {<GroupLeadersAdmin />}
-        {canManageAdmins && <AdminClubPosters setNotice={setNotice} />}
-        <AdminTimetablePlanner
-          lessons={lessons}
-          units={units}
-          onApplied={onTimetableApplied}
-          setNotice={setNotice}
-        />
-        <details className="card card-pad admin-collapsible">
-          <summary className="admin-collapsible-summary">
-            <span className="section-label">Registered accounts</span>
-            <span className="quiet">
-              {loading ? "Loading…" : `${accounts.length} accounts`}
-            </span>
-          </summary>
-          <div className="admin-collapsible-body">
-            {error && (
-              <div className="connection-error">
-                <strong>Could not load accounts</strong>
-                <span>{error}</span>
-              </div>
-            )}
-            <p className="field-hint">
-              {canManageAdmins
-                ? "Only you, as the primary admin, can grant or revoke admin access. To promote someone, they need an existing verified account."
-                : "Admin access is managed by the primary admin."}
-            </p>
-            <div className="admin-account-filters">
-              <input
-                value={accountSearch}
-                onChange={(event) => setAccountSearch(event.target.value)}
-                placeholder="Search by name, email, or university"
-                aria-label="Search registered accounts"
-              />
-              <select
-                value={accountUniversity}
-                onChange={(event) => setAccountUniversity(event.target.value)}
-                aria-label="Filter accounts by university"
-              >
-                <option value="all">All universities</option>
-                {accountUniversities.map((university) => (
-                  <option key={university} value={university}>
-                    {university}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="row-list">
-              {visibleAccounts.map((account) => {
-                const isSelf =
-                  account.email.toLowerCase() === currentEmail.toLowerCase();
-                return (
-                  <div className="row" key={account.id}>
-                    <div className="type-mark">
-                      {initialsOf(account.display_name || account.email)}
-                    </div>
-                    <div className="row-main">
-                      <div className="row-title">
-                        {account.display_name || account.email.split("@")[0]}
-                      </div>
-                      <div className="row-meta">
-                        {account.email} ·{" "}
-                        {account.university || "University not set"} · joined{" "}
-                        {formatDate(account.created_at)} · last seen{" "}
-                        {formatDate(account.last_sign_in_at)}
-                      </div>
-                    </div>
-                    <div className="row-end">
-                      {isSelf && <span className="chip green">You</span>}
-                      {account.is_primary_admin && (
-                        <span className="chip green">Primary admin</span>
-                      )}
-                      {account.is_admin && !account.is_primary_admin && (
-                        <span className="chip green">Admin</span>
-                      )}
-                      {!account.is_admin && !account.is_primary_admin && (
-                        <span className="chip">Member</span>
-                      )}
-                      {canManageAdmins && !account.is_primary_admin && (
-                        <button
-                          className={
-                            account.is_admin
-                              ? "small-danger"
-                              : "small-admin-action"
-                          }
-                          onClick={() => toggleAccountAdmin(account)}
-                          aria-label={`${account.is_admin ? "Remove admin access from" : "Make"} ${account.email}`}
-                        >
-                          {account.is_admin ? (
-                            <ShieldOff size={12} />
-                          ) : (
-                            <ShieldCheck size={12} />
-                          )}
-                          {account.is_admin ? "Remove admin" : "Make admin"}
-                        </button>
-                      )}
-                      {!isSelf &&
-                      !account.is_primary_admin &&
-                      (canManageAdmins || !account.is_admin) ? (
-                        <button
-                          className="small-danger"
-                          onClick={() => removeAccount(account)}
-                        >
-                          <Trash2 size={12} /> Remove
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {!loading && !accounts.length && !error && (
-              <div className="empty">No accounts yet.</div>
-            )}
+        ))}
+      </nav>
+      <div className="admin-stack admin-tabbed">
+        {tab === "overview" && canManageAdmins && (
+          <div className="admin-panel">
+            <AdminBilling setNotice={setNotice} summary />
           </div>
-        </details>
-
-        <details className="card card-pad admin-collapsible">
-          <summary className="admin-collapsible-summary">
-            <span className="section-label">Roster and unit assignments</span>
-            <span className="quiet">{members.length} members</span>
-          </summary>
-          <div className="admin-collapsible-body">
-            {members.map((member) => {
-              const assigned = splitUnits(member.units);
-              return (
-                <div className="admin-member" key={member.name}>
-                  <div className="admin-member-head">
-                    <div>
-                      <div className="member-name">{member.name}</div>
-                      <div className="member-role">
-                        Section {member.section ?? "A"} · {member.role}
-                      </div>
-                    </div>
-                    <div className="admin-inline">
-                      <select
-                        value={member.section ?? "A"}
-                        onChange={(event) =>
-                          void run(
-                            () =>
-                              repository.adminUpdateMember(member.name, {
-                                section: event.target.value as "A" | "B",
-                              }),
-                            `${member.name}: section updated.`,
-                          )
-                        }
-                      >
-                        <option value="A">Section A</option>
-                        <option value="B">Section B</option>
-                      </select>
-                      <input
-                        defaultValue={member.role}
-                        aria-label={`Role for ${member.name}`}
-                        onBlur={(event) => {
-                          const role = event.target.value.trim();
-                          if (role && role !== member.role)
-                            void run(
-                              () =>
-                                repository.adminUpdateMember(member.name, {
-                                  role,
-                                }),
-                              `${member.name}: role updated.`,
-                            );
-                        }}
-                      />
-                      <button
-                        className="small-danger"
-                        onClick={() => removeMember(member)}
-                      >
-                        <Trash2 size={12} /> Remove
-                      </button>
-                    </div>
+        )}
+        <div className="admin-panel" hidden={tab !== "overview"}>
+          <AdminEngagement />
+        </div>
+        {(tab === "overview" || tab === "students") && (
+          <div className="admin-panel">
+            <details className="card card-pad admin-collapsible" open>
+              <summary className="admin-collapsible-summary">
+                <span className="section-label">Registered students</span>
+                <span className="quiet">
+                  {loading ? "Loading…" : `${accounts.length} accounts`}
+                </span>
+              </summary>
+              <div className="admin-collapsible-body">
+                {error && (
+                  <div className="connection-error">
+                    <strong>Could not load accounts</strong>
+                    <span>{error}</span>
                   </div>
-                  <div className="unit-toggle-row">
-                    {units.map((unit) => (
+                )}
+                <p className="field-hint">
+                  {canManageAdmins
+                    ? "Only you, as the primary admin, can grant or revoke admin access. To promote someone, they need an existing verified account."
+                    : "Admin access is managed by the primary admin."}
+                </p>
+                <div className="admin-account-filters">
+                  <input
+                    value={accountSearch}
+                    onChange={(event) => setAccountSearch(event.target.value)}
+                    placeholder="Search by name, email, or university"
+                    aria-label="Search registered accounts"
+                  />
+                  <div
+                    className="admin-chips"
+                    role="group"
+                    aria-label="Filter by university"
+                  >
+                    {["all", ...accountUniversities].map((university) => (
                       <button
-                        key={unit.id}
-                        className={`unit-toggle ${assigned.includes(unit.name) ? "on" : ""}`}
-                        onClick={() => toggleUnit(member, unit.name)}
+                        type="button"
+                        key={university}
+                        aria-pressed={accountUniversity === university}
+                        onClick={() => setAccountUniversity(university)}
                       >
-                        {unit.name}
+                        {university === "all" ? "All universities" : university}
                       </button>
                     ))}
                   </div>
                 </div>
-              );
-            })}
-            {!members.length && (
-              <div className="empty">No one is on the roster yet.</div>
-            )}
-
-            <form
-              className="admin-inline"
-              style={{ marginTop: 18 }}
-              onSubmit={addMember}
-            >
-              <input
-                required
-                value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                placeholder="New member name, e.g. Amina M."
-              />
-              <input
-                value={newRole}
-                onChange={(event) => setNewRole(event.target.value)}
-                placeholder="Role"
-              />
-              <select
-                value={newSection}
-                onChange={(event) =>
-                  setNewSection(event.target.value as "A" | "B")
-                }
-              >
-                <option value="A">Section A</option>
-                <option value="B">Section B</option>
-              </select>
-              <button className="primary-button" type="submit">
-                <UserPlus size={13} style={{ verticalAlign: "middle" }} /> Add
-                to roster
-              </button>
-            </form>
-          </div>
-        </details>
-
-        <details className="card card-pad admin-collapsible">
-          <summary className="admin-collapsible-summary">
-            <span className="section-label">
-              Units and unit representatives
-            </span>
-            <span className="quiet">{units.length} units</span>
-          </summary>
-          <div className="admin-collapsible-body">
-            <div className="unit-add">
-              <input
-                placeholder="Unit name, e.g. Constitutional Law"
-                value={unitName}
-                onChange={(e) => setUnitName(e.target.value)}
-              />
-              <input
-                placeholder="Code, e.g. LAW 101"
-                value={unitCode}
-                onChange={(e) => setUnitCode(e.target.value)}
-              />
-              <button className="primary-button" onClick={() => void addUnit()}>
-                Add unit
-              </button>
-            </div>
-            {units.length === 0 && (
-              <p className="field-hint">
-                No units yet. Add the first one above, then assign members to
-                it.
-              </p>
-            )}
-            <div className="row-list">
-              {units.map((unit) => (
-                <div className="row" key={unit.id}>
-                  <div
-                    className="type-mark"
-                    style={{ borderTop: `3px solid ${unit.color}` }}
+                <div className="row-list">
+                  {visibleAccounts
+                    .slice(0, tab === "overview" ? 5 : undefined)
+                    .map((account) => {
+                      const isSelf =
+                        account.email.toLowerCase() ===
+                        currentEmail.toLowerCase();
+                      return (
+                        <div className="row" key={account.id}>
+                          <div className="type-mark">
+                            {initialsOf(account.display_name || account.email)}
+                          </div>
+                          <div className="row-main">
+                            <div className="row-title">
+                              {account.display_name ||
+                                account.email.split("@")[0]}
+                            </div>
+                            <div className="row-meta">
+                              {account.email} ·{" "}
+                              {account.university || "University not set"} ·
+                              joined {formatDate(account.created_at)} · last
+                              seen {formatDate(account.last_sign_in_at)}
+                            </div>
+                          </div>
+                          <details className="admin-row-more">
+                            <summary>View details</summary>
+                            <div className="row-end">
+                              {isSelf && (
+                                <span className="chip green">You</span>
+                              )}
+                              {account.is_primary_admin && (
+                                <span className="chip green">
+                                  Primary admin
+                                </span>
+                              )}
+                              {account.is_admin &&
+                                !account.is_primary_admin && (
+                                  <span className="chip green">Admin</span>
+                                )}
+                              {!account.is_admin &&
+                                !account.is_primary_admin && (
+                                  <span className="chip">Member</span>
+                                )}
+                              {canManageAdmins && !account.is_primary_admin && (
+                                <button
+                                  className={
+                                    account.is_admin
+                                      ? "small-danger"
+                                      : "small-admin-action"
+                                  }
+                                  onClick={() => toggleAccountAdmin(account)}
+                                  aria-label={`${account.is_admin ? "Remove admin access from" : "Make"} ${account.email}`}
+                                >
+                                  {account.is_admin ? (
+                                    <ShieldOff size={12} />
+                                  ) : (
+                                    <ShieldCheck size={12} />
+                                  )}
+                                  {account.is_admin
+                                    ? "Remove admin"
+                                    : "Make admin"}
+                                </button>
+                              )}
+                              {!isSelf &&
+                              !account.is_primary_admin &&
+                              (canManageAdmins || !account.is_admin) ? (
+                                <button
+                                  className="small-danger"
+                                  onClick={() => removeAccount(account)}
+                                >
+                                  <Trash2 size={12} /> Remove
+                                </button>
+                              ) : null}
+                            </div>
+                          </details>
+                        </div>
+                      );
+                    })}
+                </div>
+                {tab === "overview" && visibleAccounts.length > 5 && (
+                  <button
+                    type="button"
+                    className="admin-view-all"
+                    onClick={() => setTab("students")}
                   >
-                    ↗
-                  </div>
-                  <div className="row-main">
-                    <div className="row-title">{unit.name}</div>
-                    <div className="row-meta">{unit.code}</div>
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: 6,
-                        marginTop: 8,
-                      }}
-                    >
-                      {unitReps(unit).length === 0 && (
-                        <span className="field-hint">
-                          No representatives yet
-                        </span>
-                      )}
-                      {unitReps(unit).map((name) => (
-                        <span
-                          className="chip"
-                          key={name}
+                    View all {visibleAccounts.length} students →
+                  </button>
+                )}
+                {!loading && !accounts.length && !error && (
+                  <div className="empty">No accounts yet.</div>
+                )}
+              </div>
+            </details>
+          </div>
+        )}
+        {tab === "cashflow" && canManageAdmins && (
+          <div className="admin-panel">
+            <AdminBilling setNotice={setNotice} />
+          </div>
+        )}
+        {tab === "roster" && (
+          <div className="admin-panel">
+            <details className="card card-pad admin-collapsible">
+              <summary className="admin-collapsible-summary">
+                <span className="section-label">
+                  Roster and unit assignments
+                </span>
+                <span className="quiet">{members.length} members</span>
+              </summary>
+              <div className="admin-collapsible-body">
+                {members.map((member) => {
+                  const assigned = splitUnits(member.units);
+                  return (
+                    <div className="admin-member" key={member.name}>
+                      <div className="admin-member-head">
+                        <div>
+                          <div className="member-name">{member.name}</div>
+                          <div className="member-role">
+                            Section {member.section ?? "A"} · {member.role}
+                          </div>
+                        </div>
+                        <div className="admin-inline">
+                          <select
+                            value={member.section ?? "A"}
+                            onChange={(event) =>
+                              void run(
+                                () =>
+                                  repository.adminUpdateMember(member.name, {
+                                    section: event.target.value as "A" | "B",
+                                  }),
+                                `${member.name}: section updated.`,
+                              )
+                            }
+                          >
+                            <option value="A">Section A</option>
+                            <option value="B">Section B</option>
+                          </select>
+                          <input
+                            defaultValue={member.role}
+                            aria-label={`Role for ${member.name}`}
+                            onBlur={(event) => {
+                              const role = event.target.value.trim();
+                              if (role && role !== member.role)
+                                void run(
+                                  () =>
+                                    repository.adminUpdateMember(member.name, {
+                                      role,
+                                    }),
+                                  `${member.name}: role updated.`,
+                                );
+                            }}
+                          />
+                          <button
+                            className="small-danger"
+                            onClick={() => removeMember(member)}
+                          >
+                            <Trash2 size={12} /> Remove
+                          </button>
+                        </div>
+                      </div>
+                      <div className="unit-toggle-row">
+                        {units.map((unit) => (
+                          <button
+                            key={unit.id}
+                            className={`unit-toggle ${assigned.includes(unit.name) ? "on" : ""}`}
+                            onClick={() => toggleUnit(member, unit.name)}
+                          >
+                            {unit.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+                {!members.length && (
+                  <div className="empty">No one is on the roster yet.</div>
+                )}
+
+                <form
+                  className="admin-inline"
+                  style={{ marginTop: 18 }}
+                  onSubmit={addMember}
+                >
+                  <input
+                    required
+                    value={newName}
+                    onChange={(event) => setNewName(event.target.value)}
+                    placeholder="New member name, e.g. Amina M."
+                  />
+                  <input
+                    value={newRole}
+                    onChange={(event) => setNewRole(event.target.value)}
+                    placeholder="Role"
+                  />
+                  <select
+                    value={newSection}
+                    onChange={(event) =>
+                      setNewSection(event.target.value as "A" | "B")
+                    }
+                  >
+                    <option value="A">Section A</option>
+                    <option value="B">Section B</option>
+                  </select>
+                  <button className="primary-button" type="submit">
+                    <UserPlus size={13} style={{ verticalAlign: "middle" }} />{" "}
+                    Add to roster
+                  </button>
+                </form>
+              </div>
+            </details>
+            <details className="card card-pad admin-collapsible">
+              <summary className="admin-collapsible-summary">
+                <span className="section-label">
+                  Units and unit representatives
+                </span>
+                <span className="quiet">{units.length} units</span>
+              </summary>
+              <div className="admin-collapsible-body">
+                <div className="unit-add">
+                  <input
+                    placeholder="Unit name, e.g. Constitutional Law"
+                    value={unitName}
+                    onChange={(e) => setUnitName(e.target.value)}
+                  />
+                  <input
+                    placeholder="Code, e.g. LAW 101"
+                    value={unitCode}
+                    onChange={(e) => setUnitCode(e.target.value)}
+                  />
+                  <button
+                    className="primary-button"
+                    onClick={() => void addUnit()}
+                  >
+                    Add unit
+                  </button>
+                </div>
+                {units.length === 0 && (
+                  <p className="field-hint">
+                    No units yet. Add the first one above, then assign members
+                    to it.
+                  </p>
+                )}
+                <div className="row-list">
+                  {units.map((unit) => (
+                    <div className="row" key={unit.id}>
+                      <div
+                        className="type-mark"
+                        style={{ borderTop: `3px solid ${unit.color}` }}
+                      >
+                        ↗
+                      </div>
+                      <div className="row-main">
+                        <div className="row-title">{unit.name}</div>
+                        <div className="row-meta">{unit.code}</div>
+                        <div
                           style={{
-                            display: "inline-flex",
-                            alignItems: "center",
+                            display: "flex",
+                            flexWrap: "wrap",
                             gap: 6,
+                            marginTop: 8,
                           }}
                         >
-                          {name}
-                          <button
-                            type="button"
-                            aria-label={`Remove ${name} from ${unit.name}`}
-                            onClick={() => removeRepresentative(unit, name)}
-                            style={{
-                              border: 0,
-                              background: "transparent",
-                              cursor: "pointer",
-                              padding: 0,
-                              lineHeight: 1,
-                              fontSize: 14,
-                            }}
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
+                          {unitReps(unit).length === 0 && (
+                            <span className="field-hint">
+                              No representatives yet
+                            </span>
+                          )}
+                          {unitReps(unit).map((name) => (
+                            <span
+                              className="chip"
+                              key={name}
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 6,
+                              }}
+                            >
+                              {name}
+                              <button
+                                type="button"
+                                aria-label={`Remove ${name} from ${unit.name}`}
+                                onClick={() => removeRepresentative(unit, name)}
+                                style={{
+                                  border: 0,
+                                  background: "transparent",
+                                  cursor: "pointer",
+                                  padding: 0,
+                                  lineHeight: 1,
+                                  fontSize: 14,
+                                }}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="row-end">
+                        <select
+                          className="admin-inline"
+                          value=""
+                          onChange={(event) =>
+                            addRepresentative(unit, event.target.value)
+                          }
+                        >
+                          <option value="">+ Add representative</option>
+                          {addableMembers(unit).map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          className="icon-button"
+                          aria-label={`Remove ${unit.name}`}
+                          onClick={() => void removeUnit(unit)}
+                        >
+                          ×
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                  <div className="row-end">
-                    <select
-                      className="admin-inline"
-                      value=""
-                      onChange={(event) =>
-                        addRepresentative(unit, event.target.value)
-                      }
-                    >
-                      <option value="">+ Add representative</option>
-                      {addableMembers(unit).map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      className="icon-button"
-                      aria-label={`Remove ${unit.name}`}
-                      onClick={() => void removeUnit(unit)}
-                    >
-                      ×
-                    </button>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            </details>
+            {<GroupLeadersAdmin />}
           </div>
-        </details>
+        )}
+        <div className="admin-panel" hidden={tab !== "timetables"}>
+          <AdminTimetablePlanner
+            lessons={lessons}
+            units={units}
+            onApplied={onTimetableApplied}
+            setNotice={setNotice}
+          />
+        </div>
+        <div className="admin-panel" hidden={tab !== "tools"}>
+          <GlobalServiceControls setNotice={setNotice} />
+          <AdminKahootRooms setNotice={setNotice} />
+          {canManageAdmins && <PlatformAppearanceAdmin setNotice={setNotice} />}
+          <div className="card card-pad">
+            <div className="card-header">
+              <span className="section-label">Library organization</span>
+              <span className="quiet">Admin only</span>
+            </div>
+            <p className="field-hint">
+              Read each imported past paper itself and correct titles, units,
+              course codes, exam sessions, years, and variants. Completed papers
+              are skipped automatically; reloads and rate limits resume from the
+              saved checkpoint.
+            </p>
+            <button
+              className="primary-button"
+              type="button"
+              disabled={organizerBusy}
+              onClick={() => void runOrganizer()}
+            >
+              <Play size={14} />{" "}
+              {organizerBusy
+                ? "Organizing…"
+                : organizerJob?.status === "paused"
+                  ? "Resume organization"
+                  : "Organize Library"}
+            </button>
+            {organizerJob && (
+              <div className="field-hint" style={{ marginTop: 12 }}>
+                {organizerJob.processed} of {organizerJob.total} papers checked
+                · {organizerJob.succeeded} corrected · {organizerJob.failed}{" "}
+                failed ·{" "}
+                {organizerJob.total
+                  ? Math.round(
+                      (organizerJob.processed / organizerJob.total) * 100,
+                    )
+                  : 100}
+                %
+              </div>
+            )}
+            {organizerMessage && (
+              <div className="field-hint" style={{ marginTop: 6 }}>
+                {organizerMessage}
+              </div>
+            )}
+            {organizerJob?.status === "paused" && (
+              <div className="field-hint" style={{ marginTop: 10 }}>
+                The unavailable model was skipped. Saved progress will continue
+                automatically after the retry delay.
+              </div>
+            )}
+          </div>
+          <AdminOversight />
+          {canManageAdmins && <AdminClubPosters setNotice={setNotice} />}
+        </div>
       </div>
     </>
   );
