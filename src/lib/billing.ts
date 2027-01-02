@@ -47,8 +47,12 @@ export interface PaymentStatusResult {
 
 const FUNCTION_BASE = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1`;
 
-async function functionFetch<T>(name: string, payload: Record<string, unknown>): Promise<T> {
-  if (!supabase) throw new Error("Billing is not configured on this deployment.");
+async function functionFetch<T>(
+  name: string,
+  payload: Record<string, unknown>,
+): Promise<T> {
+  if (!supabase)
+    throw new Error("Billing is not configured on this deployment.");
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error("Please sign in before paying.");
@@ -63,7 +67,9 @@ async function functionFetch<T>(name: string, payload: Record<string, unknown>):
   });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok && !body.status) {
-    throw new Error((body.error as string) ?? `Payment service error (${res.status}).`);
+    throw new Error(
+      (body.error as string) ?? `Payment service error (${res.status}).`,
+    );
   }
   return body as T;
 }
@@ -82,7 +88,9 @@ export async function fetchBillingPlans(): Promise<BillingPlan[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("billing_plans")
-    .select("code, name, price_kes, duration, limits, library_full_access, is_active, sort_order")
+    .select(
+      "code, name, price_kes, duration, limits, library_full_access, is_active, sort_order",
+    )
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
   if (error) throw new Error(error.message);
@@ -93,7 +101,9 @@ export async function fetchPlanState(): Promise<PlanState | null> {
   if (!supabase) return null;
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
-  const { data, error } = await supabase.rpc("billing_plan_state", { p_user: auth.user.id });
+  const { data, error } = await supabase.rpc("billing_plan_state", {
+    p_user: auth.user.id,
+  });
   if (error) throw new Error(error.message);
   return data as PlanState;
 }
@@ -105,7 +115,8 @@ export async function startCyberNetCheckout(args: {
   promo_code?: string;
 }): Promise<CheckoutResult> {
   const phone = normalizeKePhone(args.phone);
-  if (!phone) throw new Error("Enter a valid Kenyan M-Pesa number, e.g. 0712345678.");
+  if (!phone)
+    throw new Error("Enter a valid Kenyan M-Pesa number, e.g. 0712345678.");
   return functionFetch<CheckoutResult>("cybernet-checkout", {
     plan_code: args.plan_code,
     phone,
@@ -113,8 +124,12 @@ export async function startCyberNetCheckout(args: {
   });
 }
 
-export async function fetchPaymentStatus(paymentId: string): Promise<PaymentStatusResult> {
-  return functionFetch<PaymentStatusResult>("cybernet-status", { payment_id: paymentId });
+export async function fetchPaymentStatus(
+  paymentId: string,
+): Promise<PaymentStatusResult> {
+  return functionFetch<PaymentStatusResult>("cybernet-status", {
+    payment_id: paymentId,
+  });
 }
 
 /**
@@ -129,7 +144,10 @@ export async function pollPaymentStatus(
     maxAttempts?: number;
   } = {},
 ): Promise<PaymentStatusResult> {
-  const delays = [5000, 10000, 20000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000];
+  const delays = [
+    5000, 10000, 20000, 30000, 30000, 30000, 30000, 30000, 30000, 30000, 30000,
+    30000,
+  ];
   const max = Math.min(opts.maxAttempts ?? delays.length, delays.length);
   let last: PaymentStatusResult = { status: "pending", payment_id: paymentId };
   for (let i = 0; i < max; i += 1) {
@@ -139,7 +157,11 @@ export async function pollPaymentStatus(
     try {
       last = await fetchPaymentStatus(paymentId);
     } catch (e) {
-      last = { status: "pending", payment_id: paymentId, error: e instanceof Error ? e.message : "status check failed" };
+      last = {
+        status: "pending",
+        payment_id: paymentId,
+        error: e instanceof Error ? e.message : "status check failed",
+      };
     }
     opts.onUpdate?.(last);
     if (["completed", "failed", "cancelled"].includes(last.status)) return last;
@@ -161,4 +183,11 @@ export function describeDuration(plan: BillingPlan): string {
   }
   if (d.includes("year")) return "1 year of full access";
   return plan.name;
+}
+
+/** Ends the signed-in user's paid plan immediately. No refund is issued. */
+export async function cancelMyPlan(): Promise<void> {
+  if (!supabase) throw new Error("Billing is not available right now.");
+  const { error } = await supabase.rpc("billing_cancel_my_plan");
+  if (error) throw new Error("Could not cancel the plan. Please try again.");
 }

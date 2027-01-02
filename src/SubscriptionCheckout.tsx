@@ -12,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  cancelMyPlan,
   describeDuration,
   fetchBillingPlans,
   fetchPaymentStatus,
@@ -44,14 +45,19 @@ const LIMIT_LABELS: Record<string, string> = {
   transcription_seconds: "Transcription",
 };
 
-function limitLine(key: string, value: { limit: number; period: string }): string {
+function limitLine(
+  key: string,
+  value: { limit: number; period: string },
+): string {
   const label = LIMIT_LABELS[key] ?? key.replace(/_/g, " ");
-  if (key === "transcription_seconds") return `${label}: ${Math.round(value.limit / 60)} min / ${value.period}`;
+  if (key === "transcription_seconds")
+    return `${label}: ${Math.round(value.limit / 60)} min / ${value.period}`;
   return `${label}: ${value.limit} / ${value.period}`;
 }
 
 function planTagline(plan: BillingPlan): string {
-  if (plan.code === "free") return "Start free — upgrade any time for full access";
+  if (plan.code === "free")
+    return "Start free — upgrade any time for full access";
   if (plan.code === "2w") return "Perfect for catching up before a deadline";
   if (plan.code === "1m") return "A full month of revision and practice";
   if (plan.code === "4m") return "Cover a whole semester without stopping";
@@ -82,7 +88,11 @@ const FAQS: { q: string; a: string }[] = [
   },
 ];
 
-export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void }) {
+export function SubscriptionCheckout({
+  onActivated,
+}: {
+  onActivated?: () => void;
+}) {
   const [plans, setPlans] = useState<BillingPlan[]>([]);
   const [planState, setPlanState] = useState<PlanState | null>(null);
   const [selectedCode, setSelectedCode] = useState<string>("");
@@ -111,14 +121,20 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
     cancelledRef.current = false;
     (async () => {
       try {
-        const [planRows] = await Promise.all([fetchBillingPlans(), refreshState()]);
+        const [planRows] = await Promise.all([
+          fetchBillingPlans(),
+          refreshState(),
+        ]);
         setPlans(planRows);
         const preferred =
-          planRows.find((p) => p.code === "1m") ?? planRows.find((p) => p.price_kes > 0);
+          planRows.find((p) => p.code === "1m") ??
+          planRows.find((p) => p.price_kes > 0);
         if (preferred) setSelectedCode(preferred.code);
         setPhase("ready");
       } catch (e) {
-        setNotice(e instanceof Error ? e.message : "Could not load subscription plans.");
+        setNotice(
+          e instanceof Error ? e.message : "Could not load subscription plans.",
+        );
         setPhase("error");
       }
     })();
@@ -151,19 +167,24 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
         );
       } else {
         setPhase("ready");
-        setNotice("Still waiting for M-Pesa confirmation. If you approved the prompt, wait a moment and press “Check payment status”.");
+        setNotice(
+          "Still waiting for M-Pesa confirmation. If you approved the prompt, wait a moment and press “Check payment status”.",
+        );
       }
     },
     [onActivated, refreshState],
   );
 
   const pay = async (code?: string) => {
-    const plan = (code ? plans.find((p) => p.code === code) : undefined) ?? selected;
+    const plan =
+      (code ? plans.find((p) => p.code === code) : undefined) ?? selected;
     if (!plan) return;
     if (code) setSelectedCode(code);
     const normalized = normalizeKePhone(phone);
     if (!normalized) {
-      setNotice("Enter your M-Pesa number below first, e.g. 0712345678 — then press Subscribe again.");
+      setNotice(
+        "Enter your M-Pesa number below first, e.g. 0712345678 — then press Subscribe again.",
+      );
       setPhase("error");
       document.getElementById("lawhub-mpesa-phone")?.focus();
       return;
@@ -178,22 +199,34 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
       });
       if (res.status === "stk_sent" && res.payment_id) {
         setPaymentId(res.payment_id);
-        setNotice(`Check your phone ${normalized} and enter your M-Pesa PIN to pay ${formatKes(res.amount_kes ?? plan.price_kes)}.`);
+        setNotice(
+          `Check your phone ${normalized} and enter your M-Pesa PIN to pay ${formatKes(res.amount_kes ?? plan.price_kes)}.`,
+        );
         void watchPayment(res.payment_id);
       } else if (res.status === "already_pending" && res.payment_id) {
         setPaymentId(res.payment_id);
-        setNotice("A payment prompt is already in progress for this plan. Approve it on your phone, or check its status below.");
+        setNotice(
+          "A payment prompt is already in progress for this plan. Approve it on your phone, or check its status below.",
+        );
         void watchPayment(res.payment_id);
       } else if (res.status === "dispatch_unknown") {
         setPaymentId(res.payment_id ?? null);
         setPhase("ready");
-        setNotice("We could not confirm the prompt was sent. Wait a moment, then press “Check payment status” before paying again — this avoids a duplicate charge.");
+        setNotice(
+          "We could not confirm the prompt was sent. Wait a moment, then press “Check payment status” before paying again — this avoids a duplicate charge.",
+        );
       } else {
-        throw new Error(res.error ?? "Could not start the payment. Please try again.");
+        throw new Error(
+          res.error ?? "Could not start the payment. Please try again.",
+        );
       }
     } catch (e) {
       setPhase("error");
-      setNotice(e instanceof Error ? e.message : "Could not start the payment. Please try again.");
+      setNotice(
+        e instanceof Error
+          ? e.message
+          : "Could not start the payment. Please try again.",
+      );
     }
   };
 
@@ -209,15 +242,21 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
         onActivated?.();
       } else if (s.status === "failed" || s.status === "cancelled") {
         setPhase("failed");
-        setNotice("That payment attempt did not complete. You can start a new one below.");
+        setNotice(
+          "That payment attempt did not complete. You can start a new one below.",
+        );
       } else {
         setPhase("awaiting_approval");
-        setNotice("Still awaiting M-Pesa confirmation. Approve the prompt on your phone if you have not already.");
+        setNotice(
+          "Still awaiting M-Pesa confirmation. Approve the prompt on your phone if you have not already.",
+        );
         void watchPayment(paymentId);
       }
     } catch (e) {
       setPhase("error");
-      setNotice(e instanceof Error ? e.message : "Could not check the payment status.");
+      setNotice(
+        e instanceof Error ? e.message : "Could not check the payment status.",
+      );
     }
   };
 
@@ -231,37 +270,97 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
 
   const busy = phase === "sending" || phase === "awaiting_approval";
 
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelNote, setCancelNote] = useState("");
+  const cancelPlan = async () => {
+    if (
+      !window.confirm(
+        "Cancel your plan now? Paid access ends immediately, including any time bought in advance, and there is no automatic refund.",
+      )
+    )
+      return;
+    setCancelling(true);
+    setCancelNote("");
+    try {
+      await cancelMyPlan();
+      await refreshState();
+      setCancelNote("Your plan has been cancelled.");
+      onActivated?.();
+    } catch (e) {
+      setCancelNote(
+        e instanceof Error ? e.message : "Could not cancel the plan.",
+      );
+    } finally {
+      setCancelling(false);
+    }
+  };
+  const canCancel =
+    (planState?.state === "active" || planState?.state === "expiring") &&
+    planState.plan_code !== "free";
+
   if (phase === "loading") {
     return (
       <div className="card card-pad subscription-checkout">
-        <p className="field-hint"><Loader2 size={14} className="spin" /> Loading subscription plans…</p>
+        <p className="field-hint">
+          <Loader2 size={14} className="spin" /> Loading subscription plans…
+        </p>
       </div>
     );
   }
 
   const isActivePaid =
-    planState?.state === "active" && planState.plan_code && planState.plan_code !== "free";
+    planState?.state === "active" &&
+    planState.plan_code &&
+    planState.plan_code !== "free";
 
   return (
     <div className="subscription-checkout subscription-pricing">
       <div className="subscription-pricing-head">
-        <span className="section-label"><Crown size={14} /> LAWHUB PREMIUM</span>
+        <span className="section-label">
+          <Crown size={14} /> LAWHUB PREMIUM
+        </span>
         {isActivePaid && (
           <span className="subscription-active-badge">
-            <CheckCircle2 size={14} /> {planState?.plan_name ?? planState?.plan_code} active
-            {planState?.ends_at ? ` until ${new Date(planState.ends_at).toLocaleDateString("en-KE")}` : ""}
+            <CheckCircle2 size={14} />{" "}
+            {planState?.plan_name ?? planState?.plan_code} active
+            {planState?.ends_at
+              ? ` until ${new Date(planState.ends_at).toLocaleDateString("en-KE")}`
+              : ""}
           </span>
         )}
       </div>
 
       {planState && (
         <p className="field-hint subscription-current-plan">
-          Current plan: <strong>{planState.plan_name ?? planState.plan_code ?? "Free"}</strong>
+          Current plan:{" "}
+          <strong>
+            {planState.plan_name ?? planState.plan_code ?? "Free"}
+          </strong>
           {planState.has_pending_payment ? " · a payment is in progress" : ""}
         </p>
       )}
 
-      <div className="subscription-pricing-grid" role="radiogroup" aria-label="Choose a plan">
+      {canCancel && (
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={cancelling || busy}
+          onClick={() => void cancelPlan()}
+        >
+          {cancelling ? "Cancelling…" : "Cancel my plan"}
+        </button>
+      )}
+      {cancelNote && (
+        <p className="field-hint" role="status">
+          {cancelNote}
+        </p>
+      )}
+
+      <div
+        className="subscription-pricing-grid"
+        role="radiogroup"
+        aria-label="Choose a plan"
+      >
         {displayPlans.map((plan) => {
           const popular = isPopular(plan);
           const isFree = plan.price_kes === 0;
@@ -283,13 +382,31 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
               }}
             >
               <div className="subscription-price-card-top">
-                <span className="subscription-price-plan-name">{plan.name} plan</span>
-                {popular && <span className="subscription-popular-badge">Most popular</span>}
-                {isCurrentPlan && !popular && <span className="subscription-current-badge">Current plan</span>}
+                <span className="subscription-price-plan-name">
+                  {plan.name} plan
+                </span>
+                {popular && (
+                  <span className="subscription-popular-badge">
+                    Most popular
+                  </span>
+                )}
+                {isCurrentPlan && !popular && (
+                  <span className="subscription-current-badge">
+                    Current plan
+                  </span>
+                )}
               </div>
               <div className="subscription-price-amount">
                 {formatKes(plan.price_kes)}
-                <span className="subscription-price-duration"> / {isFree ? "forever" : describeDuration(plan).replace(" of full access", "").replace("Free forever", "forever")}</span>
+                <span className="subscription-price-duration">
+                  {" "}
+                  /{" "}
+                  {isFree
+                    ? "forever"
+                    : describeDuration(plan)
+                        .replace(" of full access", "")
+                        .replace("Free forever", "forever")}
+                </span>
               </div>
               <p className="subscription-price-tagline">{planTagline(plan)}</p>
               <ul className="subscription-price-features">
@@ -298,22 +415,34 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
                     {Object.entries(plan.limits ?? {})
                       .filter(([, v]) => v.limit > 0)
                       .map(([key, value]) => (
-                        <li key={key}><Check size={14} /> {limitLine(key, value)}</li>
+                        <li key={key}>
+                          <Check size={14} /> {limitLine(key, value)}
+                        </li>
                       ))}
                     {Object.entries(plan.limits ?? {})
                       .filter(([, v]) => v.limit === 0)
                       .map(([key, value]) => (
-                        <li key={key} className="locked"><X size={14} /> {LIMIT_LABELS[key] ?? key.replace(/_/g, " ")}: Premium only</li>
+                        <li key={key} className="locked">
+                          <X size={14} />{" "}
+                          {LIMIT_LABELS[key] ?? key.replace(/_/g, " ")}: Premium
+                          only
+                        </li>
                       ))}
-                    <li className="locked"><X size={14} /> Limited Library access (not full)</li>
+                    <li className="locked">
+                      <X size={14} /> Limited Library access (not full)
+                    </li>
                   </>
                 ) : (
                   <>
                     {plan.library_full_access && (
-                      <li><Check size={14} /> Full LawHub Library access</li>
+                      <li>
+                        <Check size={14} /> Full LawHub Library access
+                      </li>
                     )}
                     {Object.entries(plan.limits ?? {}).map(([key, value]) => (
-                      <li key={key}><Check size={14} /> {limitLine(key, value)}</li>
+                      <li key={key}>
+                        <Check size={14} /> {limitLine(key, value)}
+                      </li>
                     ))}
                   </>
                 )}
@@ -338,13 +467,21 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
                   disabled={busy || phase === "completed"}
                 >
                   {busy && isSelected ? (
-                    <><Loader2 size={15} className="spin" /> Sending prompt…</>
+                    <>
+                      <Loader2 size={15} className="spin" /> Sending prompt…
+                    </>
                   ) : (
-                    <><Sparkles size={15} /> Subscribe</>
+                    <>
+                      <Sparkles size={15} /> Subscribe
+                    </>
                   )}
                 </button>
               )}
-              {isSelected && !isFree && <p className="subscription-price-selected-note">Selected — enter your M-Pesa number below</p>}
+              {isSelected && !isFree && (
+                <p className="subscription-price-selected-note">
+                  Selected — enter your M-Pesa number below
+                </p>
+              )}
             </article>
           );
         })}
@@ -377,12 +514,15 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
 
         {phase === "awaiting_approval" && (
           <p className="subscription-status pending" role="status">
-            <Clock3 size={16} /> Waiting for M-Pesa approval on {normalizeKePhone(phone) ?? phone}… enter your PIN on the prompt we just sent.
+            <Clock3 size={16} /> Waiting for M-Pesa approval on{" "}
+            {normalizeKePhone(phone) ?? phone}… enter your PIN on the prompt we
+            just sent.
           </p>
         )}
         {phase === "completed" && (
           <p className="subscription-status success" role="status">
-            <CheckCircle2 size={16} /> Payment confirmed — your subscription is active.
+            <CheckCircle2 size={16} /> Payment confirmed — your subscription is
+            active.
           </p>
         )}
         {(phase === "failed" || phase === "error") && (
@@ -390,13 +530,20 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
             <XCircle size={16} /> {notice || "Payment failed."}
           </p>
         )}
-        {notice && phase !== "failed" && phase !== "error" && phase !== "completed" && (
-          <p className="field-hint" role="status">{notice}</p>
-        )}
+        {notice &&
+          phase !== "failed" &&
+          phase !== "error" &&
+          phase !== "completed" && (
+            <p className="field-hint" role="status">
+              {notice}
+            </p>
+          )}
 
         <div className="subscription-actions">
           {phase === "completed" ? (
-            <button type="button" className="primary-button" onClick={reset}>Done</button>
+            <button type="button" className="primary-button" onClick={reset}>
+              Done
+            </button>
           ) : (
             <>
               <button
@@ -405,10 +552,23 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
                 onClick={() => void pay()}
                 disabled={!selected || busy}
               >
-                {phase === "sending" ? <><Loader2 size={16} className="spin" /> Sending prompt…</> : selected ? <>Pay {formatKes(selected.price_kes)} with M-Pesa</> : "Choose a plan"}
+                {phase === "sending" ? (
+                  <>
+                    <Loader2 size={16} className="spin" /> Sending prompt…
+                  </>
+                ) : selected ? (
+                  <>Pay {formatKes(selected.price_kes)} with M-Pesa</>
+                ) : (
+                  "Choose a plan"
+                )}
               </button>
               {paymentId && (
-                <button type="button" className="secondary-button" onClick={() => void recheck()} disabled={phase === "sending"}>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => void recheck()}
+                  disabled={phase === "sending"}
+                >
                   Check payment status
                 </button>
               )}
@@ -417,7 +577,9 @@ export function SubscriptionCheckout({ onActivated }: { onActivated?: () => void
         </div>
 
         <p className="field-hint subscription-secure-note">
-          <ShieldCheck size={14} /> Secure M-Pesa payment via CyberNet Payments. You approve every payment with your M-Pesa PIN on your phone — LawHub never sees your PIN.
+          <ShieldCheck size={14} /> Secure M-Pesa payment via CyberNet Payments.
+          You approve every payment with your M-Pesa PIN on your phone — LawHub
+          never sees your PIN.
         </p>
       </div>
 
